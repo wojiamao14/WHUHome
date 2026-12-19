@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  shutil.copyfile(archive,out/source)
 for file in (apk,web):shutil.copyfile('release/'+file,out/file)
 shutil.copyfile('WHUHome.md',out/'WHUHome.md')
-for name in ['lobby','large','trip','solar','gap','luo']:
+for name in ['lobby','large','trip','solar','gap','luo','location']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
 qa=f"""# WHUHome 1.0.0 验收记录
@@ -71,6 +71,8 @@ qa=f"""# WHUHome 1.0.0 验收记录
 - {r['places']} 个预设地点，{r['nodes']} 个节点，{r['edges']} 条边。普通图 {r['reachable']}/{r['orderedPairs']} 个有向地点组合可达，排除标记台阶后 {r['stepFilteredReachable']} 个可达。其余不强行给路径。
 - {r['questions']} 句自编测试和时间、环境、路线代价检查。见源码 test.cjs、report.json。
 - Edge 无界面测试覆盖网页版和模拟安卓接口的页面，包含窄屏、宽屏、地图选点、路线剖面、日程及重复冲突。网页还检查了珞知内删除日程后的联动。
+
+- 使用模拟坐标验证授权拒绝、校外、低精度、取消、蓝点、设为起点及清除。未经实地定位测试。
 
 ## 待真机与现场验证
 没有连接安卓设备。尚未确认真机冷启动、物理返回键、系统通知、进程回收、外部登录和各厂商 WebView。尚未实地验证每个入口或通行限制。绿量、坡度、光照均为估算，不能保证遮阴或无障碍。天气和外部链接需要网络。

@@ -26,6 +26,7 @@ let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=n
 const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
 function home(){
+ clearFix()
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
@@ -377,3 +378,56 @@ function reminderResult(id,ok){
 paintLobby()
 window.whuHomeReady=true
 
+
+let fixId=0,fixTimer,fixPoint
+function clearFix(){
+ fixId++;clearTimeout(fixTimer);fixPoint=null
+ $('fixPanel').hidden=$('fixStart').hidden=true
+ $('locate').disabled=false;$('locate').classList.remove('active')
+ $('locate').querySelector('span').textContent='我的位置'
+ mapUI?.locate(null)
+}
+$('fixClear').onclick=clearFix
+$('locate').onclick=()=>{
+ clearFix()
+ const id=fixId
+ $('fixPanel').hidden=false;$('fixInfo').textContent='正在获取一次位置，不会持续跟踪。'
+ $('locate').disabled=true;$('locate').querySelector('span').textContent='定位中…'
+ function finish(msg){
+  clearTimeout(fixTimer);fixId++
+  $('fixInfo').textContent=msg
+  $('locate').disabled=false;$('locate').querySelector('span').textContent='重新定位'
+ }
+ function fail(e){
+  if(id!==fixId)return
+  finish(e.code===1?'未获得定位权限。可在系统或浏览器设置中允许定位，也可在地图上点选起点。':e.code===3?'定位超时。请移至室外重试，或点选起点。':'无法获取位置，请检查系统定位服务或点选起点。')
+ }
+ function found({coords:c}){
+  if(id!==fixId)return
+  const {west,north,mx,my,w,h}=DATA.raster
+  const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
+  if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0)return fail({})
+  if(x<0||y<0||x>=w*mx||y>=h*my)return finish('定位结果超出武大地图范围，已保留原路线。请手动选点。')
+  if(c.accuracy>500)return finish('位置误差超过 500 米。请开启精确位置后重试，或手动选点。')
+  mapUI.locate({xy:[x,y],accuracy:c.accuracy})
+  $('locate').classList.add('active')
+  let info=stamp(Date.now()).slice(-5)+' 定位 · 蓝圈精度约 '+Math.ceil(c.accuracy)+' 米。'
+  if(c.accuracy>80)return finish(info+'精度较低，请手动选点或移至室外重试。')
+  let offset=Infinity,index
+  engine.pts.forEach(([a,b],i)=>{let d=Math.hypot(x-a,y-b);if(d<offset){offset=d;index=i}})
+  if(offset>45)return finish(info+'附近 45 米内没有路网节点，请手动选点。')
+  fixPoint={id:index,n:'路点 '+index,offset:Math.round(offset),kind:'地图选点',xy:engine.pts[index].slice()}
+  $('fixStart').hidden=false
+  finish(info+'距路网约 '+fixPoint.offset+' 米。设为起点后会在本机记住路点。')
+ }
+ if(!window.isSecureContext||!navigator.geolocation)return finish('请使用 HTTPS 网页或支持定位的设备，也可在地图上点选起点。')
+ fixTimer=setTimeout(()=>fail({code:3}),25000)
+ try{navigator.geolocation.getCurrentPosition(found,fail,{enableHighAccuracy:true,maximumAge:0,timeout:15000})}catch{fail({code:1})}
+}
+$('fixStart').onclick=()=>{
+ if(!fixPoint)return
+ appendRoutePoint(fixPoint);$('origin').value=fixPoint.n
+ $('origin').dispatchEvent(new Event('change'))
+ $('fixStart').hidden=true
+ $('fixInfo').textContent='已将附近路点设为起点。蓝点仅表示上次定位，清除蓝点会保留路线。'
+}

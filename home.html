@@ -51,8 +51,10 @@
  <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
  <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button></div>
  <div id="zooms"><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="缩小">−</button><button id="fit" aria-label="全览路线"><i data-i="fitIcon"></i></button></div>
+ <button id="locate" aria-controls="fixPanel"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>我的位置</span></button>
  <button id="credit">© OpenStreetMap contributors · ESA · Copernicus</button>
  </div>
+ <div id="fixPanel" hidden><div role="status" id="fixInfo"></div><button id="fixStart" hidden>设为起点</button><button id="fixClear">清除</button></div>
  <div id="mapTools"><div id="legend"></div><button id="wide">全区</button></div>
  <div hidden id="solarStrip"><b id="sunOutput"></b><input type="range" min="5" max="20" step="1" value="9" id="solarHour" aria-label="模拟北京时间"><small>按到达日期模拟晴空地表，滑动更改时刻。含树冠和屋顶，不能代表行人实际日照。</small></div><div class="plot"><div><b>沿途地表高程</b><small id="plotTitle"></small><button id="play">沿线预览</button></div><canvas id="profile" aria-label="沿途地表高程曲线"></canvas><small id="probe">拖动剖面，查看沿线位置</small></div>
  </section>

@@ -28,3 +28,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #geo:focus,#reader:focus{outline:none}
 @media(pointer:coarse),(max-width:600px){#choices button,#examples button,#close,#geoInfo,.headGeo .back,#timeTool,#useNext,#compute{min-height:44px}#close{min-width:44px}#ask,.timeRows input,.timeRows select{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+#locate{position:absolute;right:9px;bottom:32px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:#115c52;background:#fff;border:1px solid #d4e6dd;border-radius:22px;box-shadow:0 3px 14px #14352826;font-weight:650;font-size:14px}
+#locate:active{transform:scale(.96)}
+#locate.active{color:#155fc1;background:#f3f8ff}
+#fixPanel:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#edf6ff;color:#204865;font-size:13px;line-height:1.55}
+#fixInfo{flex:1 1 180px}
+#fixPanel button{min-height:44px;padding:0 12px;border-radius:14px;color:#194c70;background:white;font-size:14px}
+#fixPanel #fixStart{background:#115c52;color:white}

@@ -8,6 +8,8 @@
 
 <img src="docs/lobby.png" alt="WHUHome 双应用首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
+在珞境地图点 **我的位置**，可单次定位并将附近路点设为起点。详见[定位与隐私说明](WHUHome.md#我的位置)。
+
 ## 试试这几句话
 
 - 从总图出发，半小时吃饭

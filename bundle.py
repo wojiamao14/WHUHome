@@ -20,6 +20,7 @@ def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.app')
 s=transform(read('original/AndroidManifest.xml'))
 s=s.replace('versionCode="13"','versionCode="1"').replace('versionName="4.5.0"','versionName="1.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
+s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 write('AndroidManifest.xml',s)
 for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome://reminder'))
 s=transform(read('original/Main.java'))
@@ -62,6 +63,32 @@ s=s.replace('if(w==null){finish();return;}w.evaluateJavascript("window.goBack?go
    backPending=false;
    if(!isDestroyed()&&!isFinishing()&&!"true".equals(v))leavePage();
   });""")
+s=s.replace(" WebView w;", """ WebView w;
+ private GeolocationPermissions.Callback geo;
+ private String geoOrigin;
+ private boolean allowed(){
+  return checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==0||checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==0;
+ }
+ private void resolveLocation(boolean ok){
+  GeolocationPermissions.Callback cb=geo;
+  geo=null;
+  if(cb!=null)cb.invoke(geoOrigin,ok,false);
+ }""")
+s=s.replace("  if(code==37", "  if(code==38){resolveLocation(allowed());return;}\n  if(code==37")
+s=s.replace("w.setWebChromeClient(new WebChromeClient());","""w.getSettings().setGeolocationEnabled(this instanceof Home);
+  w.setWebChromeClient(new WebChromeClient(){
+   public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){
+    if(!(Main.this instanceof Home)||!("https://whuknow.invalid".equals(origin)||"https://whuknow.invalid/".equals(origin))||geo!=null||isFinishing()||isDestroyed()){
+     cb.invoke(origin,false,false);return;
+    }
+    geo=cb;geoOrigin=origin;
+    if(allowed()){resolveLocation(true);return;}
+    try{requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION},38);}
+    catch(RuntimeException e){resolveLocation(false);}
+   }
+   public void onGeolocationPermissionsHidePrompt(){geo=null;}
+  });""")
+s=s.replace("onDestroy(){pool","onDestroy(){geo=null;pool")
 write('src/Main.java',s)
 write('src/Home.java','''package cn.whuhome.app;
 public final class Home extends Main {

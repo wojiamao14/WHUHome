@@ -12,6 +12,16 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 public class Main extends Activity {
  WebView w;
+ private GeolocationPermissions.Callback geo;
+ private String geoOrigin;
+ private boolean allowed(){
+  return checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==0||checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==0;
+ }
+ private void resolveLocation(boolean ok){
+  GeolocationPermissions.Callback cb=geo;
+  geo=null;
+  if(cb!=null)cb.invoke(geoOrigin,ok,false);
+ }
  boolean opening,failed,backPending;
  protected void onResume(){super.onResume();opening=false;}
  private void showFailure(){
@@ -31,6 +41,7 @@ public class Main extends Activity {
  Runnable pending;
  public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
   super.onRequestPermissionsResult(code,permissions,results);
+  if(code==38){resolveLocation(allowed());return;}
   if(code==37&&pending!=null){pending.run();pending=null;}
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(!(this instanceof Home)&&i.getBooleanExtra("planner",false)){if(failed){setIntent(i);recreate();}else if(w!=null)w.evaluateJavascript("window.planner && planner()",null);}}
@@ -59,7 +70,19 @@ public class Main extends Activity {
     Uri u=req.getUrl();if(req.isForMainFrame()&&"https".equals(u.getScheme()))try{startActivity(new Intent(Main.this,Reader.class).setData(u));}catch(Exception ignored){}return true;
    }
   });
-  w.setWebChromeClient(new WebChromeClient());w.addJavascriptInterface(new Bridge(),"Campus");
+  w.getSettings().setGeolocationEnabled(this instanceof Home);
+  w.setWebChromeClient(new WebChromeClient(){
+   public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){
+    if(!(Main.this instanceof Home)||!("https://whuknow.invalid".equals(origin)||"https://whuknow.invalid/".equals(origin))||geo!=null||isFinishing()||isDestroyed()){
+     cb.invoke(origin,false,false);return;
+    }
+    geo=cb;geoOrigin=origin;
+    if(allowed()){resolveLocation(true);return;}
+    try{requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION},38);}
+    catch(RuntimeException e){resolveLocation(false);}
+   }
+   public void onGeolocationPermissionsHidePrompt(){geo=null;}
+  });w.addJavascriptInterface(new Bridge(),"Campus");
   try{w.loadDataWithBaseURL("https://whuknow.invalid/",read(getAssets().open(this instanceof Home?"home.html":"index.html")),"text/html","UTF-8",null);}catch(Exception e){throw new RuntimeException(e);}
  }
  public final class Bridge{
@@ -123,5 +146,5 @@ public class Main extends Activity {
    backPending=false;
    if(!isDestroyed()&&!isFinishing()&&!"true".equals(v))leavePage();
   });}
- protected void onDestroy(){pool.shutdownNow();if(w!=null)w.destroy();super.onDestroy();}
+ protected void onDestroy(){geo=null;pool.shutdownNow();if(w!=null)w.destroy();super.onDestroy();}
 }

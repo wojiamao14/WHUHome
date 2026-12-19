@@ -4,6 +4,15 @@ function campusMap(m,data,onPoint){
  const {pts,lines,shapes}=data.net
  let zoom=1,center=[worldW/2,worldH/2],width=0,height=0,layer=0,routes=[],selected=null,A,B,probe=null,profile=[],dist=0,frame=0,labels=[],background=[],scale=1
  let sunlight=null,scope=null,runFrame=0
+ let fix=null
+ function locate(point){
+  fix=point
+  if(fix){
+   stopRun();center=fix.xy.slice()
+   zoom=scale=clamp(Math.min(cv.clientWidth,cv.clientHeight)/Math.max(220,fix.accuracy*3),.1,2)
+  }
+  request()
+ }
  function stopRun(){
   cancelAnimationFrame(runFrame);runFrame=0
   $('play').textContent='沿线预览'
@@ -119,6 +128,11 @@ function campusMap(m,data,onPoint){
    if(labels.some(([l,t,r,b])=>x>l-5&&x<r+5&&y>t-6&&y<b+6))continue
    circle(x,y,3.5,'#537467','#fff',1.6)
    if(scale>.32||['地标','自习','展览'].includes(p.kind))badge(x,y,p.n,'#ffffffda',false)
+  }
+  if(fix){
+   const [x,y]=screen(fix.xy)
+   circle(x,y,Math.max(9,fix.accuracy*scale),'#1978f01c','#186de462',1)
+   circle(x,y,7,'#116bec','#fff',3)
   }
   if(probe){let [x,y]=screen(probe.p);circle(x,y,9,'#f8a23a','#fff',3)}
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
@@ -239,7 +253,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if(A&&cv.clientWidth){fit();profileDraw()}}).observe(cv)
- return {stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {locate,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
