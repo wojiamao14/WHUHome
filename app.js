@@ -27,7 +27,12 @@ const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
 let lastEntry='luo'
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id)lastEntry=b.id},true)
+let mealReturn=null
+function resetMealTrip(){
+ mealReturn=null;$('mealTrip').hidden=true
+}
 function home(){
+ resetMealTrip()
  clearFix()
  mapUI?.stopRun()
  if(modal.open)modal.close()
@@ -40,12 +45,13 @@ function proceed(k){
 }
 function goBack(){
  if(modal.open){modal.close();return true}
+ if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(page!=='lobby'){home();return true}
  return false
 }
 window.goBack=goBack
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='lobby')home()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='lobby')goBack()})
 function luo(planner=false){
  mapUI?.stopRun()
  if(modal.open)modal.close()
@@ -120,7 +126,7 @@ function weatherSheet(){
 }
 $('weather').onclick=()=>fresh()?weatherSheet():updateWeather()
 function info(){
- openSheet('数据与使用范围','<p>WHUHome 1.0 · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 WHUHome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　43 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气时查询固定校园坐标。时间均为北京时间。</p>')
+ openSheet('数据与使用范围','<p>WHUHome 1.0 · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 WHUHome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　'+places.length+' 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气时查询固定校园坐标。时间均为北京时间。</p>')
  if(native)document.querySelectorAll('#content a').forEach(a=>a.target='_self')
 }
 $('source').onclick=$('geoInfo').onclick=$('credit').onclick=info
@@ -317,6 +323,7 @@ function recalc(){
  renderRoutes(true)
 }
 function renderRoutes(reset){
+ if(mealReturn)$('mealStop').textContent='去 '+$('target').value
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
  const speed=+$('speed').value

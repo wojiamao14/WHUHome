@@ -10,6 +10,41 @@ function btn(text,run,selected=false,parent=$('#content')){
  if(selected)b.className='picked'
  parent.append(b)
 }
+function showDiningMap(p,button){
+ const top=window.scrollY
+ openGeo()
+ mealReturn={top,button}
+ $('#mealTrip').hidden=false
+ document.getElementById('target').value=p.n
+ currentMode=0
+ openingMap=true
+ try{recalc()}finally{openingMap=false}
+ const from=document.getElementById('origin').value
+ answer(from===p.n?'起点和目的地相同，请另选起点。':'从'+from+'去'+p.n+'。可修改起点或点“我的位置”重新定位。')
+ scrollTo(0,0)
+}
+$('#backMeal').onclick=()=>{
+ if(!mealReturn)return
+ const {top,button}=mealReturn
+ clearFix();mapUI.stopRun();resetMealTrip();proceed('meals')
+ scrollTo(0,top);button.focus({preventScroll:true})
+}
+$('#mealStart').onclick=()=>reveal($('#origin'))
+function placeLink(name){
+ const label=String(name||'').trim()
+ const aliases=new Map([['湖滨学生食堂','湖滨食堂'],['枫园学生食堂','枫园食堂']])
+ const point=places.find(p=>p.n===(aliases.get(label)||label))
+ const el=document.createElement(point?'button':'a')
+ el.className='mealPlace'
+ el.innerHTML=icon('loc')+'<span>'+esc(label)+'</span><b>'+(point?'珞境地图 ›':'高德搜索 ↗')+'</b>'
+ if(point)el.onclick=()=>showDiningMap(point,el)
+ else{
+  const query=label==='广八路沿街小店'?'广八路 美食':label
+  el.href='https://uri.amap.com/search?city=武汉&view=map&src=WHUHome&callnative=0&keyword='+encodeURIComponent(query)
+  el.rel='noopener noreferrer';el.target=native?'_self':'_blank'
+ }
+ return el
+}
 const zones44=[
  ['梅园','梅园食堂','梅园教工食堂'],['桂园','桂园食堂','桂园美食城'],['樱园','樱园食堂'],['湖滨','湖滨学生食堂','湖滨风味食堂'],['枫园','枫园学生食堂','枫园风味食堂'],['工学部','工学部一食堂','工学部二食堂','田园食堂'],['信息学部','信息学部一食堂','信息学部二食堂','星园食堂'],['医学部','杏园食堂','医学部二食堂'],['街道口','群光广场','银泰创意城'],['广八路','广八路沿街小店']
 ]
@@ -64,7 +99,8 @@ function mealTab44(history=false){
   zones44.forEach(([name],i)=>{let n=logs44.filter(l=>l.area===name).length;btn(name+(n?' ×'+n:''),()=>{zone44=i;plate44=null;mealTab44()},!!n,$('#stamps44'))})
   if(!logs44.length)$('#logs44').textContent='还没有足迹。吃完后记一笔，留下你的第一餐。'
   for(let l of logs44){
-   let row=document.createElement('div');row.innerHTML='<div><b>'+esc(l.dish)+'</b><small>'+esc(l.area+' · '+l.place+' · '+l.day)+'</small></div>'
+   let row=document.createElement('div');row.innerHTML='<div><b>'+esc(l.dish)+'</b><small>'+esc(l.area+' · '+l.day)+'</small></div>'
+   row.firstChild.append(placeLink(l.place))
    btn('移除',()=>{let old=logs44;logs44=logs44.filter(x=>x!==l);if(!put('bites44',logs44)){logs44=old;return}mealTab44(true);btn('撤销移除',()=>{if(put('bites44',old)){logs44=old;mealTab44(true)}},false,$('#nav44'))},false,row);$('#logs44').append(row)
   }
   return
@@ -89,7 +125,8 @@ function mealTab44(history=false){
   if(another||!plate44||!pool.some(x=>x[0]===plate44.dish))draw44()
   let box=$('#pick44'),actions=$('#actions44');actions.replaceChildren()
   if(plate44){
-   box.innerHTML='<small>'+esc(plate44.area)+'　·　这一餐试试</small><strong>'+esc(plate44.dish)+'</strong><span>可以去 '+esc(plate44.place)+' 看看</span><small>预计用餐 '+plate44.minutes+' 分钟 · 含往返及机动共 '+(plate44.minutes+2*walk44+10)+' 分钟</small>'
+   box.innerHTML='<small>'+esc(plate44.area)+'　·　这一餐试试</small><strong>'+esc(plate44.dish)+'</strong><span class="goFood"></span><small>预计用餐 '+plate44.minutes+' 分钟 · 含往返及机动共 '+(plate44.minutes+2*walk44+10)+' 分钟</small>'
+   box.querySelector('.goFood').replaceWith(placeLink(plate44.place))
    if(pool.length>1)btn('换个搭配',()=>update(true),true,actions)
   }else{
    box.textContent=left<25?'剩余时间有限，没有合适搭配。建议就近解决，别耽误下一项日程。':'这组条件暂时没有搭配，试试其他口味或预算。'

@@ -182,7 +182,7 @@ function campusMap(m,data,onPoint){
     ctx.fillStyle=lake?'#507f91':'#355848';ctx.fillText(name,x,y)
    }
   }
-  for(let [p,color,txt]of [[A,'#07564d','起'],[B===A?null:B,'#ad4722','终']]){
+  for(let [p,color,txt]of [[A,'#07564d',A===B&&mealReturn?'目的地':'起'],[B===A?null:B,'#ad4722','终']]){
    if(!p)continue
    let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
    if(overview){circle(x,y,4.6,color,'#fff',2);continue}

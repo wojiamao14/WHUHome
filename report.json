@@ -1,10 +1,10 @@
 {
-  "places": 43,
+  "places": 48,
   "nodes": 10770,
   "edges": 12063,
-  "orderedPairs": 1806,
-  "reachable": 1806,
-  "stepFilteredReachable": 1482,
+  "orderedPairs": 2256,
+  "reachable": 2256,
+  "stepFilteredReachable": 1722,
   "misses": [],
   "questions": 33,
   "sample": [

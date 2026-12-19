@@ -92,3 +92,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #logs44 button{flex:none}
 #content .form4{display:grid;gap:12px;margin:14px 0}
 #content .form4~button{margin:5px 6px 0 0}
+
+#meals .mealPlace{background:#fffdf5;color:#87350e;display:flex;gap:6px;padding:9px 11px;align-items:center;font-size:14px;border:1px solid #efd0a6;border-radius:13px;min-height:44px;text-decoration:none;text-align:left;overflow-wrap:anywhere}
+.mealPlace svg{flex:none;width:18px;height:18px}
+.mealPlace b{margin-left:auto;white-space:nowrap;font-size:12px}
+#logs44 .mealPlace{margin-top:6px;flex-wrap:wrap}
+#logs44>div>div{min-width:0;flex:1}
+#mealTrip:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 9px;background:#fff0d9;color:#7c380d;font-size:14px}
+#mealTrip button{min-height:44px;font-size:13px;font-weight:650;flex:none}
+#mealTrip strong{text-align:center;overflow-wrap:anywhere}
