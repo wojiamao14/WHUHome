@@ -1,0 +1,46 @@
+name: Contest feed
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0,10 * * *'
+  push:
+    branches: [main]
+    paths: [signup.json, contest_scan.py, .github/workflows/contests.yml]
+concurrency:
+  group: contest-feed
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load previous snapshot
+        run: |
+          set -eu
+          git init -q "$RUNNER_TEMP/feed"
+          cd "$RUNNER_TEMP/feed"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code origin refs/heads/contest-feed; then
+            git fetch --depth=1 origin contest-feed
+            git checkout --detach FETCH_HEAD
+            cp live.json "$GITHUB_WORKSPACE/previous.json"
+          elif [ "$?" != 2 ]; then exit 1; fi
+      - name: Extract date candidates
+        run: python3 contest_scan.py
+      - name: Publish only the public feed
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          cp live.json "$RUNNER_TEMP/feed/live.json"
+          cd "$RUNNER_TEMP/feed"
+          git add -- live.json
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh contest feed"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="Authorization: Basic $auth" push origin HEAD:refs/heads/contest-feed
