@@ -28,6 +28,22 @@ await size(320,700)
 await check('four groups visible','document.body.scrollWidth<=320&&$("studyList").getBoundingClientRect().bottom<=700')
 await size(1366,900);await shot('desktop-home')
 await size(390,884)
+await check('course list','$("studyLibrary").click();document.querySelectorAll(".courseCard").length===3')
+await shot('library')
+if(!native){
+ for(const [code,path] of [['calc','/calculus-atlas/'],['exam','/calculus-atlas/practice.html'],['english','/review/#/english']]){
+  await check('open '+code,'document.querySelector("[data-course='+code+']").click();$("courseView").open&&$("courseBody").firstChild.src==="https://aaconad.github.io'+path+'"')
+  if(process.argv.includes('--online')){
+   await pause(5000)
+   const tree=(await send('Page.getFrameTree')).frameTree
+   console.log('remote',code,tree.childFrames?.[0]?.frame?.url)
+  }
+  await run('$("courseClose").click();true');await pause(100)
+ }
+}
+await check('course task','document.querySelector(".courseCard.english button").click();$("studyForm").requestSubmit();read("study.v1").tasks[0].course==="english"')
+await check('course timer','document.querySelector(".studyHero .solid").click();document.querySelector(".focusFace .taskCourse").textContent.includes("英语复习")')
+await run('write("study.v1",null);home();true')
 await check('study add','$("studyNew").click();$("studyName").value="复习遥感原理";$("studyCost").value=15;$("studyForm").requestSubmit();$("studyPane").innerText.includes("复习遥感原理")')
 await check('study gap','write("whu.plans",[{name:"高数课",at:Date.now()+12*60000}]);$("studyList").click();!document.querySelector(".studyHero .solid")')
 await check('study override','document.querySelector(".studyRow button:nth-child(3)").click();!!$("studyOverride")&&goBack()')

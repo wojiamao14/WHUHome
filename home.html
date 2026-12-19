@@ -64,13 +64,14 @@
  <section class="portal studyHub" aria-label="学习计划 · 珞习">
  <button id="studyEnter" class="enter"><span class="hubIcon"><i data-i="cap"></i></span><b>学习计划</b><span>珞习</span><i data-i="arrow"></i></button>
  <div class="links">
- <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyWeek"><i data-i="diary"></i>学习周报</button>
+ <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyLibrary"><i data-i="cap"></i>复习资料</button>
  </div></section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="study" hidden tabindex="-1" aria-label="珞习">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
- <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="weekly">学习周报</button></div>
+ <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="library">复习资料</button><button id="studyWeek" data-tab="weekly">学习周报</button></div>
+ <dialog id="courseView" aria-labelledby="courseTitle"><div><button id="courseClose">‹ 珞习</button><b id="courseTitle"></b><span id="courseTime"></span><a id="courseExternal" rel="noopener noreferrer" target="_blank">原站 ↗</a></div><div id="courseBody"></div></dialog>
  <section id="studyPane"></section>
 </main>
 <main id="meals" hidden tabindex="-1" aria-label="吃什么">

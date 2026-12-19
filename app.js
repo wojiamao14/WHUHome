@@ -44,6 +44,7 @@ function proceed(k){
  $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
+ if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(page!=='lobby'){home();return true}
@@ -51,7 +52,7 @@ function goBack(){
 }
 window.goBack=goBack
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='lobby')goBack()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&!$('courseView').open&&page!=='lobby')goBack()})
 function luo(planner=false){
  mapUI?.stopRun()
  if(modal.open)modal.close()

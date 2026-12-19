@@ -133,6 +133,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #studyDial b{width:90%;height:90%;border-radius:50%;background:white;display:grid;place-items:center;font-size:40px;font-variant-numeric:tabular-nums}
 .weekBars{display:flex;align-items:flex-end;justify-content:space-around;font-size:11px;text-align:center;margin:24px 0}
 .weekBars i{display:block;background:#8765bd;border-radius:7px;width:16px;margin:7px auto}
+
+#studyTabs button{padding:6px 2px;font-size:clamp(12px,3.5vw,14px)}
+.courseCard{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#f4f0fe;padding:16px;border-radius:20px;margin:14px 0;color:#53388c}
+.courseCard.exam{background:#ebf6f2;color:#146353}
+.courseCard.english{background:#edf3ff;color:#284c90}
+.courseCard>span{display:grid;place-items:center;flex:none;width:50px;height:50px;background:white;border-radius:15px;font:bold 27px Georgia,serif}
+.courseCard h3{font-size:18px;margin-top:2px}
+.courseCard>div:last-child{display:flex;margin-left:auto;gap:6px}
+#study .courseCard button:not(.solid){background:#ffffffcc}
+#study .taskCourse{background:#f2edff;font-size:13px;margin:6px 0 14px}
+#study #courseView{margin:0;inset:0;max-width:none;width:100%;height:100%;max-height:none;padding:0;border:none;border-radius:0;background:white;transform:none;animation:none;color:#352358}
+#courseView[open]{display:flex;flex-direction:column}
+#courseView>div:first-child{display:flex;gap:6px;align-items:center;padding:4px 10px;background:#f3efff;font-size:13px}
+#courseView a,#courseView span,#courseView button{flex:none}
+#courseView b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#courseView a{padding:10px 4px;color:#593795;text-decoration:none}
+#courseBody{flex:1;min-height:0}#courseBody iframe{display:block;border:0;width:100%;height:100%}
+body:has(#courseView[open]){overflow:hidden}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -197,13 +215,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  <section class="portal studyHub" aria-label="学习计划 · 珞习">
  <button id="studyEnter" class="enter"><span class="hubIcon"><i data-i="cap"></i></span><b>学习计划</b><span>珞习</span><i data-i="arrow"></i></button>
  <div class="links">
- <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyWeek"><i data-i="diary"></i>学习周报</button>
+ <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyLibrary"><i data-i="cap"></i>复习资料</button>
  </div></section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="study" hidden tabindex="-1" aria-label="珞习">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
- <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="weekly">学习周报</button></div>
+ <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="library">复习资料</button><button id="studyWeek" data-tab="weekly">学习周报</button></div>
+ <dialog id="courseView" aria-labelledby="courseTitle"><div><button id="courseClose">‹ 珞习</button><b id="courseTitle"></b><span id="courseTime"></span><a id="courseExternal" rel="noopener noreferrer" target="_blank">原站 ↗</a></div><div id="courseBody"></div></dialog>
  <section id="studyPane"></section>
 </main>
 <main id="meals" hidden tabindex="-1" aria-label="吃什么">
@@ -858,6 +877,7 @@ function proceed(k){
  $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
+ if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(page!=='lobby'){home();return true}
@@ -865,7 +885,7 @@ function goBack(){
 }
 window.goBack=goBack
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='lobby')goBack()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&!$('courseView').open&&page!=='lobby')goBack()})
 function luo(planner=false){
  mapUI?.stopRun()
  if(modal.open)modal.close()
@@ -1463,10 +1483,57 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
   const free=Math.max(0,Math.floor((next.at-now)/minute)-5)
   return {free,text:'距「'+next.name+'」预留 5 分钟后，可用 '+free+' 分钟。'}
  }
- function edit(id){
+ const courses=new Map([
+  ['calc',{title:'高数图解 · 章节研读',url:'https://aaconad.github.io/calculus-atlas/'}],
+  ['exam',{title:'高数图解 · 真题练习',url:'https://aaconad.github.io/calculus-atlas/practice.html'}],
+  ['english',{title:'珞珈智绘 · 英语复习',url:'https://aaconad.github.io/review/#/english'}]
+ ])
+ const viewer=$('courseView')
+ let savedScroll=0
+ function openCourse(code){
+  const c=courses.get(code)
+  if(!c)return
+  write('study.lastCourse',code)
+  if(native){
+   const a=document.createElement('a')
+   a.href=c.url;a.target='_self';a.rel='noreferrer';document.body.append(a);a.click();a.remove()
+   return
+  }
+  savedScroll=window.scrollY
+  $('courseTitle').textContent=c.title
+  $('courseExternal').href=c.url
+  const frame=document.createElement('iframe')
+  frame.title=c.title;frame.referrerPolicy='no-referrer'
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads')
+  frame.src=c.url
+  $('courseBody').replaceChildren(frame)
+  viewer.showModal();tick()
+ }
+ viewer.onclose=()=>{$('courseBody').replaceChildren();scrollTo(0,savedScroll)}
+ $('courseClose').onclick=()=>viewer.close()
+ function library(s){
+  const last=read('study.lastCourse','')
+  pane.innerHTML='<h2>复习资料</h2><small>来自 aaconad · 在线使用</small>'
+  for(const [code,c] of courses){
+   const row=document.createElement('article')
+   row.className='courseCard '+code
+   const [subject,title]=c.title.split(' · ')
+   row.innerHTML='<span aria-hidden="true">'+({calc:'∫',exam:'Σ',english:'Aa'})[code]+'</span><div><small>'+subject+(last===code?' · 上次打开':'')+'</small><h3>'+title+'</h3></div>'
+   const tools=document.createElement('div')
+   const task=s.tasks.find(t=>t.course===code&&!t.done)
+   action(task?'编辑任务':'＋ 加入任务',()=>edit(task?.id,code),tools)
+   action('打开学习',()=>openCourse(code),tools,'solid').dataset.course=code
+   row.append(tools);pane.append(row)
+  }
+  pane.insertAdjacentHTML('beforeend','<small>资料由原站提供。珞习只记录你添加的任务、专注时长和上次打开的入口。答题进度由原站管理。若页面无法加载，请打开原站。</small>')
+ }
+ function edit(id,course=''){
   const task=load().tasks.find(t=>t.id===id)
   openSheet(task?'编辑任务':'添加学习任务','<form id="studyForm"><label>任务名称<input id="studyName" placeholder="例如，完成高数习题第三章" required maxlength="60"></label><label>预计用时（分钟）<input type="number" id="studyCost" required min="1" max="600"></label><label>截止时间（北京时间，可选）<input type="datetime-local" id="studyDue"></label><button class="primary">保存任务</button></form>')
-  $('studyName').value=task?.name||''
+  const code=task?.course||course
+  const resource=courses.get(code)
+  if(resource)$('studyForm').insertAdjacentHTML('afterbegin','<small>关联资料 · '+resource.title+'</small>')
+  $('studyName').value=task?.name||resource?.title||''
   $('studyCost').value=task?.cost||25
   $('studyDue').value=task?.due?cn(task.due):''
   $('studyName').focus()
@@ -1475,7 +1542,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
    const name=$('studyName').value.trim()
    if(!name){$('studyName').focus();return}
    const s=load(),due=$('studyDue').value?Date.parse($('studyDue').value+':00+08:00'):null
-   const data={name,cost:+$('studyCost').value,due}
+   const data={name,course:code,cost:+$('studyCost').value,due}
    if(task){
     const existing=s.tasks.find(t=>t.id===id)
     if(!existing){toast('任务已移除');return}
@@ -1509,6 +1576,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
     $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
    },row)
    pane.append(row)
+   if(courses.has(t.course))action('打开 '+courses.get(t.course).title+' ›',()=>openCourse(t.course),pane,'taskCourse')
   }
  }
  function start(id,n){
@@ -1518,7 +1586,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
   const begin=()=>{
    const current=load()
    if(current.timer){render('focus');return}
-   current.timer={name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
+   current.timer={course:task?.course||'',name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
    if(save(current)){if(modal.open)modal.close();render('focus')}
   }
   if(gap(Date.now()).free<n){
@@ -1534,6 +1602,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
    for(const n of [10,25,45])action(n+' 分钟',()=>start(0,n),controls,n===25?'solid':'')
    return
   }
+  if(courses.has(t.course))action('打开 '+courses.get(t.course).title,()=>openCourse(t.course),pane.firstChild,'taskCourse')
   action(t.end?'暂停':'继续',()=>{
    const state=load(),a=state.timer
    if(!a||a.end&&a.end<=Date.now()){tick();return}
@@ -1560,10 +1629,14 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
  function render(next=tab){
   tab=next;lastMinute=Math.floor(Date.now()/minute)
   for(const b of document.querySelectorAll('#studyTabs button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
-  ;({tasks,focus,weekly})[tab](load(),Date.now())
+  ;({tasks,focus,weekly,library})[tab](load(),Date.now())
  }
  function tick(){
   const s=load(),t=s.timer,now=Date.now()
+  if(viewer.open){
+   const secs=t?Math.max(0,Math.ceil((t.end?t.end-now:t.left)/1000)):0
+   $('courseTime').textContent=!t?'':t.end?pad(Math.floor(secs/60))+':'+pad(secs%60):'暂停'
+  }
   if(t?.end&&t.end<=now){
    s.log=s.log.filter(l=>l.at>now-8*day)
    s.log.push({at:t.end,n:t.n});s.timer=null
@@ -1578,7 +1651,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
  function enter(next){proceed('study');tick();render(next)}
  $('studyEnter').onclick=$('studyList').onclick=()=>enter('tasks')
  $('studyTimer').onclick=()=>enter('focus')
- $('studyWeek').onclick=()=>enter('weekly')
+ $('studyLibrary').onclick=()=>enter('library')
  $('studyNew').onclick=()=>{enter('tasks');edit()}
  $('addStudy').onclick=()=>edit()
  for(const b of document.querySelectorAll('#studyTabs button'))b.onclick=()=>render(b.dataset.tab)

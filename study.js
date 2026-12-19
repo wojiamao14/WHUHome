@@ -14,10 +14,57 @@
   const free=Math.max(0,Math.floor((next.at-now)/minute)-5)
   return {free,text:'距「'+next.name+'」预留 5 分钟后，可用 '+free+' 分钟。'}
  }
- function edit(id){
+ const courses=new Map([
+  ['calc',{title:'高数图解 · 章节研读',url:'https://aaconad.github.io/calculus-atlas/'}],
+  ['exam',{title:'高数图解 · 真题练习',url:'https://aaconad.github.io/calculus-atlas/practice.html'}],
+  ['english',{title:'珞珈智绘 · 英语复习',url:'https://aaconad.github.io/review/#/english'}]
+ ])
+ const viewer=$('courseView')
+ let savedScroll=0
+ function openCourse(code){
+  const c=courses.get(code)
+  if(!c)return
+  write('study.lastCourse',code)
+  if(native){
+   const a=document.createElement('a')
+   a.href=c.url;a.target='_self';a.rel='noreferrer';document.body.append(a);a.click();a.remove()
+   return
+  }
+  savedScroll=window.scrollY
+  $('courseTitle').textContent=c.title
+  $('courseExternal').href=c.url
+  const frame=document.createElement('iframe')
+  frame.title=c.title;frame.referrerPolicy='no-referrer'
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads')
+  frame.src=c.url
+  $('courseBody').replaceChildren(frame)
+  viewer.showModal();tick()
+ }
+ viewer.onclose=()=>{$('courseBody').replaceChildren();scrollTo(0,savedScroll)}
+ $('courseClose').onclick=()=>viewer.close()
+ function library(s){
+  const last=read('study.lastCourse','')
+  pane.innerHTML='<h2>复习资料</h2><small>来自 aaconad · 在线使用</small>'
+  for(const [code,c] of courses){
+   const row=document.createElement('article')
+   row.className='courseCard '+code
+   const [subject,title]=c.title.split(' · ')
+   row.innerHTML='<span aria-hidden="true">'+({calc:'∫',exam:'Σ',english:'Aa'})[code]+'</span><div><small>'+subject+(last===code?' · 上次打开':'')+'</small><h3>'+title+'</h3></div>'
+   const tools=document.createElement('div')
+   const task=s.tasks.find(t=>t.course===code&&!t.done)
+   action(task?'编辑任务':'＋ 加入任务',()=>edit(task?.id,code),tools)
+   action('打开学习',()=>openCourse(code),tools,'solid').dataset.course=code
+   row.append(tools);pane.append(row)
+  }
+  pane.insertAdjacentHTML('beforeend','<small>资料由原站提供。珞习只记录你添加的任务、专注时长和上次打开的入口。答题进度由原站管理。若页面无法加载，请打开原站。</small>')
+ }
+ function edit(id,course=''){
   const task=load().tasks.find(t=>t.id===id)
   openSheet(task?'编辑任务':'添加学习任务','<form id="studyForm"><label>任务名称<input id="studyName" placeholder="例如，完成高数习题第三章" required maxlength="60"></label><label>预计用时（分钟）<input type="number" id="studyCost" required min="1" max="600"></label><label>截止时间（北京时间，可选）<input type="datetime-local" id="studyDue"></label><button class="primary">保存任务</button></form>')
-  $('studyName').value=task?.name||''
+  const code=task?.course||course
+  const resource=courses.get(code)
+  if(resource)$('studyForm').insertAdjacentHTML('afterbegin','<small>关联资料 · '+resource.title+'</small>')
+  $('studyName').value=task?.name||resource?.title||''
   $('studyCost').value=task?.cost||25
   $('studyDue').value=task?.due?cn(task.due):''
   $('studyName').focus()
@@ -26,7 +73,7 @@
    const name=$('studyName').value.trim()
    if(!name){$('studyName').focus();return}
    const s=load(),due=$('studyDue').value?Date.parse($('studyDue').value+':00+08:00'):null
-   const data={name,cost:+$('studyCost').value,due}
+   const data={name,course:code,cost:+$('studyCost').value,due}
    if(task){
     const existing=s.tasks.find(t=>t.id===id)
     if(!existing){toast('任务已移除');return}
@@ -60,6 +107,7 @@
     $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
    },row)
    pane.append(row)
+   if(courses.has(t.course))action('打开 '+courses.get(t.course).title+' ›',()=>openCourse(t.course),pane,'taskCourse')
   }
  }
  function start(id,n){
@@ -69,7 +117,7 @@
   const begin=()=>{
    const current=load()
    if(current.timer){render('focus');return}
-   current.timer={name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
+   current.timer={course:task?.course||'',name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
    if(save(current)){if(modal.open)modal.close();render('focus')}
   }
   if(gap(Date.now()).free<n){
@@ -85,6 +133,7 @@
    for(const n of [10,25,45])action(n+' 分钟',()=>start(0,n),controls,n===25?'solid':'')
    return
   }
+  if(courses.has(t.course))action('打开 '+courses.get(t.course).title,()=>openCourse(t.course),pane.firstChild,'taskCourse')
   action(t.end?'暂停':'继续',()=>{
    const state=load(),a=state.timer
    if(!a||a.end&&a.end<=Date.now()){tick();return}
@@ -111,10 +160,14 @@
  function render(next=tab){
   tab=next;lastMinute=Math.floor(Date.now()/minute)
   for(const b of document.querySelectorAll('#studyTabs button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
-  ;({tasks,focus,weekly})[tab](load(),Date.now())
+  ;({tasks,focus,weekly,library})[tab](load(),Date.now())
  }
  function tick(){
   const s=load(),t=s.timer,now=Date.now()
+  if(viewer.open){
+   const secs=t?Math.max(0,Math.ceil((t.end?t.end-now:t.left)/1000)):0
+   $('courseTime').textContent=!t?'':t.end?pad(Math.floor(secs/60))+':'+pad(secs%60):'暂停'
+  }
   if(t?.end&&t.end<=now){
    s.log=s.log.filter(l=>l.at>now-8*day)
    s.log.push({at:t.end,n:t.n});s.timer=null
@@ -129,7 +182,7 @@
  function enter(next){proceed('study');tick();render(next)}
  $('studyEnter').onclick=$('studyList').onclick=()=>enter('tasks')
  $('studyTimer').onclick=()=>enter('focus')
- $('studyWeek').onclick=()=>enter('weekly')
+ $('studyLibrary').onclick=()=>enter('library')
  $('studyNew').onclick=()=>{enter('tasks');edit()}
  $('addStudy').onclick=()=>edit()
  for(const b of document.querySelectorAll('#studyTabs button'))b.onclick=()=>render(b.dataset.tab)
