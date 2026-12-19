@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
 const native=process.argv.includes('--native'),name=native?'native':'web'
-const folder=fs.mkdtempSync(path.resolve('../whu-test-'))
+const folder=fs.mkdtempSync(path.join(require('os').tmpdir(),'whu-test-'))
 const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{windowsHide:true})
 const pause=n=>new Promise(r=>setTimeout(r,n))
 let ok=true
@@ -168,6 +168,57 @@ if(!native){
  await run('home();true')
  await check('back to empty','!$("next").innerText.includes("出发 · ")')
 }
+// Isolated profile. Exercise all three handoff scenarios after original tests.
+await run('write("whu.plans",[]);write("study.v1",null);home();true')
+await size(390,844)
+await check('2025 catalogue',' $("lx-races").click();$("lxList").children.length===237&&$("lxCount").innerText.includes("237")')
+await check('2025 filter','let lxLevel=$("lxFilters").querySelector("select");lxLevel.value="国家级";lxLevel.dispatchEvent(new Event("input",{bubbles:true}));$("lxList").children.length===101')
+await check('2025 lookup','$("lxQ").value="计算机";$("lxQ").dispatchEvent(new Event("input",{bubbles:true}));$("lxList").children.length>0&&document.body.scrollWidth<=390')
+await shot('recognition')
+await check('2025 provenance','document.querySelector(".lxCard").click();modal.innerText.includes("2025年")&&modal.innerText.includes("页")&&!document.querySelector(".schedule")&&!!document.querySelector(".prepare")&&goBack()')
+await check('A race states',' $("hubTabs").children[1].click();["即将截止","待核实","已结束"].every(x=>$("lxList").innerText.includes(x))')
+await check('horizontal status','Array.from(document.querySelectorAll(".lxBadge")).every(b=>b.offsetHeight<36&&b.scrollWidth<=b.offsetWidth)')
+await shot('contest')
+await check('A reject','document.querySelector(".lxCard").click();document.querySelector(".bookmark").click();document.querySelector(".prepare").click();goBack()&&studyBridge.load().tasks.length===0')
+await check('A save','document.querySelector(".lxCard").click();document.querySelector(".prepare").click();$("lxDraft").requestSubmit();studyBridge.load().tasks.length===3&&page==="study"')
+await check('A duplicate','document.querySelector(".taskCourse").click();document.querySelector(".prepare").click();$("lxDraft").requestSubmit();$("lxResult").innerText.includes("重复")&&goBack()')
+await check('A schedule','document.querySelector(".lxCard").click();document.querySelector(".schedule").click();$("lxCommit").click();nowPlans().length===1')
+await check('A timer','studyBridge.enter("tasks");document.querySelector(".studyHero .solid").click();document.querySelector("#studyActions button").click();studyBridge.load().timer.taskId>0')
+await send('Page.reload');await pause(1100)
+await check('A paused reload','$("studyTimer").click();studyBridge.load().timer.end===0&&studyBridge.load().tasks.length===3')
+await run('let lxState=studyBridge.load();lxState.timer.end=Date.now()-500;write("study.v1",lxState)')
+await pause(1600)
+await send('Page.reload');await pause(1000)
+await check('A log reload','studyBridge.load().log.length===1&&studyBridge.load().log[0].taskId===studyBridge.load().tasks[0].id')
+await check('A import',' $("lx-import").click();$("lxText").value="名称|届次|报名截止\\n校赛|2027|2027-02\\n校赛|2027|2027-02\\n坏行";$("previewLX").click();$("previewRows").innerText.includes("重复")&&$("previewRows").innerText.includes("无法识别")&&!read("lx.imports",[]).length')
+await check('A import confirm','document.querySelector("#previewRows input").click();document.querySelector("#previewRows button").click();read("lx.imports",[])[0].deadline.at===null')
+await size(1366,900)
+await check('B discover',' $("lx-places").click();document.querySelector(".lxCard").click();document.querySelector(".bookmark").click();goBack()&&$("lxList").innerText.includes("★")')
+await shot('discovery')
+await size(320,700)
+await check('B fit',' $("lx-gap").click();$("lxAsk").value="下一节课前还有40分钟，附近有什么值得去的地方？";$("lxGo").click();$("lxMatches").children.length>0&&document.documentElement.scrollWidth<=320')
+await shot('explore')
+await check('B limit','$("lxAsk").value="";$("lxFree").value=5;$("lxGo").click();!$("lxMatches").children.length')
+await check('B route','$("lxFree").value=40;$("lxGo").click();document.querySelector("#lxMatches button").click();document.querySelector(".route").click();page==="geo"&&selected.path.length>1')
+await check('B search','$("poiQuery").value="总图";$("poiQuery").oninput();$("poiHits").innerText.includes("武汉大学图书馆")')
+await check('C cancelled','home();$("lx-events").click();document.querySelector("[data-item=\\"event:4\\"]").click();!document.querySelector(".schedule")&&goBack()')
+await check('C calendar','document.querySelector(".lxCard").click();document.querySelector(".schedule").click();$("lxCommit").click();nowPlans().some(p=>p.sourceId==="event:0")')
+await check('C dedup','document.querySelector(".lxCard").click();!document.querySelector(".schedule")&&!!document.querySelector(".prepare")')
+await check('C task','document.querySelector(".prepare").click();$("lxDraft").requestSubmit();studyBridge.load().tasks.some(x=>x.source.id==="event:0")')
+await check('C map',' $("lx-events").click();document.querySelector(".lxCard").click();document.querySelector(".route").click();$("target").value==="武汉大学牌楼"')
+await check('AI setup',`home();$("lx-races").click();$("hubTabs").children[1].click();$("lxAI").click();$("lxApi").value="https://test.invalid/v1/chat/completions";$("lxModel").value="mock";$("saveAI").click();document.querySelector(".lxCard").click();document.querySelector(".prepare").click();!!$("lxSuggest")`)
+await check('AI preview and fallback',`(async()=>{
+ const reply=JSON.stringify({choices:[{message:{content:JSON.stringify([{name:'练习与复盘',cost:12}])}}]})
+ const count=studyBridge.load().tasks.length
+ let bad=false, sent
+ if(native) Campus.request=(id,url,body)=>{sent=body;receive(id,reply,bad?'offline':'')}
+ else window.fetch=async(url,opt)=>{sent=opt.body;return {ok:!bad,text:async()=>reply}}
+ const ask=async()=>{$('lxSuggest').click();await new Promise(r=>setTimeout(r,100))}
+ await ask()
+ if(!$('lxMode').textContent.includes('AI 草稿')||$('lxLines').children.length!==1||sent.includes('event:0'))return false
+ bad=true;await ask()
+ return $('lxMode').textContent.includes('不可用')&&$('lxLines').querySelectorAll('input')[1].value==='练习与复盘'&&goBack()&&studyBridge.load().tasks.length===count
+})()`)
 await send('Browser.close')
 }
 main().catch(e=>{ok=false;console.error(String(e).slice(0,500))}).finally(()=>{edge.kill();process.exit(ok?0:1)})

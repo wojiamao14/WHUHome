@@ -149,3 +149,40 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #courseView a{padding:10px 4px;color:#593795;text-decoration:none}
 #courseBody{flex:1;min-height:0}#courseBody iframe{display:block;border:0;width:100%;height:100%}
 body:has(#courseView[open]){overflow:hidden}
+
+.hubLaunch{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.hubLaunch>div{display:flex;align-items:center;justify-content:space-evenly;background:#d7eee4;color:#165349;padding:6px 12px;border-radius:18px}
+.hubLaunch>div+div{background:#fbe6d9;color:#83462a}
+.hubLaunch button{min-height:44px;font-size:14px;padding:4px 8px}
+.hubLaunch button:first-child{margin-right:auto}.hubLaunch b{font-size:17px}
+#hub{max-width:920px;outline:0;padding-bottom:80px;--accent:#125c50}
+#hub.races{--accent:#8c4123}
+#hubTabs{display:flex;gap:4px;background:white;border-radius:16px;padding:5px}
+#hubTabs button{flex:1;border-radius:12px;min-height:44px}
+#hubTabs .on{background:var(--accent);color:white}
+.lx{overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+#hubBody{margin-top:15px}
+.lx input:not([type=checkbox]),.lx select,.lx textarea,#poiQuery,#lengths input,#studyForm select{width:100%;min-width:0;min-height:44px;padding:10px;font:inherit;color:inherit;border:1px solid #d3e1da;border-radius:12px;background:white}
+#poiQuery{margin-bottom:10px}
+.lx label,#lengths label{display:block;margin:8px 0}
+.lx button,#poiHits button,.breaks button{min-height:44px;padding:9px 14px;border-radius:12px;background:#e1efe9;color:#114839;margin:4px 4px 4px 0;font-size:14px}
+.lx button.primary,.lx .prepare,.lx .route,#lxGo{background:var(--accent,#165349);color:white}
+.lxHint,#lxReason,.session{display:block;font-size:13px;color:#576c62;padding:8px 0}
+#lxFilters,.lxPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#lxQ{grid-column:1/-1}
+#lxList,#lxMatches{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));margin:14px 0}
+.lx button.lxCard{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:6px 10px;background:white;padding:18px;text-align:left;margin:0;border-radius:19px;box-shadow:0 3px 12px #1739290a}
+.lxCard b,.lxCard span,.lxCard p{grid-column:1/-1}
+.lxCard b{font-size:19px;color:var(--accent)}
+.lxCard .lxBadge{width:auto;height:auto;display:inline-block;white-space:nowrap;border:0;grid-column:2;grid-row:1;font-style:normal;font-size:12px;background:#f5eee2;border-radius:10px;padding:3px 7px;color:#854917}
+.lxCard p,.lxCard span{color:#546b62;font-size:13px}
+.lx dl{display:grid;grid-template-columns:6em 1fr;gap:8px;margin:8px 0}.lx dd{margin:0}.lx dt{color:#637770}
+.lxLine{display:grid;grid-template-columns:22px 1fr 64px 30px;gap:4px;align-items:center;margin:8px 0}
+#lxActs,.breaks{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+#previewRows label{background:white;padding:14px;border-radius:12px}
+#studyActions{flex-wrap:wrap}
+@media(max-width:800px){
+ .hubLaunch{margin-top:9px;gap:9px}.hubLaunch>div{padding:0;border-radius:14px}.hubLaunch button:not(:first-child){display:none}
+ .hubLaunch button:first-child{font-size:12px;margin:auto;gap:5px;padding:4px}.hubLaunch b{font-size:15px}
+}
+@media(max-width:800px) and (max-height:730px){.intro{display:flex;align-items:center;gap:8px;padding:12px}#stamp{display:none}.intro h1{font-size:18px;margin:0}#weather{margin:0;font-size:11px}#banner .vista{opacity:.45}}

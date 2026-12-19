@@ -42,6 +42,10 @@
  </svg>
  <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
  </section>
+ <nav class="hubLaunch">
+ <div><button id="lx-places"><i data-i="loc"></i><b>珞娱</b>校园探索</button><button id="lx-events">活动</button><button id="lx-gap">空档</button><button id="lx-favs">收藏</button></div>
+ <div><button id="lx-races"><i data-i="spark"></i><b>珞竞</b>竞赛情报</button><button id="lx-stars">关注</button><button id="lx-import">导入</button><button id="lx-plan">备赛任务</button></div>
+ </nav>
  <div class="portals">
  <section class="portal newsHub" aria-label="珞知 · 通知与日程">
  <button id="luo" class="enter"><span class="hubIcon"><i data-i="news"></i></span><b>通知与日程</b><span>珞知</span><i data-i="arrow"></i></button>
@@ -67,6 +71,10 @@
  <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyLibrary"><i data-i="cap"></i>复习资料</button>
  </div></section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="hub" hidden tabindex="-1">
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1 id="hubTitle">珞娱</h1><button id="lxAI">AI 设置</button></div>
+ <nav id="hubTabs"></nav><section class="lx" id="hubBody"></section>
 </main>
 <main id="study" hidden tabindex="-1" aria-label="珞习">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
@@ -96,7 +104,7 @@
  </section>
  <div class="workspace">
  <section class="searchBox">
- <form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，树多些" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
+ <input type="search" id="poiQuery" placeholder="搜索地点，设为起点或终点" aria-label="搜索校园地点"><div id="poiHits"></div><form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，树多些" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
  <div id="examples"><button>从总图出发，半小时吃饭</button><button>找图书馆自习</button><button>牌坊到老图，少爬坡</button></div>
  <button class="timeTool" id="timeTool" aria-controls="timePane" aria-expanded="false"><i data-i="time"></i>算算空档够不够往返</button>
  <div id="timePane" hidden><div class="timeRows"><label>想做什么<select id="kind"></select></label><label>空档（分）<input id="free" type="number" min="5" max="240" value="30"></label><label>停留（分）<input id="stayFor" type="number" min="0" max="180" value="15"></label></div><button id="useNext">用下一项日程</button><button id="compute">查找可达地点</button><div id="result" role="status"></div></div>
@@ -120,4 +128,4 @@
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> 首页　/　珞知 · 通知与日程</button><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script></body></html>

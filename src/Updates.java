@@ -1,4 +1,4 @@
-package cn.whuhome.app;
+package cn.whuhome.preview;
 import android.app.*;
 import android.app.job.*;
 import android.content.*;
@@ -39,7 +39,7 @@ public final class Updates extends JobService {
  }
  public boolean onStopJob(JobParameters p){if(worker!=null)worker.interrupt();return true;}
  static void set(Context c,String id,long at,String name){
-  Intent i=new Intent(c,Alarm.class).setData(Uri.parse("whuhome://reminder/"+id));
+  Intent i=new Intent(c,Alarm.class).setData(Uri.parse("whuhome-preview://reminder/"+id));
   PendingIntent pending=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   AlarmManager am=c.getSystemService(AlarmManager.class);am.cancel(pending);
   if(at<=0){db(c).edit().remove("a"+id).remove("n"+id).apply();return;}

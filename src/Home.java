@@ -1,4 +1,4 @@
-package cn.whuhome.app;
+package cn.whuhome.preview;
 public final class Home extends Main {
  protected void onResume(){
   super.onResume();

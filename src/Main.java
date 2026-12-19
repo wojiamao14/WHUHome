@@ -1,4 +1,4 @@
-package cn.whuhome.app;
+package cn.whuhome.preview;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;

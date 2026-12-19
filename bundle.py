@@ -7,23 +7,25 @@ for dir in ['assets','classes','dex','res/drawable','src','original','release']:
 if P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
-data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places')]}
+data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition')]}
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('MAP',read('map.js')),('APP',read('app.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('DOMAIN',read('domain.js')),('MAP',read('map.js')),('APP',read('app.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
 P('assets/index.html').write_bytes(embedded('luo'))
 
-def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.app')
+def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
 s=s.replace('versionCode="13"','versionCode="1"').replace('versionName="4.5.0"','versionName="1.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
+# Isolated preview build. Never sign over a production package.
+s=s.replace('android:label="WHUHome"','android:label="珞序预览"')
 write('AndroidManifest.xml',s)
-for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome://reminder'))
+for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder'))
 s=transform(read('original/Main.java'))
 s=s.replace('getAssets().open("index.html")','getAssets().open(this instanceof Home?"home.html":"index.html")')
 s=s.replace('if(getIntent().getBooleanExtra("planner",false))','if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false))')
@@ -102,7 +104,7 @@ s=s.replace('v.evaluateJavascript("planner()",null);}}',"""v.evaluateJavascript(
    }""")
 assert 'getStringExtra("entry")' in s and 'putExtra("entry",action)' in s
 write('src/Main.java',s)
-write('src/Home.java','''package cn.whuhome.app;
+write('src/Home.java','''package cn.whuhome.preview;
 public final class Home extends Main {
  protected void onResume(){
   super.onResume();

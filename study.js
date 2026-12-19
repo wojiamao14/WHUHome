@@ -60,11 +60,12 @@
  }
  function edit(id,course=''){
   const task=load().tasks.find(t=>t.id===id)
-  openSheet(task?'编辑任务':'添加学习任务','<form id="studyForm"><label>任务名称<input id="studyName" placeholder="例如，完成高数习题第三章" required maxlength="60"></label><label>预计用时（分钟）<input type="number" id="studyCost" required min="1" max="600"></label><label>截止时间（北京时间，可选）<input type="datetime-local" id="studyDue"></label><button class="primary">保存任务</button></form>')
+  openSheet(task?'编辑任务':'添加学习任务','<form id="studyForm"><label>任务名称<input id="studyName" placeholder="例如，完成高数习题第三章" required maxlength="60"></label><label>课程或项目<input id="subject" maxlength="30"></label><label>优先级<select id="importance"><option>普通</option><option>高</option><option>低</option></select></label><label>预计用时（分钟）<input type="number" id="studyCost" required min="1" max="600"></label><label>截止时间（北京时间，可选）<input type="datetime-local" id="studyDue"></label><button class="primary">保存任务</button></form>')
   const code=task?.course||course
   const resource=courses.get(code)
   if(resource)$('studyForm').insertAdjacentHTML('afterbegin','<small>关联资料 · '+resource.title+'</small>')
   $('studyName').value=task?.name||resource?.title||''
+  $('subject').value=task?.subject||''; $('importance').value=task?.priority||'普通'
   $('studyCost').value=task?.cost||25
   $('studyDue').value=task?.due?cn(task.due):''
   $('studyName').focus()
@@ -73,12 +74,12 @@
    const name=$('studyName').value.trim()
    if(!name){$('studyName').focus();return}
    const s=load(),due=$('studyDue').value?Date.parse($('studyDue').value+':00+08:00'):null
-   const data={name,course:code,cost:+$('studyCost').value,due}
+   const data={name,subject:$('subject').value.trim(),priority:$('importance').value,course:code,cost:+$('studyCost').value,due}
    if(task){
     const existing=s.tasks.find(t=>t.id===id)
     if(!existing){toast('任务已移除');return}
     Object.assign(existing,data)
-   }else s.tasks.push({...data,id:Date.now(),done:0})
+   }else s.tasks.push({...data,id:Date.now(),createdAt:Date.now(),done:0})
    if(save(s)){modal.close();render('tasks')}
   }
  }
@@ -86,11 +87,12 @@
   const b=document.createElement('button');b.textContent=text;b.className=style;b.onclick=fn;parent.append(b);return b
  }
  function tasks(s,now){
+  const interval=s.durations?.[0]||25
   const {free,text}=gap(now)
-  const list=s.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.due||Infinity)-(b.due||Infinity)||a.cost-b.cost)
+  const list=s.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.due||Infinity)-(b.due||Infinity)||['高','普通','低'].indexOf(a.priority||'普通')-['高','普通','低'].indexOf(b.priority||'普通')||a.cost-b.cost)
   const pending=list.filter(t=>!t.done),pick=pending.find(t=>t.cost<=free)
   pane.innerHTML='<div class="studyHero"><small>现在适合做什么</small><h2>'+esc(pick?.name||(pending.length?'先留好下一项日程的时间':list.length?'任务都完成了':'今天想学点什么？'))+'</h2><p>'+esc(text)+'</p></div><h3>待办 '+pending.length+'　·　已完成 '+(list.length-pending.length)+'</h3>'
-  if(pick)action('开始专注 · '+Math.min(25,pick.cost)+' 分钟',()=>start(pick.id,Math.min(25,pick.cost)),pane.firstChild,'solid')
+  if(pick)action('开始专注 · '+Math.min(interval,pick.cost)+' 分钟',()=>start(pick.id,Math.min(interval,pick.cost)),pane.firstChild,'solid')
   else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
   for(const t of list){
    const row=document.createElement('div');row.className='studyRow'
@@ -100,24 +102,35 @@
    },row,'mark')
    toggle.setAttribute('aria-label',(t.done?'恢复':'完成')+t.name);toggle.setAttribute('aria-pressed',String(!!t.done))
    const title=action('',()=>edit(t.id),row,'taskEdit')
-   title.innerHTML='<b>'+esc(t.name)+'</b><small>'+t.cost+' 分钟'+(t.done?' · 已完成':t.due?' · '+(t.due<now?'已逾期 ':'截止 ')+stamp(t.due):' · 无截止时间')+'</small>'
-   if(!t.done)action('专注',()=>start(t.id,Math.min(t.cost,25)),row)
+   title.innerHTML='<b>'+esc(t.name)+'</b><small>'+esc([t.subject,t.priority].filter(Boolean).join(' · '))+'</small><small>'+t.cost+' 分钟'+(t.done?' · 已完成':t.due?' · '+(t.due<now?'已逾期 ':'截止 ')+stamp(t.due):' · 无截止时间')+'</small>'
+   if(!t.done)action('专注',()=>start(t.id,Math.min(t.cost,interval)),row)
    action('删除',()=>{
     openSheet('移除任务','<p>'+esc(t.name)+'</p><button id="studyDelete" class="primary">确认删除</button>')
     $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
    },row)
    pane.append(row)
+   if(t.source)action('来源 · '+t.source.title,()=>window.openHubSource(t.source),pane,'taskCourse')
    if(courses.has(t.course))action('打开 '+courses.get(t.course).title+' ›',()=>openCourse(t.course),pane,'taskCourse')
   }
  }
- function start(id,n){
+ window.studyBridge={
+  load,enter,
+  add(items){
+   const s=load()
+   if(items.some(i=>s.tasks.some(t=>t.source?.key===i.source.key)))return false
+   const now=Date.now()
+   s.tasks.push(...items.map((i,k)=>({...i,id:now*100+k,createdAt:now,done:0})))
+   return save(s)
+  }
+ }
+ function start(id,n,kind='学习'){
   const s=load()
   if(s.timer){render('focus');toast('已有专注计时，请先结束这一轮。');return}
   const task=s.tasks.find(x=>x.id===id)
   const begin=()=>{
    const current=load()
    if(current.timer){render('focus');return}
-   current.timer={course:task?.course||'',name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
+   current.timer={kind,taskId:id||null,startedAt:Date.now(),course:task?.course||'',name:task?.name||(kind==='学习'?'自由专注':kind),n,end:Date.now()+n*minute,left:n*minute}
    if(save(current)){if(modal.open)modal.close();render('focus')}
   }
   if(gap(Date.now()).free<n){
@@ -127,10 +140,18 @@
  }
  function focus(s){
   const t=s.timer
-  pane.innerHTML='<div class="focusFace"><h2>'+esc(t?.name||'自由专注')+'</h2><div id="studyDial"><b id="studyClock">25:00</b></div><div id="studyActions"></div><p>仅记录完整计时。离开页面后按结束时间恢复，不发系统提醒。</p></div>'
+  pane.innerHTML='<div class="focusFace"><h2>'+esc(t?.name||'自由专注')+'</h2><div id="studyDial"><b id="studyClock">25:00</b></div><div id="studyActions"></div><p>主动结束记录实际时长，休息不计入学习。离开页面后按结束时间恢复，不发系统提醒。</p></div>'
   const controls=$('studyActions')
   if(!t){
-   for(const n of [10,25,45])action(n+' 分钟',()=>start(0,n),controls,n===25?'solid':'')
+   const prefs=s.durations||[25,5,15]
+   for(const n of [...new Set([10,prefs[0],45])])action(n+' 分钟',()=>start(0,n),controls,n===prefs[0]?'solid':'')
+   const tools=document.createElement('div');tools.className='breaks';pane.append(tools)
+   for(const [i,k] of ['学习','短休息','长休息'].entries())if(i)action(k+' '+prefs[i]+' 分',()=>start(0,prefs[i],k),tools)
+   action('时长设置',()=>{
+    openSheet('设置计时','<form id="lengths">'+['学习','短休息','长休息'].map((k,i)=>'<label>'+k+'（分钟）<input required type="number" min="1" max="180" value="'+Number(prefs[i])+'"></label>').join('')+'<button class="primary">保存设置</button></form>')
+    $('lengths').onsubmit=e=>{e.preventDefault();const state=load();state.durations=Array.from(e.target.querySelectorAll('input'),x=>+x.value);if(save(state)){modal.close();render()}}
+   },tools)
+   $('studyClock').textContent=pad(prefs[0])+':00'
    return
   }
   if(courses.has(t.course))action('打开 '+courses.get(t.course).title,()=>openCourse(t.course),pane.firstChild,'taskCourse')
@@ -140,9 +161,10 @@
    if(a.end){a.left=a.end-Date.now();a.end=0}else a.end=Date.now()+a.left
    if(save(state))render()
   },controls,'solid')
+  action('结束',()=>{const state=load();LX.finish(state,'主动结束');if(save(state))render('weekly')},controls)
   action('放弃本轮',()=>{
-   openSheet('放弃本轮？','<p>未完成的时间不会计入周报。</p><button id="discardStudy" class="primary">确认放弃</button>')
-   $('discardStudy').onclick=()=>{const state=load();state.timer=null;if(save(state)){modal.close();render()}}
+   openSheet('放弃本轮？','<p>本轮标记为中断，不计入学习总时长。</p><button id="discardStudy" class="primary">确认放弃</button>')
+   $('discardStudy').onclick=()=>{const state=load();LX.finish(state,'中断');if(save(state)){modal.close();render()}}
   },controls)
   clock(t)
  }
@@ -153,9 +175,10 @@
  }
  function weekly(s,now){
   const days=Array.from({length:7},(_,i)=>today(now-(6-i)*day))
-  const sums=days.map(d=>s.log.filter(l=>today(l.at)===d).reduce((v,l)=>v+l.n,0))
+  const sums=days.map(d=>Math.floor(s.log.filter(l=>today(l.at)===d&&(!l.kind||l.kind==='学习')&&l.status!=='中断').reduce((v,l)=>v+(l.seconds??l.n*60),0)/60))
   const max=Math.max(...sums,1)
   pane.innerHTML='<div class="studyHero"><small>最近七天 · 北京时间</small><h2>专注 '+sums.reduce((a,b)=>a+b,0)+' 分钟</h2><p>完成 '+s.tasks.filter(t=>t.done&&days.includes(today(t.done))).length+' 项任务</p></div><div class="weekBars">'+days.map((d,i)=>'<div>'+sums[i]+'<i style="height:'+Math.max(3,110*sums[i]/max)+'px"></i>'+(i===6?'今天':d.slice(5))+'</div>').join('')+'</div><small>每日专注分钟数，按结束日期统计。任务删除或恢复后同步更新。</small>'
+  pane.insertAdjacentHTML('beforeend','<h3>今天 · '+sums[6]+' 分钟 · 完成 '+s.tasks.filter(t=>t.done&&today(t.done)===days[6]).length+' 项</h3>'+s.log.filter(l=>days.includes(today(l.at))).reverse().map(l=>'<p class="session">'+esc(stamp(l.at)+' · '+(l.name||'专注')+' · '+(l.status||'完成')+' · '+(l.seconds??l.n*60)+' 秒')+'</p>').join(''))
  }
  function render(next=tab){
   tab=next;lastMinute=Math.floor(Date.now()/minute)
@@ -169,9 +192,8 @@
    $('courseTime').textContent=!t?'':t.end?pad(Math.floor(secs/60))+':'+pad(secs%60):'暂停'
   }
   if(t?.end&&t.end<=now){
-   s.log=s.log.filter(l=>l.at>now-8*day)
-   s.log.push({at:t.end,n:t.n});s.timer=null
-   if(save(s)){toast('本轮专注完成 · '+t.n+' 分钟');if(page==='study')render();$('studyTimer').lastChild.textContent='专注计时'}
+   LX.finish(s,'完成',now)
+   if(save(s)){toast((t.kind||'学习')+'完成 · '+t.n+' 分钟');if(page==='study')render();$('studyTimer').lastChild.textContent='专注计时'}
    return
   }
   $('studyTimer').lastChild.textContent=t?t.end?'计时中':'已暂停':'专注计时'

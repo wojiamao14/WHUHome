@@ -33,7 +33,7 @@ function resetMealTrip(){
 }
 function home(){
  resetMealTrip()
- clearFix()
+ $('hub').hidden=true;clearFix()
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
@@ -41,7 +41,7 @@ function home(){
 }
 function proceed(k){
  if(modal.open)modal.close()
- $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
+ $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';$('hub').hidden=k!=='hub';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
@@ -102,7 +102,7 @@ function showWeather(){
  $('weather').querySelector('span').textContent=waitingWeather?'查询中…':fresh()?weather.temperature+'°C · '+(weather.rain>0?'有降水':weather.cloud>75?'云量较多':'暂无降水'):'查看校园天气'
 }
 function receive(id,text,err){
- if(id!==151)return
+ if(id!==151){window.lxReceive?.(id,text,err);return}
  waitingWeather=false
  try{
   if(err)throw Error(err)
@@ -154,8 +154,8 @@ function openGeo(plan){
  answer('')
  toggleTime(false)
  proceed('geo')
- if(!engine){
-  engine=createSense(DATA);mapUI=campusMap(engine,DATA,showPoint)
+ if(!mapUI){
+  if(!engine)engine=createSense(DATA);mapUI=campusMap(engine,DATA,showPoint)
   let last=read('home.route',{})
   for(let key of ['origin','target'])setSelect($(key));restoreCustom()
   $('origin').value=byName(last?.from)?.n||'梅园食堂';$('target').value=byName(last?.to)?.n||'万林艺术博物馆'

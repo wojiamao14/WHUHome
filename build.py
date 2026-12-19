@@ -2,16 +2,21 @@ from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
 def run(*args):sp.run(list(map(str,args)),check=True)
 run(sys.executable,'bundle.py')
-for f in ['core.js','app.js','map.js','meal.js','study.js']:run('node','--check',f)
+for f in ['core.js','app.js','map.js','meal.js','study.js','domain.js','hub.js']:run('node','--check',f)
 run('node','test.cjs')
+run('node','domain.test.cjs')
 root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
 tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
 def java(j,*a):run(jdk/'java.exe','-jar',tools/'lib'/j,*a)
 run(tools/'aapt2.exe','compile','--dir','res','-o','resources.zip')
 run(tools/'aapt2.exe','link','-I',api,'--manifest','AndroidManifest.xml','-A','assets','-o','base.apk','resources.zip')
-run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-classpath',api,'-d','classes',*P('src').glob('*.java'))
-run(jdk/'java.exe','-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--lib',api,'--min-api','26','--output','dex',*P('classes').rglob('*.class'))
-with zipfile.ZipFile('base.apk','a') as z:z.write('dex/classes.dex','classes.dex')
+from tempfile import TemporaryDirectory
+with TemporaryDirectory(dir='.') as tmp:
+ classes=P(tmp)/'classes';dex=P(tmp)/'dex'
+ classes.mkdir();dex.mkdir()
+ run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-classpath',api,'-d',classes,*sorted(P('src').glob('*.java')))
+ run(jdk/'java.exe','-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--lib',api,'--min-api','26','--output',dex,*sorted(classes.rglob('*.class')))
+ with zipfile.ZipFile('base.apk','a') as z:z.write(dex/'classes.dex','classes.dex')
 run(tools/'zipalign.exe','-f','4','base.apk','aligned.apk')
 pw=P('home.password');key=P('home.p12')
 if not key.exists() and not pw.exists():pw.write_text(secrets.token_urlsafe(32))

@@ -1,4 +1,4 @@
-package cn.whuhome.app;
+package cn.whuhome.preview;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
