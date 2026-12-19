@@ -65,7 +65,15 @@ public class Main extends Activity {
    public void onPageFinished(WebView v,String url){
     if(isFinishing()||isDestroyed()||failed)return;
     v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();});
-    v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}}
+    v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}
+    if(!(Main.this instanceof Home)){
+     String entry=getIntent().getStringExtra("entry");
+     getIntent().removeExtra("entry");
+     if("quickSearch".equals(entry))v.evaluateJavascript("document.getElementById('lookup').click()",null);
+     else if("planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
+      v.evaluateJavascript(entry+"()",null);
+    }
+   }
    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req){
     Uri u=req.getUrl();if(req.isForMainFrame()&&"https".equals(u.getScheme()))try{startActivity(new Intent(Main.this,Reader.class).setData(u));}catch(Exception ignored){}return true;
    }
@@ -86,9 +94,9 @@ public class Main extends Activity {
   try{w.loadDataWithBaseURL("https://whuknow.invalid/",read(getAssets().open(this instanceof Home?"home.html":"index.html")),"text/html","UTF-8",null);}catch(Exception e){throw new RuntimeException(e);}
  }
  public final class Bridge{
-  @JavascriptInterface public void launchLuo(boolean planner){
+  @JavascriptInterface public void launchLuo(String action){
    if(!(Main.this instanceof Home))return;
-   runOnUiThread(()->{if(!failed&&!opening&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){opening=true;startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));}});
+   runOnUiThread(()->{if(!failed&&!opening&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){opening=true;startActivity(new Intent(Main.this,Main.class).putExtra("entry",action));}});
   }
   @JavascriptInterface public String cache(){return Updates.db(Main.this).getString("feed","[]");}
   @JavascriptInterface public String syncTime(){return Long.toString(Updates.db(Main.this).getLong("time",0));}

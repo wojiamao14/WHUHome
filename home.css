@@ -36,3 +36,31 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #fixInfo{flex:1 1 180px}
 #fixPanel button{min-height:44px;padding:0 12px;border-radius:14px;color:#194c70;background:white;font-size:14px}
 #fixPanel #fixStart{background:#115c52;color:white}
+
+#banner{min-height:210px}.intro{padding:26px 36px}#weather{margin-top:14px}
+.portals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:23px;align-items:start}
+.portal{--accent:#0b6656;--wash:#e0f2e9;--pale:#f4fbf7;border-radius:24px;background:#fff;box-shadow:0 7px 24px #1337330a;overflow:hidden;border:1px solid #143f3714}
+.mapHub{--accent:#235d93;--wash:#e0eefb;--pale:#f3f8fe}
+.enter,.links button,.history button{color:var(--accent)}
+.enter{display:flex;width:100%;justify-content:flex-start;background:linear-gradient(110deg,var(--wash),var(--pale));gap:12px;padding:20px 22px}
+.enter b{font-size:22px;letter-spacing:.5px}
+.enter span:not(.hubIcon){font-size:14px;border-left:1px solid currentColor;padding-left:12px;line-height:1}
+.enter>svg{margin-left:auto;width:23px;height:23px}
+.hubIcon{border-radius:15px;width:46px;height:46px;background:var(--accent);color:white;display:grid;place-items:center}
+.hubIcon svg{width:26px;height:26px}
+.links{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px}
+.links button{flex-direction:column;border-radius:14px;min-height:82px;font-size:14px;font-weight:550;gap:9px}
+.links svg{width:23px;height:23px}
+.history{margin:0 18px;border-top:1px solid var(--border);padding:5px 0}
+.history button{font-size:14px;display:flex;text-align:left;width:100%;justify-content:space-between;padding:10px 2px;min-height:44px;overflow-wrap:anywhere}
+.history small{display:block;margin-bottom:3px}
+.history button+button{justify-content:center;background:var(--pale);border-radius:12px;margin-bottom:8px}
+@media(hover:hover){.links button:hover,.history button:hover{background:var(--pale);transform:translateY(-2px)}.enter:hover{background:var(--wash)}}
+@media(max-width:800px){.portals{grid-template-columns:minmax(0,1fr);margin-top:16px;gap:14px}
+ #banner{min-height:0;border-radius:21px;align-items:center}.vista{width:100%;height:100%}
+ #banner:after{background:linear-gradient(90deg,#123c39 4%,#123c39b5 37%,transparent 76%)}
+ .intro{padding:18px}.intro h1{font-size:25px;margin:6px 0 0}#stamp{font-size:12px}#weather{margin-top:12px;font-size:12px;padding:6px 10px}
+ .portal{border-radius:20px}.enter{padding:14px 16px;gap:10px}.enter b{font-size:19px}.hubIcon{width:38px;height:38px;border-radius:12px}.hubIcon svg{width:23px;height:23px}
+ .links{padding:6px 4px}.links button{min-height:72px;font-size:13px;gap:7px}.links svg{width:22px;height:22px}
+}
+@media(min-width:801px){#banner{min-height:250px}.vista{width:62%}#banner:after{background:linear-gradient(90deg,#123c39 38%,transparent 65%)}}

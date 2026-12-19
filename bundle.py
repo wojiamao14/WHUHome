@@ -89,6 +89,17 @@ s=s.replace("w.setWebChromeClient(new WebChromeClient());","""w.getSettings().se
    public void onGeolocationPermissionsHidePrompt(){geo=null;}
   });""")
 s=s.replace("onDestroy(){pool","onDestroy(){geo=null;pool")
+s=s.replace('launchLuo(boolean planner)','launchLuo(String action)').replace('.putExtra("planner",planner)', '.putExtra("entry",action)')
+s=s.replace('v.evaluateJavascript("planner()",null);}}',"""v.evaluateJavascript("planner()",null);}
+    if(!(Main.this instanceof Home)){
+     String entry=getIntent().getStringExtra("entry");
+     getIntent().removeExtra("entry");
+     if("quickSearch".equals(entry))v.evaluateJavascript("document.getElementById('lookup').click()",null);
+     else if("planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
+      v.evaluateJavascript(entry+"()",null);
+    }
+   }""")
+assert 'getStringExtra("entry")' in s and 'putExtra("entry",action)' in s
 write('src/Main.java',s)
 write('src/Home.java','''package cn.whuhome.app;
 public final class Home extends Main {

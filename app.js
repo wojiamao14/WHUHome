@@ -25,12 +25,14 @@ function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(
 let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=null,requestPlan=null
 const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
+let lastEntry='luo'
+$('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id)lastEntry=b.id},true)
 function home(){
  clearFix()
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
- page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();$('sense').focus({preventScroll:true})
+ page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
  if(modal.open)modal.close()
@@ -47,10 +49,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=
 function luo(planner=false){
  mapUI?.stopRun()
  if(modal.open)modal.close()
- if(native){Campus.launchLuo(!!planner);return}
+ const action=planner===true?'planner':planner||'feed'
+ if(native){Campus.launchLuo(action);return}
  proceed('reader')
  frame=document.createElement('iframe');frame.title='珞知 4.5'
- frame.onload=()=>{if(planner&&frame?.contentWindow?.planner)frame.contentWindow.planner()}
+ frame.onload=()=>{if(action==='quickSearch')frame?.contentDocument?.getElementById('lookup')?.click()
+ else if(['planner','chat','openRights'].includes(action))frame?.contentWindow?.[action]?.()}
  frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(LUO),c=>c.charCodeAt(0)))
  $('embed').replaceChildren(frame)
 }
@@ -59,12 +63,13 @@ function paintLobby(){
  $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
  let list=nowPlans().filter(p=>endOf(p)>now),n=list[0]
+ $('next').hidden=!n
  $('next').innerHTML='<button id="agenda"><span><b>'+esc(n?n.name:'今天有什么安排？')+'</b><small>'+(n?stamp(n.at)+' · '+(n.at<=now?'进行中':'北京时间'):'打开珞知日历，查看近期活动')+'</small></span>'+icon('arrow')+'</button>'
  $('agenda').onclick=()=>luo(true)
  let last=read('home.route',{}),a=byName(last?.from)||last?.custom?.find(p=>p.n===last.from),b=byName(last?.to)||last?.custom?.find(p=>p.n===last.to)
- $('shortcut').innerHTML='<button id="resume"><span><b>'+esc(a&&b?a.n+' → '+b.n:'梅园食堂 → 万林艺术博物馆')+'</b><small>'+(a&&b?'继续上次的路线':'试试树木较多的走法')+'</small></span>'+icon('arrow')+'</button>'
- $('resume').onclick=()=>openGeo()
- let explore=document.createElement('button');explore.innerHTML='<span><b>课间能去哪儿？</b><small>试算从总图出发的半小时饭点</small></span>'+icon('arrow');explore.onclick=()=>{openGeo();ask('从总图出发，半小时吃饭')};$('shortcut').append(explore)
+ $('shortcut').hidden=!(a&&b)
+ $('shortcut').innerHTML=a&&b?'<button id="resume"><span><small>继续上次的路线</small><b>'+esc(a.n+' → '+b.n)+'</b></span>'+icon('arrow')+'</button>':''
+ if(a&&b)$('resume').onclick=()=>openGeo({trip:last,resume:true})
  if(n?.trip&&n.until>n.at&&String(n.name).startsWith('出发 · ')){
   let button=document.createElement('button');button.textContent='查看已存路线';button.onclick=()=>openGeo(n);$('next').append(button)
  }
@@ -73,7 +78,13 @@ function paintLobby(){
  }
  showWeather()
 }
-$('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>openGeo()
+$('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>{openGeo();$('wide').click()}
+for(const [id,action] of Object.entries({findNews:'quickSearch',myPlans:'planner',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
+$('mySpot').onclick=()=>{openGeo();$('locate').click()}
+function reveal(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
+$('planWalk').onclick=()=>{openGeo();reveal($('ask'))}
+$('freeTime').onclick=()=>{openGeo();toggleTime(true);reveal($('kind'))}
+$('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
 window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
@@ -131,7 +142,9 @@ function setSelect(el){
   el.append(group)
  }
 }
+let openingMap=false
 function openGeo(plan){
+ answer('')
  toggleTime(false)
  proceed('geo')
  if(!engine){
@@ -142,7 +155,8 @@ function openGeo(plan){
   $('speed').value=[55,72,90].includes(last?.speed)?String(last.speed):'72'
   $('avoid').checked=last?.avoid===true;currentMode=[0,1,2].includes(last?.mode)?last.mode:1
  }
- if(plan?.trip&&plan.until>plan.at){
+ mapUI.choose(0)
+ if(plan?.trip&&(plan.resume||plan.until>plan.at)){
   const trip=plan.trip
   if(Array.isArray(trip.custom))restoreCustom(trip)
   if(!byName(trip.from)||!byName(trip.to)){answer('原路线点位不可用，请重新选择。');$('arrival').value='';recalc();return}
@@ -151,8 +165,8 @@ function openGeo(plan){
   $('buffer').value=[0,5,10,15].includes(trip.buffer)?String(trip.buffer):'5'
   $('avoid').checked=trip.avoid===true
   currentMode=[0,1,2].includes(trip.mode)?trip.mode:0
-  $('arrival').value=cn(plan.until)
-  answer('已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
+  $('arrival').value=cn(plan.resume?Math.ceil((Date.now()+3600000)/900000)*900000:plan.until)
+  answer(plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
  }else if(plan){
   $('arrival').value=cn(plan.at)
   let p=engine.parse(plan.name).matches.pop()
@@ -161,7 +175,8 @@ function openGeo(plan){
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- recalc()
+ openingMap=!plan
+ try{recalc()}finally{openingMap=false}
 }
 function showPoint(p){
  openSheet(p.n,'<p>'+p.kind+' · 地点参考点距路网节点约 '+p.offset+' 米。</p><p>接入处地表高程约 '+Math.round(engine.elevation(...engine.pts[p.id]))+' 米。请核对实际出入口。</p><button class="primary" id="useTo">设为终点</button><button class="alt" id="useFrom">设为起点</button>')
@@ -318,7 +333,7 @@ function renderRoutes(reset){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
   timing();return
  }
- write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ if(!openingMap)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  let extra=Math.round(selected.length-routes[0].length),gain=selected.trees-routes[0].trees
  let note=routes.length===1?'三种偏好得到同一条路径。':selected===routes[0]?'当前是距离最短的走法。':'相较最短路，多走 '+extra+' 米，树木比例'+(gain===0?'相近':(gain>0?'高 ':'低 ')+Math.abs(gain)+' 个百分点')+'。'
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'

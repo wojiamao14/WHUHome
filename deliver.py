@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  shutil.copyfile(archive,out/source)
 for file in (apk,web):shutil.copyfile('release/'+file,out/file)
 shutil.copyfile('WHUHome.md',out/'WHUHome.md')
-for name in ['lobby','large','trip','solar','gap','luo','location','campus']:
+for name in ['lobby','desktop-home','large','trip','solar','gap','luo','location','campus']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
 qa=f"""# WHUHome 1.0.0 验收记录
@@ -78,6 +78,8 @@ qa=f"""# WHUHome 1.0.0 验收记录
 - 使用模拟坐标验证授权拒绝、校外、低精度、取消、蓝点、设为起点及清除。未经实地定位测试。
 
 - 全区图核对 1 条闭合外环与 5 条内环，浏览器及安卓模拟页面验证边界与校外简图加载。
+
+- 首页八个快捷入口、320 像素首屏、空历史和路线恢复已纳入回归。原生端仅验证模拟桥接参数和 APK 编译。
 
 ## 待真机与现场验证
 没有连接安卓设备。尚未确认真机冷启动、物理返回键、系统通知、进程回收、外部登录和各厂商 WebView。尚未实地验证每个入口或通行限制。绿量、坡度、光照均为估算，不能保证遮阴或无障碍。天气和外部链接需要网络。
