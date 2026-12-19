@@ -32,11 +32,11 @@ function home(){
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
- page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
+ $('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
  if(modal.open)modal.close()
- page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
+ $('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
  if(modal.open){modal.close();return true}

@@ -19,6 +19,9 @@
 <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 2v6m-3-3h6"/></symbol>
 <symbol id="cap" viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6ZM5 12v5q7 6 14 0v-5m3-2v7"/></symbol>
 <symbol id="pathway" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h10a3 3 0 0 1 0 6H6a3 3 0 0 0 0 6h10"/></symbol>
+<symbol id="bowl" viewBox="0 0 24 24"><path d="M2 12h20a10 10 0 0 1-20 0Zm6 10h8M7 9c3-3-3-3 0-6m5 6c3-3-3-3 0-7m5 7c3-3-3-3 0-6"/></symbol>
+<symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18m4-13h5m-5 4h3"/></symbol>
 </defs></svg>
 <header id="mainbar"><button id="brand" aria-label="WHUHome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>WHU<span>Home</span></strong></button><div class="barRight"><button id="source">数据说明</button><span class="status">离线可用</span></div></header>
 <main id="lobby">
@@ -51,8 +54,18 @@
  <div class="links">
  <button id="mySpot"><i data-i="loc"></i>我的位置</button><button id="planWalk"><i data-i="pathway"></i>规划路线</button><button id="freeTime"><i data-i="time"></i>课间往返</button><button id="sunView"><i data-i="sun"></i>光照分析</button>
  </div><div id="shortcut" class="history" hidden></div>
+ </section>
+ <section class="portal mealHub" aria-label="吃什么 · 珞珈饭点">
+ <button id="mealEnter" class="enter"><span class="hubIcon"><i data-i="bowl"></i></span><b>吃什么</b><span>珞珈饭点</span><i data-i="arrow"></i></button>
+ <div class="links">
+ <button id="mealPick"><i data-i="dice"></i>帮我选餐</button><button id="mealLog"><i data-i="plus"></i>记一餐</button><button id="mealHistory"><i data-i="book"></i>美食足迹</button><button id="mealMap"><i data-i="loc"></i>一口地图 ↗</button>
+ </div>
  </section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="meals" hidden tabindex="-1" aria-label="吃什么">
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>吃什么</h1><button id="foodRecord">记一餐</button></div>
+ <section id="foodPanel"></section>
 </main>
 <main id="geo" tabindex="-1" aria-label="珞境" hidden>
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞境 <small>地图与出行</small></h1><button id="geoInfo">图层说明</button></div>
@@ -95,4 +108,4 @@
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> 首页　/　珞知 · 通知与日程</button><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script></body></html>

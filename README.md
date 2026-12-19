@@ -1,12 +1,14 @@
 # WHUHome
 
+**吃什么** 已从珞知独立，首页可直接选餐、记一餐、查看美食足迹或打开一口地图。
+
 武汉大学学生自制的校园生活工具，作者 **我家猫**。项目与校方无隶属关系。
 
 **珞知** 集中查看校园通知、智慧珞珈入口与个人日程。**珞境** 结合校园路网和遥感数据，帮你在课间找食堂、比较步行路线，并把出发时间加入珞知日历。
 
 **[在线使用 WHUHome](https://wojiamao14.github.io/WHUHome/)** · [下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
 
-<img src="docs/lobby.png" alt="WHUHome 双应用首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
+<img src="docs/lobby.png" alt="WHUHome 首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
 在珞境地图点 **我的位置**，可单次定位并将附近路点设为起点。详见[定位与隐私说明](WHUHome.md#我的位置)。
 

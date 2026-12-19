@@ -25,9 +25,22 @@ if(process.argv.includes('--pages'))await check('isolated storage', "localStorag
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
 await shot('lobby')
 await size(320,700)
-await check('both groups visible','document.body.scrollWidth<=320&&$("sunView").getBoundingClientRect().bottom<=700')
+await check('three groups visible','document.body.scrollWidth<=320&&$("mealPick").getBoundingClientRect().bottom<=700')
 await size(1366,900);await shot('desktop-home')
 await size(390,884)
+await check('meal first','write("whu.bites44",[{area:"桂园",place:"旧食堂",day:"2026-12-18",dish:"原有记录"}]);true')
+await send('Page.reload');await pause(1300)
+await check('journal preserved','$("mealHistory").click();$("logs44").textContent.includes("原有记录")&&goBack()')
+await check('standalone meal','$("mealPick").click();page==="meals"&&!frame&&$("pick44").querySelector("strong")!==null')
+await shot('meal')
+await check('swap dish','let oldDish=$("pick44").querySelector("strong").textContent;$("actions44").firstChild.click();$("pick44").querySelector("strong").textContent!==oldDish')
+await check('log meal','home();$("mealLog").click();$("dish44").value="测试餐";$("place44").value="测试地点";$("content").querySelector(".picked").click();$("logs44").textContent.includes("测试餐")')
+await check('undo meal','$("logs44").querySelector("button").click();$("nav44").lastChild.click();$("logs44").textContent.includes("测试餐")&&goBack()')
+if(!native){
+ await run('luo();true');await pause(800)
+ await check('no meal in Luo','!frame.contentDocument.getElementById("food44")&&!frame.contentDocument.body.innerText.includes("吃什么")')
+ await run('home();true')
+}
 for(const [id,action,selector] of [['findNews','quickSearch','#fast4'],['myPlans','planner','dialog[open]'],['helpAI','chat','#qa'],['freshGuide','openRights','#qxmenu']]){
  await run('$("'+id+'").click();true');await pause(native?50:800)
  await check(id,native?'launchState==="'+action+'"':'!!frame.contentDocument.querySelector("'+selector+'")')

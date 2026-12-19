@@ -2,7 +2,8 @@
 from pathlib import Path
 import base64
 src=Path('release/WHUHome.html').read_bytes()
-luo=Path('original/browser.html').read_bytes()
+from split_luo import embedded
+luo=embedded('browser')
 assert luo.count(b"'whu.'+k")==2 and src.count(base64.b64encode(luo))==1
 src=src.replace(base64.b64encode(luo),base64.b64encode(luo.replace(b"'whu.'+k",b"'whuhome.web.whu.'+k")))
 for method in ('getItem','setItem'):

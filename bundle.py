@@ -1,4 +1,5 @@
 from pathlib import Path as P
+from split_luo import embedded
 import json,base64,sys,zipfile,hashlib
 def read(n):return P(n).read_text(encoding='utf-8-sig')
 def write(n,s):P(n).write_text(s,encoding='utf8')
@@ -9,12 +10,12 @@ if P('../apk').exists() and not P('original/luo.html').exists():
 data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places')]}
 for native in (True,False):
  content=read('home.html')
- blob='' if native else base64.b64encode(P('original/browser.html').read_bytes()).decode()
- for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('MAP',read('map.js')),('APP',read('app.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ blob='' if native else base64.b64encode(embedded('browser')).decode()
+ for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('MAP',read('map.js')),('APP',read('app.js')),('MEAL',read('meal.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
-P('assets/index.html').write_bytes(P('original/luo.html').read_bytes())
+P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.app')
 s=transform(read('original/AndroidManifest.xml'))

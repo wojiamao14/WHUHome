@@ -22,7 +22,9 @@ java('apksigner.jar','sign','--ks',key,'--ks-pass','env:WHUHOME_SIGNING_PASS','-
 java('apksigner.jar','verify','--verbose',out)
 run(tools/'zipalign.exe','-c','4',out)
 with zipfile.ZipFile(out) as z:
- assert z.testzip() is None and z.read('assets/index.html')==P('original/luo.html').read_bytes()
+ from split_luo import embedded
+ assert hashlib.sha256(P('original/luo.html').read_bytes()).hexdigest()=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
+ assert z.testzip() is None and z.read('assets/index.html')==embedded('luo')
  assert z.read('assets/home.html')==P('assets/home.html').read_bytes()
 print(out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
 

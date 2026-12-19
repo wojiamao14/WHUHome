@@ -64,3 +64,31 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .links{padding:6px 4px}.links button{min-height:72px;font-size:13px;gap:7px}.links svg{width:22px;height:22px}
 }
 @media(min-width:801px){#banner{min-height:250px}.vista{width:62%}#banner:after{background:linear-gradient(90deg,#123c39 38%,transparent 65%)}}
+
+.mealHub{--accent:#99471b;--wash:#ffe5c5;--pale:#fff8ef}
+@media(min-width:980px){.portals{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.enter{padding:17px 14px;gap:9px}.enter b{font-size:19px}.links button{font-size:13px}}
+@media(min-width:801px) and (max-width:979px){.mealHub{grid-column:1/-1}}
+@media(max-width:800px){.portals{gap:11px;margin-top:12px}.links button{min-height:66px;font-size:12px}.enter{padding:12px 14px}.history button{font-size:13px}}
+#meals{max-width:720px;color:#552e21;padding-bottom:40px;outline:none}
+#meals .headGeo h1{font-size:22px}
+#meals button,#friends44 a,#content .form4~button{padding:10px 14px;min-height:44px;border-radius:15px;color:#803c18;background:#fff1dc;font-size:14px}
+#meals .picked,#meals #foodRecord,#content .form4~.picked{background:#963f17;color:#fff}
+#foodPanel{border-radius:24px;padding:clamp(14px,4vw,28px);background:#fff;box-shadow:0 10px 36px #7242200d}
+#meal44 small,#content .form4 small{display:block;line-height:1.6;color:#796456}
+#nav44,#actions44,#friends44{display:flex;gap:8px;flex-wrap:wrap}
+#nav44 button,#actions44 button{flex:1;padding:10px 6px}
+#pane44{margin:20px 0}
+#fields44,#stamps44{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#fields44 label,#content .form4 label{display:block;font-weight:600;font-size:13px}
+#fields44 select,#content .form4 :is(input,select){width:100%;display:block;font-size:16px;border:1px solid #eddfd0;background:#fffdfa;padding:10px;border-radius:12px;margin-top:6px;min-height:44px;color:#542d18}
+#clock44{font-size:13px;line-height:1.6;color:#735d50;margin:15px 0}
+#pick44{display:grid;gap:7px;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:22px 16px;color:#70330f;background:linear-gradient(120deg,#ffecd2,#fff5dc);line-height:1.55}
+#pick44:after{content:'🍜';position:absolute;right:-15px;top:-16px;font-size:98px;transform:rotate(12deg);opacity:.16;z-index:-1}
+#pick44 strong{font-size:clamp(22px,5vw,32px)}
+#actions44,#stamps44,#logs44{margin:14px 0}
+#friends44{border-top:1px solid #efdfcf;padding-top:14px}
+#friends44 small{width:100%}#meals #friends44 :is(button,a){font-size:12px;padding:10px;display:inline-flex;align-items:center;text-decoration:none}
+#logs44>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #efdfcf;gap:10px;padding:12px 0;overflow-wrap:anywhere}
+#logs44 button{flex:none}
+#content .form4{display:grid;gap:12px;margin:14px 0}
+#content .form4~button{margin:5px 6px 0 0}
