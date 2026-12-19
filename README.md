@@ -45,3 +45,6 @@
 ## 网页部署
 
 GitHub Pages 发布 main 分支的 docs 目录。更新前运行 python bundle.py 和 python pages.py，提交生成的 release/WHUHome.html 和 docs/index.html。后者为在线版设置独立的本地存储键。
+
+### 校园轮廓与周边
+点「全区」查看校界与周边简图。构建直接使用 context.json。要重算轮廓或执行完整交付验证，请额外安装 numpy 和 opencv-python，再运行 python context.py、python bundle.py。data/surround.npy 是周边地表分类，data/avenues.json 仅保留道路等级与折线，查询见 data/context-query.txt。来源与许可详见 WHUHome.md。

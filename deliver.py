@@ -14,7 +14,7 @@ with ZipFile('release/'+apk) as z:
  assert sha(z.read('assets/index.html'))=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
 if (out/'LuoZhi-4.5.0.apk').exists():
  with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
-items="""README.md WHUHome.md deliver.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy""".split()
+items="""README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy""".split()
 data=json.loads(read('data/data2.raw'))
 ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
 rows=[]
@@ -24,7 +24,10 @@ for o in data['elements']:
  if 'highway' in tags or o['id'] in ids:
   if 'name' in o.get('tags',{}):tags['name']=o['tags']['name']
  if tags:row['tags']=tags
- if tags:rows.append(row)
+ if o['type']=='relation' and o['id']==10717504:
+  row['members']=[dict(role=m['role'],geometry=m['geometry']) for m in o['members']]
+  rows.append(row)
+ elif tags:rows.append(row)
 with tempfile.TemporaryDirectory(dir='.') as tmp:
  t=P(tmp);archive=t/source
  with ZipFile(archive,'w',ZIP_DEFLATED) as z:
@@ -34,9 +37,9 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  with ZipFile(archive) as z:
   assert z.testzip() is None
   z.extractall(t)
- for cmd in ([sys.executable,'geo.py'],[sys.executable,'bundle.py'],['node','test.cjs']):
+ for cmd in ([sys.executable,'geo.py'],[sys.executable,'context.py'],[sys.executable,'bundle.py'],['node','test.cjs']):
   subprocess.run(cmd,cwd=t,check=True,stdout=subprocess.DEVNULL)
- for file in ('network.json','places.json','raster.json','assets/home.html','assets/index.html','release/'+web):
+ for file in ('context.json','network.json','places.json','raster.json','assets/home.html','assets/index.html','release/'+web):
   assert (t/file).read_bytes()==P(file).read_bytes(),file
  import os
  rebuilt=os.environ.get('WHU_REBUILD')=='1'
@@ -51,7 +54,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  shutil.copyfile(archive,out/source)
 for file in (apk,web):shutil.copyfile('release/'+file,out/file)
 shutil.copyfile('WHUHome.md',out/'WHUHome.md')
-for name in ['lobby','large','trip','solar','gap','luo','location']:
+for name in ['lobby','large','trip','solar','gap','luo','location','campus']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
 qa=f"""# WHUHome 1.0.0 验收记录
@@ -61,7 +64,7 @@ qa=f"""# WHUHome 1.0.0 验收记录
 ## 包体与隔离
 - cn.whuhome.app，启动页 Home，目标 API 35。Android 构建流程执行 apksigner 校验。
 - APK 内珞知入口 assets/index.html 与珞知 4.5.0 对应页面逐字节一致。主壳增加切换逻辑。独立安装的珞知原有数据不会迁移。
-- 离线解压源码，从裁剪数据重建三个 JSON、安卓两个入口及单文件网页，逐字节对比通过。源码不含签名密钥。
+- 离线解压源码，从裁剪数据重建四个 JSON、安卓两个入口及单文件网页，逐字节对比通过。源码不含签名密钥。
 
 {"- 全新目录离线编译 APK，使用临时测试签名，两个页面、DEX、清单、资源表与交付 APK 逐字节一致。签名不同，整包哈希不同。" if rebuilt else ""}
 
@@ -73,6 +76,8 @@ qa=f"""# WHUHome 1.0.0 验收记录
 - Edge 无界面测试覆盖网页版和模拟安卓接口的页面，包含窄屏、宽屏、地图选点、路线剖面、日程及重复冲突。网页还检查了珞知内删除日程后的联动。
 
 - 使用模拟坐标验证授权拒绝、校外、低精度、取消、蓝点、设为起点及清除。未经实地定位测试。
+
+- 全区图核对 1 条闭合外环与 5 条内环，浏览器及安卓模拟页面验证边界与校外简图加载。
 
 ## 待真机与现场验证
 没有连接安卓设备。尚未确认真机冷启动、物理返回键、系统通知、进程回收、外部登录和各厂商 WebView。尚未实地验证每个入口或通行限制。绿量、坡度、光照均为估算，不能保证遮阴或无障碍。天气和外部链接需要网络。

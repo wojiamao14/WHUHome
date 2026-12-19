@@ -6,7 +6,7 @@ for dir in ['assets','classes','dex','res/drawable','src','original','release']:
 if P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
-data={k:json.loads(read(f+'.json')) for k,f in [('net','network'),('raster','raster'),('places','places')]}
+data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places')]}
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(P('original/browser.html').read_bytes()).decode()

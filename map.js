@@ -86,17 +86,70 @@ function campusMap(m,data,onPoint){
   if(ctx.roundRect)ctx.roundRect(ax,ay,tw,th,7);else ctx.rect(ax,ay,tw,th)
   ctx.fillStyle=color;ctx.fill();ctx.fillStyle=important?'white':'#254b40';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(text,ax+tw/2,ay+th/2)
  }
+ const scenery=data.context
+ function trace(groups,closed=false,round=0){
+  const path=new Path2D()
+  for(const g of groups){
+   if(g.length<2)continue
+   if(!closed){path.moveTo(...g[0]);for(let i=1;i<g.length;i++)path.lineTo(...g[i]);continue}
+   for(let i=0;i<g.length;i++){
+    const [x,y]=g[i]
+    const towards=([a,b])=>{
+     const t=Math.min(.47,round/(Math.hypot(a-x,b-y)||1))
+     return [x+(a-x)*t,y+(b-y)*t]
+    }
+    const enter=towards(g[(i+g.length-1)%g.length])
+    if(i)path.lineTo(...enter);else path.moveTo(...enter)
+    path.quadraticCurveTo(x,y,...towards(g[(i+1)%g.length]))
+   }
+   path.closePath()
+  }
+  return path
+ }
+ const outline=trace(scenery.border,true,7),rim=trace(scenery.border.slice(0,1),true,7)
+ const lakes=trace(scenery.lakes,true,42),parks=trace(scenery.parks,true,40)
+ const major=trace(scenery.major),minor=trace(scenery.minor)
+ function stroke(line,color,px){
+  ctx.strokeStyle=color;ctx.lineWidth=px/scale;ctx.stroke(line)
+ }
+ function surroundings(){
+  ctx.fillStyle='#f3f0e8';ctx.fillRect(center[0]-width/scale,center[1]-height/scale,2*width/scale,2*height/scale)
+  ctx.fillStyle='#dce8d9';ctx.fill(parks,'evenodd')
+  ctx.fillStyle='#bedee7';ctx.fill(lakes,'evenodd')
+  stroke(lakes,'#afd3de',1)
+  const size=clamp(scale*8,1.4,8)
+  stroke(minor,'#fffefa',size*.75)
+  stroke(major,'#ddd9cd',size*1.55+1.6)
+  stroke(major,'#fffdf8',size*1.55)
+  stroke(rim,'rgba(47,117,100,.12)',10)
+ }
+ function border(){
+  stroke(outline,'#fffef7dc',3.2)
+  stroke(outline,'#428378',1.1)
+  stroke(rim,'#fffef7ed',5)
+  stroke(rim,'#227768',2.1)
+ }
  function paint(){
   frame=0;width=cv.clientWidth;height=cv.clientHeight;if(!width||!height)return
   scale=zoom;setup(cv);ctx.save()
   ctx.translate(width/2,height/2);ctx.scale(scale,scale);ctx.translate(-center[0],-center[1])
+  ctx.lineCap='round';ctx.lineJoin='round'
+  surroundings()
+  ctx.save();ctx.clip(outline,'evenodd')
   ctx.imageSmoothingEnabled=layer!==1
   ctx.drawImage(base(),0,0,worldW,worldH)
   ctx.lineCap='round';ctx.lineJoin='round'
+  const overview=scale<.21
+  if(overview){
+   stroke(roadPath,'#fffffbb0',.68)
+  }else{
   if(!layer){ctx.fillStyle='#c8c9bacc';ctx.fill(buildings);ctx.lineWidth=.65/scale;ctx.strokeStyle='#b4bcb2';ctx.stroke(buildings)}
   ctx.strokeStyle=layer?'#ffffff85':'#aebdab';ctx.lineWidth=(layer?1:Math.min(7,1.6+scale*3))/scale;ctx.stroke(roadPath)
   if(!layer){ctx.strokeStyle='#fffff8';ctx.lineWidth=Math.max(1,Math.min(6,scale*3+.5))/scale;ctx.stroke(roadPath)}
   ctx.strokeStyle='#9e7953';ctx.lineWidth=1.7/scale;ctx.setLineDash([2/scale,3/scale]);ctx.stroke(stepsPath);ctx.setLineDash([])
+  }
+  ctx.restore()
+  border()
   if(scope){
    ctx.strokeStyle='#1c8b66a8';ctx.lineWidth=3/scale;ctx.beginPath()
    for(let [i,j,s] of lines){
@@ -117,12 +170,25 @@ function campusMap(m,data,onPoint){
   for(let r of routes)if(r!==selected)path(r,'#7663acb8',3.4)
   if(selected){path(selected,'#ffffffee',8);path(selected,'#006659',4.7)}
   ctx.restore();labels=[]
+  if(overview){
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
+   for(const [name,u,v] of [['工学部',1120,420],['文理学部',1690,1250],['信息学部',880,2010],['东  湖',2510,535]]){
+    let [x,y]=screen([u,v])
+    if(x<34||x>width-35||y<58||y>height-44||x>width-85&&y<155)continue
+    if([A,B].some(p=>p&&Math.abs(screen(pts[p.id])[0]-x)<35&&Math.abs(screen(pts[p.id])[1]-y)<16))continue
+    const lake=name.startsWith('东')
+    ctx.font=lake?'600 13px system-ui':'600 11px system-ui'
+    ctx.strokeStyle=lake?'#d2e9ef':'#f9fff7ed';ctx.lineWidth=3;ctx.strokeText(name,x,y)
+    ctx.fillStyle=lake?'#507f91':'#355848';ctx.fillText(name,x,y)
+   }
+  }
   for(let [p,color,txt]of [[A,'#07564d','起'],[B===A?null:B,'#ad4722','终']]){
    if(!p)continue
    let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
+   if(overview){circle(x,y,4.6,color,'#fff',2);continue}
    circle(x,y,7,color,'#fff',3);badge(x,y,txt+' · '+p.n,color,true)
   }
-  for(let p of m.places){
+  if(!overview)for(let p of m.places){
    if(p===A||p===B)continue
    let [x,y]=screen(pts[p.id]);if(x<12||x>width-12||y<58||y>height-34||x>width-60&&y<160)continue
    if(labels.some(([l,t,r,b])=>x>l-5&&x<r+5&&y>t-6&&y<b+6))continue
@@ -150,7 +216,7 @@ function campusMap(m,data,onPoint){
  }
  function setZoom(k,x=width/2,y=height/2){
   let fixed=world(x,y)
-  scale=zoom=clamp(zoom*k,Math.min(width/worldW,height/worldH)*.85,4)
+  scale=zoom=clamp(zoom*k,Math.min((width-66)/2230,(height-100)/2350)*.9,4)
   center=[fixed[0]-(x-width/2)/zoom,fixed[1]-(y-height/2)/zoom];bound();request()
  }
  function bound(){center=[clamp(center[0],0,worldW),clamp(center[1],0,worldH)]}
@@ -210,7 +276,7 @@ function campusMap(m,data,onPoint){
  cv.onpointerup=e=>{
   fingers.delete(e.pointerId)
   if(first){let best=18,hit=null
-   for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
+   if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
    if(hit)onPoint(hit)
    else{
     const co=world(...first)
@@ -220,7 +286,7 @@ function campusMap(m,data,onPoint){
       let d=Math.hypot(pts[i][0]-co[0],pts[i][1]-co[1])
       if(d<offset){offset=d;nearest=i}
      }
-    if(nearest<0)toast('45 米内没有路网节点，请放大后选择路口。')
+    if(nearest<0)toast(co[0]<0||co[1]<0||co[0]>worldW||co[1]>worldH?'周边简图仅供参考，请在校园路网内选点。':'45 米内没有路网节点，请放大后选择路口。')
     else onPoint(m.places.find(p=>p.id===nearest)||{id:nearest,n:'路点 '+nearest,offset:Math.round(offset),kind:'地图选点',xy:co})
    }
   }first=null
@@ -230,7 +296,10 @@ function campusMap(m,data,onPoint){
  document.querySelector('#zi').onclick=()=>setZoom(1.45)
  document.querySelector('#zo').onclick=()=>setZoom(1/1.45)
  document.querySelector('#fit').onclick=fit
- $('wide').onclick=()=>{center=[worldW/2,worldH/2];zoom=scale=Math.min((cv.clientWidth-28)/worldW,(cv.clientHeight-42)/worldH);request()}
+ $('wide').onclick=()=>{
+  zoom=scale=Math.min((cv.clientWidth-66)/2230,(cv.clientHeight-100)/2350)
+  center=[1370+12/zoom,1280-12/zoom];request()
+ }
  function solarText(){
   if(!sunlight)return
   const r=m.solarSummary(sunlight,selected)
@@ -247,7 +316,7 @@ function campusMap(m,data,onPoint){
   if(k===3)solar()
   layer=k;document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('chosen',+b.dataset.l===k);b.setAttribute('aria-pressed',String(+b.dataset.l===k))})
   let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']]][k]
-  document.querySelector('#legend').innerHTML=[['#006659','所选'],['#7663ac','备选'],...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>点路口选址</small>'
+  document.querySelector('#legend').innerHTML=[['#006659','所选'],['#7663ac','备选'],...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>青线为校界示意</small>'
   request()
  }
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
