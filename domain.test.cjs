@@ -45,3 +45,28 @@ feeds.forEach((f,i)=>{
  }
 })
 console.log('signup OK')
+
+// live feed: merge by catalogue URL, ignore invalid nodes, derive dates.
+const online={version:1,at:'2026-12-19T21:51:24+08:00',checked:2,total:2,rows:{
+ 'https://example.edu/notice':{ids:['whu:2025:1:1'],checked:'2026-12-19',nodes:[
+  {day:'2027-03-15',kind:'报名截止',quote:'报名截止 2027年3月15日',url:'https://example.edu/notice'},
+  {day:'2027-04-26',kind:'作品提交',quote:'作品提交 2027年4月26日',url:'https://example.edu/notice'},
+  {day:'not-a-date',kind:'报名截止',quote:'bad',url:'https://example.edu/notice'},
+  {day:'2027-05-01',kind:'乱写',quote:'bad kind',url:'https://example.edu/notice'},
+  {day:'2027-05-02',kind:'报名截止',quote:'',url:'https://example.edu/notice'},
+  {day:'2027-05-03',kind:'报名截止',quote:'http url',url:'http://example.edu/notice'}]},
+ 'https://example.edu/a#top':{ids:['whu:2025:1:2'],nodes:[{day:'2026-12-15',kind:'报名开始',quote:'开始报名',url:'https://example.edu/a'}]}
+}}
+const f1={id:'whu:2025:1:1',sites:[{url:'https://example.edu/notice'}],notices:[]}
+const f2={id:'whu:2025:1:2',sites:[{url:'https://example.edu/a#top'}],notices:[],until:'2026-12-20'}
+const liveNodes=L.liveNodes(f1,online)
+a.equal(liveNodes.length,2)
+a.deepEqual(liveNodes.map(n=>n.kind),['报名截止','作品提交'])
+a.deepEqual(L.contestDates(f1,online).due,['2027-03-15','2027-04-26'])
+a.deepEqual(L.contestDates(f2,online).starts,['2026-12-15'])
+a.deepEqual(L.contestDates(f2,online).untils,['2026-12-20'])
+a.equal(L.liveNodes(f1,null).length,0)
+a.equal(L.liveNodes(f1,{rows:{}}).length,0)
+a.equal(L.validNode({day:'2027-01-01',kind:'报名截止',quote:'x',url:'https://example.edu/x'}),true)
+a.equal(L.validNode({day:'2027-01-01',kind:'报名截止',quote:'x',url:'javascript:bad'}),false)
+console.log('live OK')

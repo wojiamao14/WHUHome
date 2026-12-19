@@ -12,6 +12,7 @@ DATE=re.compile(r'(?<!\d)(20\d\d)\s*[年./-]\s*(\d{1,2})\s*[月./-]\s*(\d{1,2})(
 KEY=re.compile(r'报\s*名|注册|网报|申报|延期|延长至|截止|作品提交|提交作品|注册|registration|submission|deadline',re.I)
 LINK=re.compile(r'报名|注册|延期|参赛通知|征集|延期|关于举办|registration|deadline',re.I)
 SKIP=re.compile(r'个人信息|加群|@|联系方式|电话|密码|身份证|手机|微信|验证码|\d{10,}|学号|登录账号|招标|采购|版权')
+NOISE=re.compile(r'报名费|缴费|凭证|发票|住宿|报到|指导老师|系统确认|参赛承诺|承诺书|材料确认')
 KINDS=['报名开始','报名截止','校内截止','作品提交','延期截止']
 class Page(HTMLParser):
  def __init__(self):
@@ -38,10 +39,17 @@ def candidates(text,today):
   try:d=date(*map(int,m.groups()))
   except ValueError:continue
   if not -90<=(d-today).days<=540:continue
-  left=re.split('[。；;！？]',text[max(0,m.start()-46):m.start()])[-1]
-  right=re.split('[。；;！？]',text[m.end():m.end()+24])[0]
+  left=re.split('[。；;！？\n]',text[max(0,m.start()-46):m.start()])[-1]
+  right=re.split('[。；;！？\n]',text[m.end():m.end()+24])[0]
   phrase=left+m[0]+right
   if not KEY.search(phrase) or SKIP.search(phrase):continue
+  lo=max(0,m.start()-36)
+  near=DATE.search(text,max(0,lo-14),m.start())
+  if near and near.start()<lo<near.end():lo=near.end()
+  hi=m.end()+24
+  stop=re.search('[。；;！？\n]',text[m.end():hi])
+  if stop:hi=m.end()+stop.start()
+  quote=text[lo:hi].strip()
   focus=left[-21:]+m[0]+right[:12]
   if re.search('延期|延长至|推迟至',focus):kind='延期截止'
   elif re.search('作品提交|提交作品|交稿|submission',focus,re.I):kind='作品提交'
@@ -49,7 +57,7 @@ def candidates(text,today):
   elif re.search('开始报名|报名开始|开放报名|报名系统开放|注册开始',focus):kind='报名开始'
   elif re.search('报名截止|注册截止|截止报名|网报截止|registration deadline',focus,re.I):kind='报名截止'
   else:kind=''
-  item=dict(day=d.isoformat(),quote=focus.strip(),kind=kind)
+  item=dict(day=d.isoformat(),quote=quote,kind=kind)
   if item not in result:result.append(item)
  return result[:8]
 
@@ -126,10 +134,11 @@ def classify(item):
  if not m:return ''
  l,r=q[:m.start()],q[m.end():]
  if re.search('发布|来源|公示|发文|更新时间|招标',l[-8:]+r[:6]):return ''
- if DATE.search(l) and re.search('至|到|[-~—]',l[-4:]) and '报名' in l:return '报名截止'
+ if NOISE.search(l[-24:]+r[:24]):return ''
+ if DATE.search(l) and re.search('至|到|[-~—]',l[-4:]) and '报名' in l+r:return '报名截止'
  if re.search('报名时间|报名日期',l) and re.match(r'\s*(至|到|[-~—])',r):return '报名开始'
  if item['kind']=='校内截止':return '校内截止'
- v=features(l[-22:]+'D'+r[:10])
+ v=features(l[-26:]+'D'+r[:26])
  scores=sorted([(max(sum(x*w[k] for k,x in v.items())/norm(w)/norm(v) for w in group),i) for i,group in enumerate(CENTERS) if i!=2 and (i!=4 or re.search('延期|延长|推迟|延至|extended',q,re.I))],reverse=True)
  score,i=scores[0]
  return KINDS[i] if i<len(KINDS) and score>.2 and score-scores[1][0]>.035 else ''

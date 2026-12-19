@@ -171,7 +171,12 @@ if(!native){
 // Isolated profile. Exercise all three handoff scenarios after original tests.
 await run('write("whu.plans",[]);write("study.v1",null);home();true')
 await size(390,844)
+{
+ const liveJson=JSON.stringify({version:1,at:'2026-12-19T21:51:24+08:00',checked:1,total:1,rows:{'https://jwc.cugb.edu.cn/c/2026-11-03/860350.shtml':{ids:['whu:2025:5:2'],checked:'2026-12-19',nodes:[{day:'2027-03-15',kind:'报名截止',quote:'2027年3月15日 报名截止',url:'https://jwc.cugb.edu.cn/c/2026-11-03/860350.shtml'},{day:'2027-05-20',kind:'作品提交',quote:'2027年5月20日 作品提交截止',url:'https://jwc.cugb.edu.cn/c/2026-11-03/860350.shtml'}]}}})
+ await run(`window.__liveJson=${JSON.stringify(liveJson)};window.__realFetch=window.fetch.bind(window);window.fetch=(u,o)=>String(u).includes('contest-feed/live.json')?Promise.resolve({ok:true,text:()=>Promise.resolve(window.__liveJson)}):window.__realFetch(u,o);if(native){window.__realRequest=Campus.request;Campus.request=(id,u,b,k)=>String(u).includes('contest-feed/live.json')?setTimeout(()=>receive(id,window.__liveJson,''),5):window.__realRequest(id,u,b,k)};true`)
+}
 await check('2025 catalogue',' $("lx-races").click();$("lxList").children.length===237&&$("lxCount").innerText.includes("237")')
+await check('live detail','document.querySelector("[data-item=\\"whu:2025:5:2\\"]").click();modal.innerText.includes("自动检查节点")&&modal.innerText.includes("2027-03-15")&&!!modal.querySelector(".lxLive .lxRef")&&goBack()')
 await check('P1 deadlines',' $("lxSoon").click();$("lxList").children.length<237&&$("lxSoon").getAttribute("aria-pressed")==="true"')
 await shot('deadlines')
 await check('P1 restore',' $("lxSoon").click();$("lxList").children.length===237')

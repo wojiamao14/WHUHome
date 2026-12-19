@@ -16,7 +16,7 @@ with ZipFile('release/'+apk) as z:
  assert sha(P('original/luo.html').read_bytes())=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
 if (out/'LuoZhi-4.5.0.apk').exists():
  with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
-items="""signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy""".split()
+items="""signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
 data=json.loads(read('data/data2.raw'))
 ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
 rows=[]
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  with ZipFile(archive) as z:
   assert z.testzip() is None
   z.extractall(t)
- for cmd in ([sys.executable,'geo.py'],[sys.executable,'context.py'],[sys.executable,'bundle.py'],['node','test.cjs'],['node','domain.test.cjs']):
+ for cmd in ([sys.executable,'geo.py'],[sys.executable,'context.py'],[sys.executable,'bundle.py'],['node','test.cjs'],['node','domain.test.cjs'],[sys.executable,'scan.test.py']):
   subprocess.run(cmd,cwd=t,check=True,stdout=subprocess.DEVNULL)
  for file in ('context.json','network.json','places.json','raster.json','assets/home.html','assets/index.html','release/'+web):
   assert (t/file).read_bytes()==P(file).read_bytes(),file
@@ -88,6 +88,8 @@ qa=f"""# WHUHome 1.1.0 验收记录
 - 复习资料检查三个页面链接、任务关联和专注入口。未在安卓真机上验证外站渲染。
 
 - P0 新增竞赛导入、备赛拒绝和去重、专注重载、路网时间约束、活动联动与 AI 模拟响应检查。详见 P0-REPORT.md。
+
+- 自动赛事数据源：网页版与模拟安卓接口均验证读取 contest-feed/live.json、合并站内 URL 节点、分类与日期截断修复、离线/失败静默回退静态快照；scan.test.py 离线回归通过。
 
 ## 待真机与现场验证
 没有连接安卓设备。尚未确认真机冷启动、物理返回键、系统通知、进程回收、外部登录和各厂商 WebView。尚未实地验证每个入口或通行限制。绿量、坡度、光照均为估算，不能保证遮阴或无障碍。天气和外部链接需要网络。

@@ -1,6 +1,26 @@
 const LX=(()=>{
  const minute=60000,day=86400000
  const fmt=t=>new Date(t+480*minute).toISOString().slice(0,16)
+ const LIVE_KINDS=['报名开始','报名截止','校内截止','作品提交','延期截止']
+ function validNode(n){
+  return !!n&&/^\d{4}-\d\d-\d\d$/.test(n.day)&&LIVE_KINDS.includes(n.kind)&&typeof n.quote==='string'&&!!n.quote&&!!link(n.url)
+ }
+ function liveNodes(f,live){
+  if(!f||!live||!live.rows)return []
+  const found=new Map()
+  for(const ref of [...(f.notices||[]),...(f.sites||[])]){
+   const raw=String(ref.url||'')
+   const row=live.rows[raw.split('#')[0]]||live.rows[raw]
+   if(!row||!Array.isArray(row.nodes))continue
+   for(const n of row.nodes)if(validNode(n)&&!found.has(n.day+'|'+n.kind))found.set(n.day+'|'+n.kind,n)
+  }
+  return [...found.values()].sort((a,b)=>a.day.localeCompare(b.day)||a.kind.localeCompare(b.kind))
+ }
+ function contestDates(f,live){
+  const ln=liveNodes(f,live)
+  const untils=[f?.until,...((f?.tracks)||[]).map(t=>t.until),...ln.filter(n=>['报名截止','校内截止','延期截止'].includes(n.kind)).map(n=>n.day)].filter(Boolean).sort()
+  return {untils,starts:[f?.from,...ln.filter(n=>n.kind==='报名开始').map(n=>n.day)].filter(Boolean).sort(),due:[...untils,...ln.filter(n=>n.kind==='作品提交').map(n=>n.day)].filter(Boolean).sort()}
+ }
  function date(raw){
   const s=String(raw||'').trim().replace(' ','T')
   const unknown={precision:'unknown',value:null,at:null}
@@ -69,6 +89,6 @@ const LX=(()=>{
   }else if(data.some(x=>!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>50||!Number.isInteger(x.cost)||x.cost<1||x.cost>180))throw Error()
   return data
  }
- return {date,fmt,status,parse,link,finish,ranked,validate}
+ return {date,fmt,status,parse,link,finish,ranked,validate,liveNodes,contestDates,validNode,LIVE_KINDS}
 })()
 if(typeof module!=='undefined')module.exports=LX

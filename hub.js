@@ -21,27 +21,74 @@
  ].map(c=>({...c,updated:demoDay,demo:true})).concat(read('lx.imports',[]))
  const catalogue=DATA.recognition.rows.map(r=>({...r,id:'whu:2025:'+r.page+':'+r.row,edition:'2025 年认定',category:r.unit||'推荐单位待核实',updated:'2025 年版',historical:true}))
  const feeds=new Map(DATA.signup.rows.map(r=>[r.id,r]))
+ const FEED='https://raw.githubusercontent.com/wojiamao14/WHUHome/contest-feed/live.json'
+ let live=null,liveBusy=false
+ const today=()=>LX.fmt(Date.now()).slice(0,10)
  function news(x){return feeds.get(x.id)}
+ function liveNodes(x){return LX.liveNodes(news(x),live)}
+function nodesOf(x){
+const f=news(x)||{}
+return {f,...LX.contestDates(f,live)}
+}
  function phase(x){
-  const f=news(x)
-  if(!f)return ''
-  const now=LX.fmt(Date.now()).slice(0,10)
+  const {f,untils,starts}=nodesOf(x)
+  if(!f||!news(x))return ''
+  const now=today()
   if(f.background)return '往届参考'
-  if(f.tracks)return f.tracks.some(t=>t.until>=now)?'分赛道报名':'本期已截止'
-  if(f.until&&now>f.until)return '本期已截止'
-  if(f.from&&now<f.from)return '尚未开始'
-  if(f.until&&f.from&&now<f.until)return '报名期内'
-  if(f.until&&now===f.until)return '今日截止 · 核对时刻'
-  if(f.until)return '已知截止日'
+  if(f.tracks&&f.tracks.some(d=>d.until>=now))return '分赛道报名'
+  if(untils.length){
+   const future=untils.filter(d=>d>=now)
+   if(!future.length)return '本期已截止'
+   if(future[0]===now)return '今日截止 · 核对时刻'
+   if(starts.length&&starts[0]>now)return '尚未开始'
+   if(starts.length)return '报名期内'
+   return '已知截止日'
+  }
+  if(starts.length)return starts[0]>now?'尚未开始':'报名期内'
   if(/历史资料|仅供了解往届|仅查到202[0-5]|适用于2024/.test(f.info||''))return '往届参考'
   if(f.notices.length)return '有相关通知'
   if(f.sites.length)return '有赛事入口'
   return '待补充'
  }
+ function liveView(x){
+  const nodes=liveNodes(x)
+  if(!live)return ''
+  const stamp=String(live.at||'').replace('T',' ').slice(0,16)
+  if(!nodes.length)return '<div class="lxLive"><small>自动检查于 '+esc(stamp||'未知时间')+' · 本次未发现新的日期节点</small></div>'
+  return '<div class="lxLive"><b>自动检查节点</b><small>检查于 '+esc(stamp||'未知时间')+' · 模型辅助提取，请对照原文</small>'+
+   nodes.map(n=>'<div class="lxRef"><b>'+esc(n.day)+' · '+esc(n.kind)+'</b>'+
+    '<a href="'+esc(LX.link(n.url))+'" rel="noopener noreferrer" referrerpolicy="no-referrer" target="'+(native?'_self':'_blank')+'">查看原文 ↗</a>'+
+    '<p>'+esc(n.quote)+'</p></div>').join('')+'</div>'
+ }
+ function validLive(d){
+  return !!d&&typeof d==='object'&&typeof d.at==='string'&&d.rows&&typeof d.rows==='object'&&!Array.isArray(d.rows)
+ }
+ let liveId=100000,liveTriedAt=0
+ function takeLive(raw){
+  try{const d=JSON.parse(raw);if(validLive(d)){live={at:d.at,rows:d.rows};return true}}catch{}
+  return false
+ }
+ async function loadFeed(){
+  if(liveBusy||live)return
+  liveBusy=true;liveTriedAt=Date.now()
+  let timer
+  const id=++liveId
+  try{
+   const raw=await Promise.race([native?new Promise((resolve,reject)=>{
+    requests.set(id,(v,e)=>e?reject(Error()):resolve(v));Campus.request(id,FEED,'','')
+   }):fetch(FEED,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error();return r.text()}),
+   new Promise((_,reject)=>timer=setTimeout(()=>reject(Error()),10000))])
+   takeLive(raw)
+  }catch{}
+  finally{clearTimeout(timer);requests.delete(id);liveBusy=false}
+  if(live&&typeof page!=='undefined'&&page==='hub'&&!modal.open&&(section==='catalogue'||section==='stars'))enter(section)
+ }
  function brief(x){
   const f=news(x)
-  if(f?.tracks)return phase(x)+' · '+f.tracks.map(t=>t.label+' '+t.until).join(' / ')
-  return f?phase(x)+(f.until?' · '+f.until:'')+' · '+(f.info||f.notices[0]?.title||f.sites[0]?.title||'尚无可核实来源').slice(0,62):''
+  if(!f)return ''
+  if(f.tracks)return phase(x)+' · '+f.tracks.map(t=>t.label+' '+t.until).join(' / ')
+  const next=nodesOf(x).due.find(d=>d>=today())
+  return phase(x)+(next?' · '+next:'')+' · '+(f.info||f.notices[0]?.title||f.sites[0]?.title||'尚无可核实来源').slice(0,62)
  }
  function signupView(x){
   const f=news(x)
@@ -55,6 +102,7 @@
   return '<section class="lxNews"><b>'+esc(phase(x))+'</b><small>检索于 '+DATA.signup.asOf+'</small>'+
    (f.until?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
    (f.tracks||[]).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
+   liveView(x)+
    '<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>'+
    f.notices.map(s=>source(s,s.scope+(f.sites.some(p=>p.url===s.url)?' · 赛事入口':''))).join('')+
    f.sites.filter(s=>!f.notices.some(n=>n.url===s.url)).map(s=>source(s,s.scope)).join('')+
@@ -81,6 +129,7 @@
  }
  function enter(next){
   turn++;section=next;proceed('hub')
+  if((next==='catalogue'||next==='stars')&&!live&&!liveBusy&&Date.now()-liveTriedAt>60000)loadFeed()
   const history=next==='catalogue'
   const contest=['catalogue','races','stars','import'].includes(next)
   $('hub').classList.toggle('races',contest)
@@ -92,7 +141,8 @@
   if(next==='import')return importer()
   if(next==='gap')return explore()
   const data=history?catalogue:next==='places'?sights:next==='events'?events:next==='races'?comps():records().filter(x=>saved(x.id)&&!!x.edition===contest)
-  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定表 · 报名资料检索于 '+DATA.signup.asOf+'。按已查到的日期筛选，校赛可能提前截止。':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
+  const liveHint=live?' · 另含自动检查节点（'+esc(String(live.at||'').replace('T',' ').slice(0,16))+'）':''
+  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定表 · 报名资料检索于 '+DATA.signup.asOf+'。按已查到的日期筛选，校赛可能提前截止。':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
   if(history){
    $('lxQ').placeholder='搜赛事、推荐单位、主办方或备注'
    const count=document.createElement('small');count.id='lxCount';count.setAttribute('role','status');$('lxList').before(count)
@@ -133,11 +183,10 @@
    const q=$('lxQ').value.trim().toLowerCase()
    let visible=data
    if(history&&$('lxSoon').getAttribute('aria-pressed')==='true'){
-    const today=LX.fmt(Date.now()).slice(0,10)
-    const due=x=>[news(x)?.until,...(news(x)?.tracks||[]).map(t=>t.until)].filter(d=>d&&d>=today).sort()[0]
+    const due=x=>{const d=nodesOf(x).due.filter(v=>v>=today());return d[0]}
     visible=data.filter(due).sort((a,b)=>due(a).localeCompare(due(b)))
    }
-   for(const x of visible.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.skill,x.audience,x.edition,x.organizer,x.note,x.level,news(x)?.info,...(news(x)?.notices||[]).map(n=>n.title),...(news(x)?.sites||[]).map(n=>n.title)].join(' ').toLowerCase().includes(q))){
+   for(const x of visible.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.skill,x.audience,x.edition,x.organizer,x.note,x.level,news(x)?.info,...(news(x)?.notices||[]).map(n=>n.title),...(news(x)?.sites||[]).map(n=>n.title),...liveNodes(x).flatMap(n=>[n.kind,n.quote])].join(' ').toLowerCase().includes(q))){
     if((next==='stars'||next==='favs')&&!saved(x.id))continue
     card(list,x)
    }
