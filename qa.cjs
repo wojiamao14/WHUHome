@@ -1,0 +1,96 @@
+const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
+const native=process.argv.includes('--native'),name=native?'native':'web'
+const folder=fs.mkdtempSync(path.resolve('../whu-test-'))
+const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{windowsHide:true})
+const pause=n=>new Promise(r=>setTimeout(r,n))
+let ok=true
+async function main(){
+let port
+for(let i=0;i<100&&!port;i++){await pause(200);try{port=fs.readFileSync(folder+'/DevToolsActivePort','utf8').split('\n')[0]}catch{}}
+let tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(t=>t.type==='page')
+let ws=new WebSocket(tab.webSocketDebuggerUrl),id=0,cb={}
+await new Promise(r=>ws.onopen=r)
+ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.id)cb[m.id](m.result);if(m.method==='Runtime.exceptionThrown'){ok=false;console.log(m.params.exceptionDetails.exception?.description?.slice(0,380))}}
+let send=(method,params={})=>new Promise(r=>{cb[++id]=r;ws.send(JSON.stringify({id,method,params}))})
+let run=async expression=>{let r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value}
+let check=async (title,cmd)=>{let r=await run(cmd);console.log(title,JSON.stringify(r)?.slice(0,280));if(!r)ok=false}
+let size=async(width,height)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<700,deviceScaleFactor:1});await pause(300)}
+let shot=async file=>{await pause(380);fs.writeFileSync('release/'+name+'-'+file+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))}
+await send('Runtime.enable');await send('Page.enable')
+if(native)await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.Campus={launchLuo:(p)=>window.launchState=p?'planner':'luo',remind:(id)=>setTimeout(()=>reminderResult(id,true),5),request:(id)=>setTimeout(()=>receive(id,'','offline'),10)}"})
+await size(390,884)
+await send('Page.navigate',{url:require('url').pathToFileURL(path.resolve(native?'assets/home.html':'release/WHUHome.html')).href})
+await pause(1000)
+await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+await shot('lobby')
+await check('route','$("sense").click();[routes.length,selected.trees,$("why").innerText.slice(0,100)]')
+await shot('map')
+await check('real 2D width','document.body.scrollWidth<=390')
+await check('custom','showPoint({kind:"地图选点",n:"路点 900",id:900,offset:6});$("useFrom").click();$("origin").value==="路点 900"&&selected.length>0')
+await check('invalid time','ask("从梅园去教五，25:60");$("add").disabled&&!$("arrival").value')
+await check('departure','ask("明早八点三十分出发，从梅园去教五");routePlan&&cn(routePlan.at).endsWith("T08:30")')
+await check('spoken gap','ask("从总图出发，四十五分钟吃饭");$("free").value==="45"&&!$("timePane").hidden')
+await check('reject invalid gap','$("free").value=0;windowQuery();$("add").disabled&&!routePlan')
+await check('time Chinese','ask("明天上午八点半从梅园去教五，树多些");[$("arrival").value,$("target").value,$("origin").value]')
+await run('ask("从总图出发，半小时吃饭");true')
+await check('meal from library','$("result").innerText.includes("梅园食堂")')
+await shot('trip')
+await run('ask("从梅园食堂去万林艺术博物馆，树多些");$("play").click();true')
+await pause(610)
+await check('track','$("probe").textContent.includes("距起点")')
+await run('$("play").click();true')
+await check('duplicates','[...document.querySelectorAll("[id]")].filter((e,i,ar)=>ar.findIndex(a=>a.id===e.id)!==i).length===0')
+await check('gap','ask("我只有半小时，想去吃饭");$("result").innerText')
+await shot('gap')
+await check('gap fits','$("free").value=60;windowQuery();$("result").innerText')
+await run('$("timeTool").click();ask("从武汉大学牌楼到工学部图书馆，想要树荫");mapUI.choose(3);$("solarHour").value="8";$("solarHour").oninput();true')
+await shot('solar')
+await check('solar','$("sunOutput").innerText')
+await run('ask("从梅园食堂到万林艺术博物馆，偏好树多");true')
+await run('document.querySelectorAll("[data-l]")[2].click();$("zi").click();$("fit").click();window.scrollTo(0,document.body.scrollHeight);true')
+await shot('control')
+await check('intent','ask("我想找图书馆自习");[$("answer").innerText,$("target").value,$("choices").childElementCount]')
+await check('unknown','ask("宿舍怎么走");$("answer").innerText')
+await check('equal','$("target").value=$("origin").value;recalc();$("add").disabled&&!routes.length')
+await check('access','ask("从武汉大学牌楼去老图书馆，避开台阶");[$("avoid").checked,routes.map(r=>r.stairs)]')
+await check('past','openGeo();$("avoid").checked=false;ask("从梅园食堂到万林，走树多的路");$("arrival").value=cn(Date.now()-60000);timing();$("add").disabled')
+await run('scrollTo(0,0);$("arrival").value=cn(Date.now()+7200000);timing();document.querySelector("[data-l]").click();true')
+await size(1366,900);await shot('large')
+await check('plan','$("add").click();$(native?"saveNotify":"savePlan").click();nowPlans().length===1')
+await pause(180)
+await check('duplicate','timing();$("add").disabled')
+await check('calendar','document.getElementById("openCal").click();true')
+await pause(1500)
+if(native)await check('mock reminder','nowPlans()[0].notified&&window.launchState==="planner"')
+else{
+ await check('embedded calendar','[frame?.contentWindow?.document?.title,frame?.contentWindow?.document?.querySelector("dialog")?.innerText?.slice(0,150)]')
+ await check('record visible','frame.contentWindow.document.querySelector("dialog").innerText.includes("出发 · 梅园食堂")')
+ await shot('luo');await run('home();true')
+}
+await send('Page.reload');await pause(1100)
+await check('reload','nowPlans().length===1&&$("next").innerText.includes("出发")')
+await check('restore trip','document.querySelector("#next button:last-child").click();page==="geo"&&$("origin").value==="梅园食堂"&&$("target").value==="万林艺术博物馆"&&+$("speed").value===nowPlans()[0].trip.speed&&arrival()===nowPlans()[0].until&&$("add").disabled')
+await size(360,800)
+await check('narrow','openGeo();document.documentElement.scrollWidth<=360')
+await size(320,720)
+await check('small screen','document.documentElement.scrollWidth<=320&&$("timeTool").getBoundingClientRect().height>=44')
+await size(360,800)
+await check('conflict','let booked=nowPlans()[0];$("arrival").value=cn(booked.until+60000);timing();$("add").click();$("content").textContent.includes("时间冲突")')
+await check('cancel conflict','goBack()&&nowPlans().length===1')
+await check('solar after dark','mapUI.choose(3);$("solarHour").value="20";$("solarHour").oninput();$("sunOutput").textContent.includes("地平线下")')
+await check('unknown routing','ask("从火星去总图");$("answer").innerText.includes("未识别")')
+await check('land cover labels','mapUI.choose(1);$("legend").textContent.includes("其他地表")')
+await check('back','goBack()&&page==="lobby"')
+await check('root exit','window.whuHomeReady===true&&window.goBack()===false')
+await check('older clock','String.prototype.at=undefined;!!engine.parseClock("明天十一点半")')
+if(!native){
+ await run('luo(true);true');await pause(1200)
+ await check('remove','let inside=frame.contentWindow.document;inside.querySelector("#mine4 .own4 button").click();Array.from(inside.querySelectorAll("#dlg button")).find(x=>x.innerText==="移除").click();nowPlans().length===0')
+ await run('home();true')
+ await check('back to empty','!$("next").innerText.includes("出发 · ")')
+}
+await send('Browser.close')
+}
+main().catch(e=>{ok=false;console.error(String(e).slice(0,500))}).finally(()=>{edge.kill();process.exit(ok?0:1)})
+
+

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7f2"><title>WHUHome · 珞珈校园</title>
+<style>/*STYLE*/</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="news" viewBox="0 0 24 24"><path d="M4 20V4h12v14a2 2 0 0 0 4 0V8h-4M4 20h14M8 8h4m-4 4h4m-4 4h2"/></symbol>
+<symbol id="terrain" viewBox="0 0 24 24"><path d="m2 16 10 5 10-5M2 12l10 5 10-5M2 8l10 5 10-5-10-5Z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M8 20V4L4 8m12-4v16l4-4"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+<symbol id="loc" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0q0 4-7 12-7-8-7-12z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+<symbol id="fitIcon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+</defs></svg>
+<header id="mainbar"><button id="brand" aria-label="WHUHome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>WHU<span>Home</span></strong></button><div class="barRight"><button id="source">数据说明</button><span class="status">离线可用</span></div></header>
+<main id="lobby">
+ <section id="banner">
+ <svg class="vista" viewBox="0 0 740 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+ <defs><linearGradient id="air" x1="0" x2="1" y1="0" y2=".5"><stop stop-color="#123c39"/><stop offset="1" stop-color="#458f7b"/></linearGradient>
+ <g id="pl"><path d="M0 0 -9 20H-5L-15 34H-9L-17 48H17L9 34H15L5 20H9Z"/></g>
+ <g id="roof"><path d="M-95 5Q-65 11-30-6L-23-13H23L30-6Q65 11 95 5L80 15H-80Z" fill="#143f3e" stroke="#c7e1ad" stroke-width="2"/><path d="M-80 15H80" stroke="#214f4c" stroke-width="5"/></g></defs>
+ <rect width="740" height="320" fill="url(#air)"/>
+ <g id="rings"></g><circle cx="609" cy="95" r="55" fill="#ffe4a5"/>
+ <path d="M0 245Q180 125 325 186Q425 113 492 125T740 87V320H0Z" fill="#8eb698"/>
+ <path d="M0 280Q252 112 420 177Q500 193 740 124V320H0" fill="#50937d"/>
+ <path d="M0 310Q180 178 406 219T740 173V320H0" fill="#22695c"/>
+ <g transform="translate(518 155)"><path fill="#d2cfa6" d="M-133 46H133V100H-133Z"/><path fill="#143f3e" d="M-151 46H151l-16-13h-270Z"/><path d="M-129 66H129" stroke="#397266" stroke-dasharray="8 6" stroke-width="25"/>
+ <path d="M-70 0H70v97H-70Z" fill="#f7e4b8"/><path d="M-51-32H51V0H-51Z" fill="#dacda1"/><use href="#roof" transform="translate(0 -42) scale(.76)"/><path d="M-45-18H45" stroke="#275651" stroke-dasharray="5 5" stroke-width="13"/><use href="#roof" y="-6"/><path d="M-60 50H60" stroke="#245653" stroke-width="61" stroke-dasharray="10 8"/><path d="M-72 85H72L96 108H-96Z" fill="#dbc89f"/><path d="M-80 92H80M-85 99H85" stroke="#658b76" stroke-width="3"/></g>
+ <g id="pines" fill="#124e47"></g><path d="M0 320Q230 182 443 269T740 212V320Z" fill="#103f3b"/>
+ <g stroke="#fef8d2" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M443 82q10-4 15 4 4-10 12-9M398 70q7-3 11 3 2-7 9-7M461 54q5-1 9 3 1-6 7-6"/></g>
+ </svg>
+ <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><p>读校园消息，也读脚下的路。</p><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
+ </section>
+ <div class="sectionHead"><h2>校园应用</h2><small>武汉大学 · 学生版</small></div>
+ <section class="apps">
+ <button class="app tileA" id="luo"><span class="appIcon"><i data-i="news"></i></span><span><b>珞知</b><small>通知、日程与校园生活</small></span><i data-i="arrow"></i></button>
+ <button class="app tileB" id="sense"><span class="appIcon"><i data-i="terrain"></i></span><span><b>珞境</b><small>AI 遥感 · 路线与场所</small></span><i data-i="arrow"></i></button>
+ </section>
+ <section class="deck"><div class="nextCard"><h3><i data-i="time"></i>接下来</h3><div id="next"></div></div>
+ <div class="nearCard"><h3><i data-i="loc"></i>出发之前</h3><div id="shortcut"></div></div></section>
+ <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="geo" tabindex="-1" aria-label="珞境" hidden>
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞境 <small>CampusSense</small></h1><button id="geoInfo">图层说明</button></div>
+ <div id="layout">
+ <section class="mapBox">
+ <div id="mapPanel">
+ <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
+ <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button></div>
+ <div id="zooms"><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="缩小">−</button><button id="fit" aria-label="全览路线"><i data-i="fitIcon"></i></button></div>
+ <button id="credit">© OpenStreetMap contributors · ESA · Copernicus</button>
+ </div>
+ <div id="mapTools"><div id="legend"></div><button id="wide">全区</button></div>
+ <div hidden id="solarStrip"><b id="sunOutput"></b><input type="range" min="5" max="20" step="1" value="9" id="solarHour" aria-label="模拟北京时间"><small>按到达日期模拟晴空地表，滑动更改时刻。含树冠和屋顶，不能代表行人实际日照。</small></div><div class="plot"><div><b>沿途地表高程</b><small id="plotTitle"></small><button id="play">沿线预览</button></div><canvas id="profile" aria-label="沿途地表高程曲线"></canvas><small id="probe">拖动剖面，查看沿线位置</small></div>
+ </section>
+ <div class="workspace">
+ <section class="searchBox">
+ <form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，树多些" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
+ <div id="examples"><button>从总图出发，半小时吃饭</button><button>找图书馆自习</button><button>牌坊到老图，少爬坡</button></div>
+ <button class="timeTool" id="timeTool" aria-controls="timePane" aria-expanded="false"><i data-i="time"></i>算算空档够不够往返</button>
+ <div id="timePane" hidden><div class="timeRows"><label>想做什么<select id="kind"></select></label><label>空档（分）<input id="free" type="number" min="5" max="240" value="30"></label><label>停留（分）<input id="stayFor" type="number" min="0" max="180" value="15"></label></div><button id="useNext">用下一项日程</button><button id="compute">查找可达地点</button><div id="result" role="status"></div></div>
+ <div id="answer" role="status"></div><div id="choices"></div>
+ </section>
+ <section class="control">
+ <div id="points"><div><label><em></em>从<select id="origin" aria-label="起点"></select></label><label><em></em>到<select id="target" aria-label="终点"></select></label></div><button id="exchange" aria-label="交换起终点"><i data-i="swap"></i></button></div>
+ <div class="settings"><label>步速<select id="speed"><option value="55">慢走</option><option value="72" selected>正常</option><option value="90">快走</option></select></label><label><input id="avoid" type="checkbox">避开已标台阶</label></div>
+ <div id="options"></div>
+ <div id="why" aria-live="polite"></div><div id="notice"></div>
+ <div id="schedule">
+ <label>希望到达<input id="arrival" type="datetime-local" required></label>
+ <label>提前<select id="buffer"><option value="0">0 分钟</option><option selected value="5">5 分钟</option><option value="10">10 分钟</option><option value="15">15 分钟</option></select></label>
+ </div>
+ <div id="leave" role="status"></div>
+ <button class="primary" id="add">加入珞知日历</button>
+ <p class="note">仅供行前比较，非实时导航。入口、封路及台阶以现场为准。</p>
+ </section>
+ </div></div>
+</main>
+<section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> WHUHome</button><div id="embed"></div></section>
+<dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
+<div role="status" id="toast"></div>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script></body></html>

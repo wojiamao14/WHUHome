@@ -1,0 +1,41 @@
+# WHUHome
+
+武汉大学学生自制的校园生活工具，作者 **我家猫**。项目与校方无隶属关系。
+
+**珞知** 集中查看校园通知、智慧珞珈入口与个人日程。**珞境** 结合校园路网和遥感数据，帮你在课间找食堂、比较步行路线，并把出发时间加入珞知日历。
+
+[下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
+
+<img src="docs/lobby.png" alt="WHUHome 双应用首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
+
+## 试试这几句话
+
+- 从总图出发，半小时吃饭
+- 明早八点三十分出发，从梅园去教五，树多些
+- 从牌坊到老图，避开台阶
+
+珞境使用本地中文意图识别，支持 43 个预设地点和地图选点。路网、地表覆盖和高程可离线使用。天气、在线通知和外部服务需要网络。树木比例不能代表实时树荫，排除已标台阶也无法保证无障碍通行。请以现场入口和学校通知为准。
+
+![桌面版路线对比](docs/large.png)
+
+## 运行与验证
+
+下载上面的 HTML 后用浏览器打开。开发者可克隆本仓库，按下方步骤构建 Android 版本。预览版已通过浏览器模拟和离线重建测试，尚未完成 Android 真机及现场路线验证。
+
+
+双击 release/WHUHome.html 可本地试用，建议 Edge。浏览器的本地文件存储受浏览器策略影响，改文件路径可能看到新的日程空间。APK 可单独安装。设计、数据归属和限制见 WHUHome.md。
+
+## Windows 重建
+在解压目录执行，测试使用 Python 3.9、Node 26、JDK 17。无需 npm 安装。
+
+1. python bundle.py 读取已生成的 JSON 与 original 原版快照，重建 assets、src、清单和网页。编辑模板时修改根目录文件，生成文件下次会覆盖。
+2. node test.cjs 运行路网和意图测试。可选 python geo.py 需要 NumPy，从 data 下裁剪的 ESA 和 DEM 数组、过滤过的 OpenStreetMap 数据重算三个 JSON，再执行步骤 1。data/query.txt 为采集时的 Overpass 查询。路网和地点数据按 ODbL 1.0 提供。© OpenStreetMap contributors，https://www.openstreetmap.org/copyright 。栅格授权与来源详见 WHUHome.md。
+3. Android 构建需要环境变量 WHU_TOOLCHAIN 指向工具根目录，默认 ../apk。目录内需有 java/bin 下 JDK，sdk/android.jar 为 API 35，以及 tools 下 aapt2.exe、zipalign.exe 和 lib/d8.jar、lib/apksigner.jar 及配套动态库。执行 python build.py。首次本地构建会生成独立签名，请安全保留 home.p12 和 home.password，不要上传。使用新签名的 APK 无法覆盖原签名版本。
+4. node qa.cjs 和 node qa.cjs --native 使用默认安装位置的 Edge，各自在上级目录新建隔离浏览器配置，截图在 release。后者模拟原生接口，不能替代设备测试。两组通过后运行 python deliver.py，生成 delivery 文件夹。需 NumPy。
+
+
+完整重建验证可在 PowerShell 将 $env:WHU_REBUILD 设为 '1'，再运行 python deliver.py。额外使用本机工具链在临时目录从归档重新编译 APK，核对入口、清单、资源表和 DEX。临时签名只用于验证。
+
+## 数据来源
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL 1.0）、[ESA WorldCover 2021](https://esa-worldcover.org/en/data-access)、[Copernicus DEM](https://registry.opendata.aws/copernicus-dem/)。详细署名与适用条款见[数据说明](WHUHome.md)。数据许可与项目代码的使用授权分别适用。

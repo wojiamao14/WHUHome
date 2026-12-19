@@ -1,0 +1,95 @@
+package cn.whuknow.campus;
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.*;
+import android.webkit.*;
+import java.io.*;
+import java.net.URL;
+import java.util.concurrent.*;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
+public class Main extends Activity {
+ WebView w;
+ Runnable pending;
+ public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(code,permissions,results);
+  if(code==37&&pending!=null){pending.run();pending=null;}
+ }
+ protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.getBooleanExtra("planner",false))w.evaluateJavascript("planner()",null);}
+ ExecutorService pool=Executors.newFixedThreadPool(4);
+ static String read(InputStream stream) throws IOException{
+  try(InputStream in=stream; ByteArrayOutputStream out=new ByteArrayOutputStream()){
+   byte[] buf=new byte[8192];int n;
+   while((n=in.read(buf))!=-1){if(out.size()+n>4194304)throw new IOException("数据超过 4 MB");out.write(buf,0,n);}
+   return out.toString("UTF-8");
+  }
+ }
+ public void onCreate(Bundle b){
+  super.onCreate(b);
+  w=new WebView(this);setContentView(w);
+  w.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
+  WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+  w.setWebViewClient(new WebViewClient(){
+   public void onPageFinished(WebView v,String url){v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}}
+   public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req){
+    Uri u=req.getUrl();if(req.isForMainFrame()&&"https".equals(u.getScheme()))try{startActivity(new Intent(Main.this,Reader.class).setData(u));}catch(Exception ignored){}return true;
+   }
+  });
+  w.setWebChromeClient(new WebChromeClient());w.addJavascriptInterface(new Bridge(),"Campus");
+  try{w.loadDataWithBaseURL("https://whuknow.invalid/",read(getAssets().open("index.html")),"text/html","UTF-8",null);}catch(Exception e){throw new RuntimeException(e);}
+ }
+ public final class Bridge{
+  @JavascriptInterface public String cache(){return Updates.db(Main.this).getString("feed","[]");}
+  @JavascriptInterface public String syncTime(){return Long.toString(Updates.db(Main.this).getLong("time",0));}
+  @JavascriptInterface public void remind(String id,long at,String title){
+   if(!id.matches("[0-9]{1,18}")||title.length()>240)return;
+   runOnUiThread(()->{
+    if(at==0){Updates.set(Main.this,id,0,"");return;}
+    Runnable task=()->{
+     if(isDestroyed()||isFinishing())return;
+     boolean ok=false;
+     try{
+      Updates.channel(Main.this);
+      android.app.NotificationManager n=getSystemService(android.app.NotificationManager.class);
+      android.app.NotificationChannel channel=n==null?null:n.getNotificationChannel("dates");
+      if(channel!=null&&channel.getImportance()!=0&&n.areNotificationsEnabled()){
+       Updates.set(Main.this,id,at,title);ok=true;
+      }
+     }catch(RuntimeException e){android.util.Log.w("WHUKnow","Could not schedule reminder",e);}
+     w.evaluateJavascript("reminderResult('"+id+"',"+ok+")",null);
+    };
+    if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+      pending=task;requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},37);
+    }else task.run();
+   });
+  }
+  @JavascriptInterface public void calendar(String title,long begin,long end){
+   runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI).putExtra("title",title).putExtra("beginTime",begin).putExtra("endTime",end));}
+    catch(Exception e){android.widget.Toast.makeText(Main.this,"请先安装日历应用",0).show();}});
+  }
+
+  @JavascriptInterface public void request(int id,String endpoint,String body,String key){
+   pool.execute(()->{
+    HttpsURLConnection c=null;String data="",err="";
+    try{
+     URL url=new URL(endpoint);
+     if(!"https".equals(url.getProtocol())||url.getUserInfo()!=null||url.getHost().isEmpty())throw new IOException();
+     c=(HttpsURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(body.isEmpty()?16000:55000);c.setUseCaches(false);
+     if(!body.isEmpty()){
+      c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+      if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
+      try(OutputStream out=c.getOutputStream()){out.write(body.getBytes("UTF-8"));}
+     }
+     int code=c.getResponseCode();
+     if(code==200)data=read(c.getInputStream());else err="HTTP "+code;
+    }catch(Exception e){err="连接失败，请检查网络和接口地址";}finally{if(c!=null)c.disconnect();}
+    String call="window.receive("+id+","+JSONObject.quote(data)+","+JSONObject.quote(err)+")";
+    runOnUiThread(()->{if(!isDestroyed())w.evaluateJavascript(call,null);});
+   });
+  }
+ }
+ public void onBackPressed(){w.evaluateJavascript("window.goBack?goBack():false",v->{if(!"true".equals(v))finish();});}
+ protected void onDestroy(){pool.shutdownNow();if(w!=null)w.destroy();super.onDestroy();}
+}

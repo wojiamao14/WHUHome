@@ -1,0 +1,1 @@
+[out:json][timeout:45];(way[highway](30.527,114.342,30.55,114.373);nwr[name][amenity](30.527,114.342,30.55,114.373);way[name][building](30.527,114.342,30.55,114.373););out geom;

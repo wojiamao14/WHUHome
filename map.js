@@ -1,0 +1,250 @@
+function campusMap(m,data,onPoint){
+ const cv=document.querySelector('#map'),ctx=cv.getContext('2d'),plot=document.querySelector('#profile')
+ const {w,h,mx,my}=data.raster,worldW=w*mx,worldH=h*my
+ const {pts,lines,shapes}=data.net
+ let zoom=1,center=[worldW/2,worldH/2],width=0,height=0,layer=0,routes=[],selected=null,A,B,probe=null,profile=[],dist=0,frame=0,labels=[],background=[],scale=1
+ let sunlight=null,scope=null,runFrame=0
+ function stopRun(){
+  cancelAnimationFrame(runFrame);runFrame=0
+  $('play').textContent='沿线预览'
+ }
+ function play(){
+  if(runFrame){stopRun();return}
+  if(!profile.length)return
+  const t0=performance.now(),duration=clamp(dist*5,4000,11000)
+  function step(t){
+   let x=clamp((t-t0)/duration,0,1)
+   probe=profile.find(p=>p.s>=x*dist)||profile[profile.length-1]
+   request();profileDraw()
+   if(x<1)runFrame=requestAnimationFrame(step);else stopRun()
+  }
+  $('play').textContent='暂停预览';runFrame=requestAnimationFrame(step)
+ }
+ $('play').onclick=play
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+ function setup(c){
+  const k=Math.min(devicePixelRatio||1,2),rw=c.clientWidth,rh=c.clientHeight
+  let x=c.getContext('2d')
+  if(c.width!==Math.round(rw*k)||c.height!==Math.round(rh*k)){c.width=Math.round(rw*k);c.height=Math.round(rh*k)}
+  x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,rw,rh)
+  return x
+ }
+ const water=[152,205,218]
+ function base(){
+  if(background[layer])return background[layer]
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  const x=c.getContext('2d'),img=x.createImageData(w,h)
+  let ramp=[[185,221,201],[105,182,155],[220,212,130],[234,160,98],[183,95,79]]
+  for(let i=0;i<w*h;i++){
+   let k=m.land[i],z=m.dem[i],rgb
+   if(layer===2){
+    let t=clamp((z-19)/100*4,0,3.99),a=Math.floor(t),r=t-a
+    rgb=ramp[a].map((v,j)=>v*(1-r)+ramp[a+1][j]*r)
+   }else if(layer===1)rgb=k===10?[45,128,89]:k===30?[183,207,136]:[240,238,220]
+   else rgb=k===10?[184,214,169]:k===30?[211,227,177]:k===50?[239,236,223]:[229,227,200]
+   if(layer===3)rgb=sunlight.alt<=0?[86,106,132]:[[206,212,209],[254,221,150],[100,126,154]][sunlight.sky[i]]
+   if(k===80&&layer!==2&&layer!==3)rgb=water
+   let shade=layer===1?0:clamp(((m.dem[i+1]||z)-(m.dem[i-1]||z)+(m.dem[i+w]||z)-(m.dem[i-w]||z))*1.6,-22,17)
+   for(let j=0;j<3;j++)img.data[i*4+j]=clamp(rgb[j]+shade,0,255)
+   img.data[i*4+3]=255
+  }
+  x.putImageData(img,0,0);background[layer]=c;return c
+ }
+ const roadPath=new Path2D(),stepsPath=new Path2D(),buildings=new Path2D()
+ for(let [i,j,st]of lines){let p=st?stepsPath:roadPath;p.moveTo(...pts[i]);p.lineTo(...pts[j])}
+ for(let g of shapes){if(g.length<3)continue;buildings.moveTo(...g[0]);for(let p of g.slice(1))buildings.lineTo(...p);buildings.closePath()}
+ const screen=([x,y])=>[(x-center[0])*scale+width/2,(y-center[1])*scale+height/2]
+ const world=(x,y)=>[center[0]+(x-width/2)/scale,center[1]+(y-height/2)/scale]
+ function request(){if(!frame)frame=requestAnimationFrame(paint)}
+ function circle(x,y,r,fill,stroke,sw=2){
+  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill()
+  if(stroke){ctx.lineWidth=sw;ctx.strokeStyle=stroke;ctx.stroke()}
+ }
+ function badge(x,y,text,color,important){
+  let size=important?12:11
+  ctx.font=(important?'bold ':'')+size+'px system-ui'
+  let tw=ctx.measureText(text).width+13,th=important?24:19
+  let ax=clamp(x-tw/2,4,width-tw-4),ay=y-th-10
+  if(ay<55)ay=y+10
+  if(ax+tw>width-58&&ay<145)ax=width-60-tw
+  if(ay+th>height-18)ay=y-th-12
+  if(labels.some(([l,t,r,b])=>ax<r+5&&ax+tw>l-5&&ay<b+4&&ay+th>t-4)){
+   if(!important)return
+   ay=ay<y?y+12:y-th-12
+  }
+  labels.push([ax,ay,ax+tw,ay+th])
+  ctx.beginPath()
+  if(ctx.roundRect)ctx.roundRect(ax,ay,tw,th,7);else ctx.rect(ax,ay,tw,th)
+  ctx.fillStyle=color;ctx.fill();ctx.fillStyle=important?'white':'#254b40';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(text,ax+tw/2,ay+th/2)
+ }
+ function paint(){
+  frame=0;width=cv.clientWidth;height=cv.clientHeight;if(!width||!height)return
+  scale=zoom;setup(cv);ctx.save()
+  ctx.translate(width/2,height/2);ctx.scale(scale,scale);ctx.translate(-center[0],-center[1])
+  ctx.imageSmoothingEnabled=layer!==1
+  ctx.drawImage(base(),0,0,worldW,worldH)
+  ctx.lineCap='round';ctx.lineJoin='round'
+  if(!layer){ctx.fillStyle='#c8c9bacc';ctx.fill(buildings);ctx.lineWidth=.65/scale;ctx.strokeStyle='#b4bcb2';ctx.stroke(buildings)}
+  ctx.strokeStyle=layer?'#ffffff85':'#aebdab';ctx.lineWidth=(layer?1:Math.min(7,1.6+scale*3))/scale;ctx.stroke(roadPath)
+  if(!layer){ctx.strokeStyle='#fffff8';ctx.lineWidth=Math.max(1,Math.min(6,scale*3+.5))/scale;ctx.stroke(roadPath)}
+  ctx.strokeStyle='#9e7953';ctx.lineWidth=1.7/scale;ctx.setLineDash([2/scale,3/scale]);ctx.stroke(stepsPath);ctx.setLineDash([])
+  if(scope){
+   ctx.strokeStyle='#1c8b66a8';ctx.lineWidth=3/scale;ctx.beginPath()
+   for(let [i,j,s] of lines){
+    if(s&&scope.avoid)continue
+    const lo=Math.min(scope.dist[i],scope.dist[j])
+    if(!Number.isFinite(lo)||lo>=scope.budget)continue
+    let [u,v]=scope.dist[i]<=scope.dist[j]?[i,j]:[j,i]
+    let [x,y]=pts[u],[x2,y2]=pts[v],ratio=Math.min(1,(scope.budget-lo)/Math.max(.01,Math.hypot(x2-x,y2-y)))
+    ctx.moveTo(x,y);ctx.lineTo(x+ratio*(x2-x),y+ratio*(y2-y))
+   }
+   ctx.stroke()
+  }
+  function path(r,color,size){
+   ctx.beginPath();ctx.moveTo(...pts[r.path[0]])
+   for(let k of r.path)ctx.lineTo(...pts[k])
+   ctx.strokeStyle=color;ctx.lineWidth=size/scale;ctx.stroke()
+  }
+  for(let r of routes)if(r!==selected)path(r,'#7663acb8',3.4)
+  if(selected){path(selected,'#ffffffee',8);path(selected,'#006659',4.7)}
+  ctx.restore();labels=[]
+  for(let [p,color,txt]of [[A,'#07564d','起'],[B===A?null:B,'#ad4722','终']]){
+   if(!p)continue
+   let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
+   circle(x,y,7,color,'#fff',3);badge(x,y,txt+' · '+p.n,color,true)
+  }
+  for(let p of m.places){
+   if(p===A||p===B)continue
+   let [x,y]=screen(pts[p.id]);if(x<12||x>width-12||y<58||y>height-34||x>width-60&&y<160)continue
+   if(labels.some(([l,t,r,b])=>x>l-5&&x<r+5&&y>t-6&&y<b+6))continue
+   circle(x,y,3.5,'#537467','#fff',1.6)
+   if(scale>.32||['地标','自习','展览'].includes(p.kind))badge(x,y,p.n,'#ffffffda',false)
+  }
+  if(probe){let [x,y]=screen(probe.p);circle(x,y,9,'#f8a23a','#fff',3)}
+  let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
+  ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
+  ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
+  ctx.fillStyle='#133b32';ctx.fillText('↑ N',14,67)
+ }
+ function fit(){
+  if(!cv.clientWidth)return
+  width=cv.clientWidth;height=cv.clientHeight
+  let list=routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
+  let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
+  zoom=clamp(Math.min((width-124)/Math.max(hiX-lowX,100),(height-135)/Math.max(hiY-lowY,100)),.06,2.1)
+  center=[(hiX+lowX)/2+14/zoom,(hiY+lowY)/2-15/zoom];scale=zoom;request()
+ }
+ function setZoom(k,x=width/2,y=height/2){
+  let fixed=world(x,y)
+  scale=zoom=clamp(zoom*k,Math.min(width/worldW,height/worldH)*.85,4)
+  center=[fixed[0]-(x-width/2)/zoom,fixed[1]-(y-height/2)/zoom];bound();request()
+ }
+ function bound(){center=[clamp(center[0],0,worldW),clamp(center[1],0,worldH)]}
+ function profileDraw(){
+  let g=setup(plot),ww=plot.clientWidth,hh=plot.clientHeight
+  if(!profile.length||!ww)return
+  let low=Math.min(...profile.map(p=>p.z)),high=Math.max(...profile.map(p=>p.z))
+  document.querySelector('#plotTitle').textContent=Math.round(low)+' – '+Math.round(high)+' m · DSM'
+  let x=p=>p.s/dist*ww,y=p=>hh-5-(p.z-low)/Math.max(1,high-low)*(hh-14)
+  let grad=g.createLinearGradient(0,0,0,hh);grad.addColorStop(0,'#55ae85a0');grad.addColorStop(1,'#55ae8515')
+  g.beginPath();g.moveTo(0,y(profile[0]))
+  for(let p of profile)g.lineTo(x(p),y(p))
+  g.strokeStyle='#29836b';g.lineWidth=2;g.stroke();g.lineTo(ww,hh);g.lineTo(0,hh);g.closePath();g.fillStyle=grad;g.fill()
+  if(probe){
+   g.fillStyle='#e28c29';g.fillRect(x(probe),0,1.5,hh)
+   document.querySelector('#probe').textContent='距起点 '+Math.round(probe.s)+' m · 地表约 '+Math.round(probe.z)+' m · 邻近树木 '+Math.round(probe.t*100)+'%'
+  }
+ }
+ function set(a,b,list,r,reset=true){
+  stopRun();$("play").disabled=!r;
+  A=a;B=b;routes=list;selected=r;probe=null;profile=[];dist=0
+  document.querySelector('#probe').textContent=r?'拖动剖面，查看沿线位置':'未计算出路线'
+  document.querySelector('#plotTitle').textContent=''
+  if(r){
+   let last=pts[r.path[0]]
+   for(let i of r.path){
+    let p=pts[i],d=Math.hypot(p[0]-last[0],p[1]-last[1]),n=Math.max(1,Math.ceil(d/5))
+    for(let j=1;j<=n;j++){let q=[last[0]+(p[0]-last[0])*j/n,last[1]+(p[1]-last[1])*j/n];profile.push({p:q,s:dist+d*j/n,z:m.elevation(...q),t:m.value(m.green,...q)})}
+    dist+=d;last=p
+   }
+  }
+  if(reset)fit()
+  if(layer===3)solar()
+  request();profileDraw()
+ }
+ function scrub(e){
+  if(runFrame&&e.buttons===0)return
+  stopRun()
+  if(!profile.length)return
+  let x=(e.clientX-plot.getBoundingClientRect().left)/plot.clientWidth*dist
+  probe=profile.reduce((a,b)=>Math.abs(b.s-x)<Math.abs(a.s-x)?b:a)
+  request();profileDraw()
+ }
+ plot.onpointermove=scrub;plot.onpointerdown=scrub
+ let fingers=new Map(),first=null
+ const touch=e=>[e.clientX-cv.getBoundingClientRect().left,e.clientY-cv.getBoundingClientRect().top]
+ const pinch=()=>{let [a,b]=[...fingers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,touch(e));first=fingers.size===1?touch(e):null}
+ cv.onpointermove=e=>{
+  let old=fingers.get(e.pointerId);if(!old)return
+  let p=touch(e),n=fingers.size===2?pinch():0
+  fingers.set(e.pointerId,p)
+  if(n>0){setZoom(pinch()/n,p[0],p[1]);return}
+  if(first&&Math.hypot(p[0]-first[0],p[1]-first[1])>6)first=null
+  center[0]-=(p[0]-old[0])/scale;center[1]-=(p[1]-old[1])/scale;bound();request()
+ }
+ cv.onpointerup=e=>{
+  fingers.delete(e.pointerId)
+  if(first){let best=18,hit=null
+   for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
+   if(hit)onPoint(hit)
+   else{
+    const co=world(...first)
+    let nearest=-1,offset=45
+    if(co[0]>=0&&co[1]>=0&&co[0]<=worldW&&co[1]<=worldH)
+     for(let i=0;i<pts.length;i++){
+      let d=Math.hypot(pts[i][0]-co[0],pts[i][1]-co[1])
+      if(d<offset){offset=d;nearest=i}
+     }
+    if(nearest<0)toast('45 米内没有路网节点，请放大后选择路口。')
+    else onPoint(m.places.find(p=>p.id===nearest)||{id:nearest,n:'路点 '+nearest,offset:Math.round(offset),kind:'地图选点',xy:co})
+   }
+  }first=null
+ }
+ cv.onpointercancel=e=>{fingers.delete(e.pointerId);first=null}
+ cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(e.deltaY<0?1.2:1/1.2,...touch(e))},{passive:false})
+ document.querySelector('#zi').onclick=()=>setZoom(1.45)
+ document.querySelector('#zo').onclick=()=>setZoom(1/1.45)
+ document.querySelector('#fit').onclick=fit
+ $('wide').onclick=()=>{center=[worldW/2,worldH/2];zoom=scale=Math.min((cv.clientWidth-28)/worldW,(cv.clientHeight-42)/worldH);request()}
+ function solarText(){
+  if(!sunlight)return
+  const r=m.solarSummary(sunlight,selected)
+  let prefix=$('solarHour').value+':00 · 太阳高度 '+Math.round(sunlight.alt)+'°'
+  $('sunOutput').textContent=prefix+(sunlight.alt<=0?' · 太阳已在地平线下':r?' · 地表遮挡约 '+r.ratio+'%（有效路段 '+r.coverage+'%）':' · 缺少有效路段')
+ }
+ function solar(){
+  sunlight=m.sunMask(($('arrival').value||cn(Date.now())).slice(0,10),+$('solarHour').value)
+  background[3]=null;solarText();request()
+ }
+ $('solarHour').oninput=solar
+ function choose(k){
+  $('solarStrip').hidden=k!==3
+  if(k===3)solar()
+  layer=k;document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('chosen',+b.dataset.l===k);b.setAttribute('aria-pressed',String(+b.dataset.l===k))})
+  let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']]][k]
+  document.querySelector('#legend').innerHTML=[['#006659','所选'],['#7663ac','备选'],...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>点路口选址</small>'
+  request()
+ }
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
+ choose(0)
+ new ResizeObserver(()=>{if(A&&cv.clientWidth){fit();profileDraw()}}).observe(cv)
+ return {stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+  scope=area?{...area,avoid}:null
+  if(scope&&scope.budget>0){
+   scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
+   center=pts[A.id].slice();center[1]-=12/zoom
+  }
+  request()
+ }}
+}

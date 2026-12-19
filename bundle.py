@@ -1,0 +1,78 @@
+from pathlib import Path as P
+import json,base64,sys,zipfile,hashlib
+def read(n):return P(n).read_text(encoding='utf-8-sig')
+def write(n,s):P(n).write_text(s,encoding='utf8')
+for dir in ['assets','classes','dex','res/drawable','src','original','release']:P(dir).mkdir(exist_ok=True,parents=True)
+if P('../apk').exists() and not P('original/luo.html').exists():
+ for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
+  P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
+data={k:json.loads(read(f+'.json')) for k,f in [('net','network'),('raster','raster'),('places','places')]}
+for native in (True,False):
+ content=read('home.html')
+ blob='' if native else base64.b64encode(P('original/browser.html').read_bytes()).decode()
+ for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('MAP',read('map.js')),('APP',read('app.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+  content=content.replace('/*'+a+'*/',b)
+ if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
+ write('assets/home.html' if native else 'release/WHUHome.html',content)
+P('assets/index.html').write_bytes(P('original/luo.html').read_bytes())
+
+def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.app')
+s=transform(read('original/AndroidManifest.xml'))
+s=s.replace('versionCode="13"','versionCode="1"').replace('versionName="4.5.0"','versionName="1.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
+write('AndroidManifest.xml',s)
+for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome://reminder'))
+s=transform(read('original/Main.java'))
+s=s.replace('getAssets().open("index.html")','getAssets().open(this instanceof Home?"home.html":"index.html")')
+s=s.replace('if(getIntent().getBooleanExtra("planner",false))','if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false))')
+s=s.replace('public final class Bridge{','''public final class Bridge{
+  @JavascriptInterface public void launchLuo(boolean planner){
+   if(!(Main.this instanceof Home))return;
+   runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));});
+  }''')
+s=s.replace('public void onBackPressed(){w.evaluateJavascript','public void onBackPressed(){if(w==null){finish();return;}w.evaluateJavascript')
+s=s.replace("  w=new WebView(this);","  try{initPage();}catch(RuntimeException e){showFailure();}\n }\n private void initPage(){\n  w=new WebView(this);")
+s=s.replace(' WebView w;',""" WebView w;
+ boolean opening,failed,backPending;
+ protected void onResume(){super.onResume();opening=false;}
+ private void showFailure(){
+  if(failed||isDestroyed()||isFinishing())return;
+  failed=true;
+  android.widget.Button retry=new android.widget.Button(this);
+  retry.setText("页面未能启动。请检查 Android 系统 WebView 或 Chrome 是否已启用并更新。点击重试");
+  retry.setOnClickListener(v->recreate());
+  setContentView(retry);
+ }
+ private void leavePage(){
+  if(!(this instanceof Home)&&isTaskRoot()){
+   startActivity(new Intent(this,Home.class));
+  }
+  finish();
+ }""")
+s=s.replace('if(i.getBooleanExtra("planner",false))w.evaluateJavascript("planner()",null);','if(!(this instanceof Home)&&i.getBooleanExtra("planner",false)){if(failed){setIntent(i);recreate();}else if(w!=null)w.evaluateJavascript("window.planner && planner()",null);}')
+s=s.replace('if(!isFinishing()&&!isDestroyed())startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));','if(!failed&&!opening&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){opening=true;startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));}')
+s=s.replace('public void onPageFinished(WebView v,String url){',"""public void onPageFinished(WebView v,String url){
+    if(isFinishing()||isDestroyed()||failed)return;
+    v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();});
+    """)
+s=s.replace('if(w==null){finish();return;}w.evaluateJavascript("window.goBack?goBack():false",v->{if(!"true".equals(v))finish();});',"""if(w==null||failed){leavePage();return;}
+  if(backPending||isFinishing())return;
+  backPending=true;
+  w.evaluateJavascript("window.goBack?goBack():false",v->{
+   backPending=false;
+   if(!isDestroyed()&&!isFinishing()&&!"true".equals(v))leavePage();
+  });""")
+write('src/Main.java',s)
+write('src/Home.java','''package cn.whuhome.app;
+public final class Home extends Main {
+ protected void onResume(){
+  super.onResume();
+  if(w!=null&&!failed)w.post(()->{if(!isFinishing()&&!isDestroyed())w.evaluateJavascript("window.onWaking && window.onWaking()",null);});
+ }
+}''')
+write('res/drawable/gate.xml','''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="72dp" android:height="72dp" android:viewportWidth="40" android:viewportHeight="40">
+<path android:fillColor="#0C5047" android:pathData="M10,0 H30 Q40,0 40,10 V30 Q40,40 30,40 H10 Q0,40 0,30 V10 Q0,0 10,0"/>
+<path android:strokeColor="#DEFF9F" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M7,18 L20,8 L33,18 M10,18 L15,31 L20,21 L25,31 L30,18"/>
+</vector>''')
+print('Bundle OK',P('assets/home.html').stat().st_size,P('release/WHUHome.html').stat().st_size,hashlib.sha256(P('assets/index.html').read_bytes()).hexdigest())
+

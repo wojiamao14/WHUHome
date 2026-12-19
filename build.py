@@ -1,0 +1,28 @@
+from pathlib import Path as P
+import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
+def run(*args):sp.run(list(map(str,args)),check=True)
+run(sys.executable,'bundle.py')
+for f in ['core.js','app.js','map.js']:run('node','--check',f)
+run('node','test.cjs')
+root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
+tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
+def java(j,*a):run(jdk/'java.exe','-jar',tools/'lib'/j,*a)
+run(tools/'aapt2.exe','compile','--dir','res','-o','resources.zip')
+run(tools/'aapt2.exe','link','-I',api,'--manifest','AndroidManifest.xml','-A','assets','-o','base.apk','resources.zip')
+run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-classpath',api,'-d','classes',*P('src').glob('*.java'))
+run(jdk/'java.exe','-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--lib',api,'--min-api','26','--output','dex',*P('classes').rglob('*.class'))
+with zipfile.ZipFile('base.apk','a') as z:z.write('dex/classes.dex','classes.dex')
+run(tools/'zipalign.exe','-f','4','base.apk','aligned.apk')
+pw=P('home.password');key=P('home.p12')
+if not key.exists() and not pw.exists():pw.write_text(secrets.token_urlsafe(32))
+os.environ['WHUHOME_SIGNING_PASS']=pw.read_text().strip()
+if not key.exists():run(jdk/'keytool.exe','-genkeypair','-keystore',key,'-storepass:env','WHUHOME_SIGNING_PASS','-alias','whuhome','-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=WHUHome')
+out=P('release/WHUHome-1.0.0.apk')
+java('apksigner.jar','sign','--ks',key,'--ks-pass','env:WHUHOME_SIGNING_PASS','--out',out,'aligned.apk')
+java('apksigner.jar','verify','--verbose',out)
+run(tools/'zipalign.exe','-c','4',out)
+with zipfile.ZipFile(out) as z:
+ assert z.testzip() is None and z.read('assets/index.html')==P('original/luo.html').read_bytes()
+ assert z.read('assets/home.html')==P('assets/home.html').read_bytes()
+print(out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
+

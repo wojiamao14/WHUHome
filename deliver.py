@@ -1,0 +1,84 @@
+from pathlib import Path as P
+from zipfile import ZipFile, ZIP_DEFLATED
+import shutil,sys,tempfile,subprocess,json,re,hashlib
+out=P(sys.argv[1] if len(sys.argv)>1 else 'delivery').resolve()
+out.mkdir(exist_ok=True,parents=True)
+apk='WHUHome-1.0.0.apk'
+web='WHUHome.html'
+source='WHUHome-Source.zip'
+def sha(data):return hashlib.sha256(data).hexdigest()
+def read(f):return P(f).read_text(encoding='utf-8-sig')
+with ZipFile('release/'+apk) as z:
+ for n in ('assets/index.html','assets/home.html'):
+  assert z.read(n)==P(n).read_bytes(),n
+ assert sha(z.read('assets/index.html'))=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
+if (out/'LuoZhi-4.5.0.apk').exists():
+ with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
+items="""README.md WHUHome.md deliver.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy""".split()
+data=json.loads(read('data/data2.raw'))
+ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
+rows=[]
+for o in data['elements']:
+ row={k:v for k,v in o.items() if k in 'type id geometry nodes bounds lat lon'.split()}
+ tags={k:v for k,v in o.get('tags',{}).items() if k in 'building highway foot oneway:foot indoor area access'.split()}
+ if 'highway' in tags or o['id'] in ids:
+  if 'name' in o.get('tags',{}):tags['name']=o['tags']['name']
+ if tags:row['tags']=tags
+ if tags:rows.append(row)
+with tempfile.TemporaryDirectory(dir='.') as tmp:
+ t=P(tmp);archive=t/source
+ with ZipFile(archive,'w',ZIP_DEFLATED) as z:
+  for file in items:z.write(file,file)
+  z.writestr('data/data2.raw',json.dumps(dict(osm3s=data['osm3s'],elements=rows),ensure_ascii=False))
+  z.writestr('data/query.txt',next(s for s in read('data/roads.py').splitlines() if s.startswith('q='))[3:-1] if P('data/roads.py').exists() else read('data/query.txt'))
+ with ZipFile(archive) as z:
+  assert z.testzip() is None
+  z.extractall(t)
+ for cmd in ([sys.executable,'geo.py'],[sys.executable,'bundle.py'],['node','test.cjs']):
+  subprocess.run(cmd,cwd=t,check=True,stdout=subprocess.DEVNULL)
+ for file in ('network.json','places.json','raster.json','assets/home.html','assets/index.html','release/'+web):
+  assert (t/file).read_bytes()==P(file).read_bytes(),file
+ import os
+ rebuilt=os.environ.get('WHU_REBUILD')=='1'
+ if rebuilt:
+  root=P(os.environ.get('WHU_TOOLCHAIN','../apk')).resolve()
+  subprocess.run([sys.executable,'build.py'],cwd=t,check=True,env=dict(os.environ,WHU_TOOLCHAIN=str(root)),stdout=subprocess.DEVNULL)
+  with ZipFile(t/'release'/apk) as test,ZipFile('release/'+apk) as current:
+   for part in ['assets/index.html','assets/home.html','classes.dex','AndroidManifest.xml','resources.arsc']:
+    assert test.read(part)==current.read(part),part
+  print('Clean APK rebuild passed')
+ print('Offline reproduction passed')
+ shutil.copyfile(archive,out/source)
+for file in (apk,web):shutil.copyfile('release/'+file,out/file)
+shutil.copyfile('WHUHome.md',out/'WHUHome.md')
+for name in ['lobby','large','trip','solar','gap','luo']:
+ shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
+r=json.loads(read('report.json'))
+qa=f"""# WHUHome 1.0.0 验收记录
+
+作者 我家猫 · 2026-12-19 · Android 8.0 及以上，建议更新系统 WebView。
+
+## 包体与隔离
+- cn.whuhome.app，启动页 Home，目标 API 35。Android 构建流程执行 apksigner 校验。
+- APK 内珞知入口 assets/index.html 与珞知 4.5.0 对应页面逐字节一致。主壳增加切换逻辑。独立安装的珞知原有数据不会迁移。
+- 离线解压源码，从裁剪数据重建三个 JSON、安卓两个入口及单文件网页，逐字节对比通过。源码不含签名密钥。
+
+{"- 全新目录离线编译 APK，使用临时测试签名，两个页面、DEX、清单、资源表与交付 APK 逐字节一致。签名不同，整包哈希不同。" if rebuilt else ""}
+
+## 核心回归
+- 对照 {r['audit']['pixels']} 个像元中心的高程及所有地表类别编码，复测全部地点最近路网节点。最大接入偏差 {r['audit']['maxOffset']} 米。只验证程序内部一致性。
+- 新增 {r['audit']['extraTimeCases']} 个时刻与时长用例。网页和安卓模拟页面还验证了无效时间拦截、按出发时间推算、重载后恢复路线和 320 像素布局。
+- {r['places']} 个预设地点，{r['nodes']} 个节点，{r['edges']} 条边。普通图 {r['reachable']}/{r['orderedPairs']} 个有向地点组合可达，排除标记台阶后 {r['stepFilteredReachable']} 个可达。其余不强行给路径。
+- {r['questions']} 句自编测试和时间、环境、路线代价检查。见源码 test.cjs、report.json。
+- Edge 无界面测试覆盖网页版和模拟安卓接口的页面，包含窄屏、宽屏、地图选点、路线剖面、日程及重复冲突。网页还检查了珞知内删除日程后的联动。
+
+## 待真机与现场验证
+没有连接安卓设备。尚未确认真机冷启动、物理返回键、系统通知、进程回收、外部登录和各厂商 WebView。尚未实地验证每个入口或通行限制。绿量、坡度、光照均为估算，不能保证遮阴或无障碍。天气和外部链接需要网络。
+
+## SHA-256
+"""
+for f in [apk,web,source,'WHUHome.md']:
+ qa+='\n- '+f+'  `'+sha((out/f).read_bytes())+'`\n'
+(out/'WHUHome-QA.md').write_text(qa,encoding='utf8')
+print(out, (out/source).stat().st_size)
+
