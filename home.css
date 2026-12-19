@@ -105,6 +105,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .studyHub{--accent:#624399;--wash:#ece4ff;--pale:#f8f6ff}
 @media(min-width:801px){.portals{grid-template-columns:repeat(2,minmax(0,1fr))}.mealHub{grid-column:auto}}
 @media(max-width:800px){.portals{gap:9px;margin-top:10px}.links button{min-height:57px;gap:5px}.links svg{width:20px;height:20px}.enter{padding:9px 14px}.hubIcon{width:33px;height:33px;border-radius:11px}.intro{padding:14px 18px}}
+
+.lxNews{background:#f4f7f4;border-radius:18px;padding:16px;margin-bottom:16px;line-height:1.6}
+.lxNews>b{color:#13594e;display:block;font-size:17px}
+.lxNews small{display:block;color:#55665e}
+.lxRef{border-top:1px solid #d7e2dc;padding:9px 0;margin-top:8px}
+.lxRef a{color:#075e57;display:block;font-weight:600;padding:4px 0;text-underline-offset:3px}
+.lxRef code{user-select:all;overflow-wrap:anywhere}
+#hub.races .lxCard p{border-top:1px solid #efe6dd;padding-top:9px;color:#315e57;margin:4px 0 0}
+#lxSoon{min-height:42px;color:#884627;border-radius:12px;background:#f7e6d5;font-weight:600}
+#lxSoon[aria-pressed=true]{background:#884627;color:white}
+#lxFilters label{font-size:14px;display:flex;align-items:center}
+#lxCount{display:block;margin-top:10px}
 @media(max-width:800px) and (max-height:730px){#mainbar{height:54px}.intro{padding:10px 15px}.intro h1{font-size:21px}#weather{margin-top:6px;padding:4px 8px}.enter{padding:7px 14px}.links{padding:3px}.links button{min-height:54px}}
 #study{max-width:740px;outline:none;color:#372957;padding-bottom:40px}
 #study button{color:#614693;min-height:44px;padding:8px 12px;border-radius:14px;font-size:14px}
@@ -185,4 +197,16 @@ body:has(#courseView[open]){overflow:hidden}
  .hubLaunch{margin-top:9px;gap:9px}.hubLaunch>div{padding:0;border-radius:14px}.hubLaunch button:not(:first-child){display:none}
  .hubLaunch button:first-child{font-size:12px;margin:auto;gap:5px;padding:4px}.hubLaunch b{font-size:15px}
 }
+
+.lxNews{background:#f4f7f4;border-radius:18px;padding:16px;margin-bottom:16px;line-height:1.6}
+.lxNews>b{color:#13594e;display:block;font-size:17px}
+.lxNews small{display:block;color:#55665e}
+.lxRef{border-top:1px solid #d7e2dc;padding:9px 0;margin-top:8px}
+.lxRef a{color:#075e57;display:block;font-weight:600;padding:4px 0;text-underline-offset:3px}
+.lxRef code{user-select:all;overflow-wrap:anywhere}
+#hub.races .lxCard p{border-top:1px solid #efe6dd;padding-top:9px;color:#315e57;margin:4px 0 0}
+#lxSoon{min-height:42px;color:#884627;border-radius:12px;background:#f7e6d5;font-weight:600}
+#lxSoon[aria-pressed=true]{background:#884627;color:white}
+#lxFilters label{font-size:14px;display:flex;align-items:center}
+#lxCount{display:block;margin-top:10px}
 @media(max-width:800px) and (max-height:730px){.intro{display:flex;align-items:center;gap:8px;padding:12px}#stamp{display:none}.intro h1{font-size:18px;margin:0}#weather{margin:0;font-size:11px}#banner .vista{opacity:.45}}

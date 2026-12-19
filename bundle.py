@@ -7,7 +7,10 @@ for dir in ['assets','classes','dex','res/drawable','src','original','release']:
 if P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
-data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition')]}
+data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup')]}
+assert len(data['signup']['rows'])==len(data['recognition']['rows'])==237
+for a,b in zip(data['signup']['rows'],data['recognition']['rows']):
+ assert a['id']==f"whu:2025:{b['page']}:{b['row']}" and a['name']==b['name']
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
@@ -19,7 +22,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="1"').replace('versionName="4.5.0"','versionName="1.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="2"').replace('versionName="4.5.0"','versionName="1.1.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.

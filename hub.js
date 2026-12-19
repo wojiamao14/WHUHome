@@ -20,6 +20,47 @@
   {id:'contest:code:0',name:'珞珈算法挑战',edition:'体验赛',category:'程序设计',deadline:after(-14),end:after(-8)}
  ].map(c=>({...c,updated:demoDay,demo:true})).concat(read('lx.imports',[]))
  const catalogue=DATA.recognition.rows.map(r=>({...r,id:'whu:2025:'+r.page+':'+r.row,edition:'2025 年认定',category:r.unit||'推荐单位待核实',updated:'2025 年版',historical:true}))
+ const feeds=new Map(DATA.signup.rows.map(r=>[r.id,r]))
+ function news(x){return feeds.get(x.id)}
+ function phase(x){
+  const f=news(x)
+  if(!f)return ''
+  const now=LX.fmt(Date.now()).slice(0,10)
+  if(f.background)return '往届参考'
+  if(f.tracks)return f.tracks.some(t=>t.until>=now)?'分赛道报名':'本期已截止'
+  if(f.until&&now>f.until)return '本期已截止'
+  if(f.from&&now<f.from)return '尚未开始'
+  if(f.until&&f.from&&now<f.until)return '报名期内'
+  if(f.until&&now===f.until)return '今日截止 · 核对时刻'
+  if(f.until)return '已知截止日'
+  if(/历史资料|仅供了解往届|仅查到202[0-5]|适用于2024/.test(f.info||''))return '往届参考'
+  if(f.notices.length)return '有相关通知'
+  if(f.sites.length)return '有赛事入口'
+  return '待补充'
+ }
+ function brief(x){
+  const f=news(x)
+  if(f?.tracks)return phase(x)+' · '+f.tracks.map(t=>t.label+' '+t.until).join(' / ')
+  return f?phase(x)+(f.until?' · '+f.until:'')+' · '+(f.info||f.notices[0]?.title||f.sites[0]?.title||'尚无可核实来源').slice(0,62):''
+ }
+ function signupView(x){
+  const f=news(x)
+  if(!f)return ''
+  const source=(item,label)=>{
+   const href=LX.link(item.url)
+   const title=esc(item.title)
+   const link=href?'<a href="'+esc(href)+'" rel="noopener noreferrer" referrerpolicy="no-referrer" target="'+(native?'_self':'_blank')+'">'+title+' ↗</a>':'<span>'+title+'</span><code>'+esc(item.url)+'</code><small>原站仅检索到 HTTP 地址，可复制后在浏览器核实。</small>'
+   return '<div class="lxRef"><small>'+esc(label)+' · '+esc(new URL(item.url).hostname)+'</small>'+link+'</div>'
+  }
+  return '<section class="lxNews"><b>'+esc(phase(x))+'</b><small>检索于 '+DATA.signup.asOf+'</small>'+
+   (f.until?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
+   (f.tracks||[]).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
+   '<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>'+
+   f.notices.map(s=>source(s,s.scope+(f.sites.some(p=>p.url===s.url)?' · 赛事入口':''))).join('')+
+   f.sites.filter(s=>!f.notices.some(n=>n.url===s.url)).map(s=>source(s,s.scope)).join('')+
+   (f.background?source(f.background,f.background.scope):'')+
+   '<small>分赛区、校选和不同赛道可能另有安排。其他学校的报名渠道仅供查阅，不适用于武大。</small></section>'
+ }
  const records=()=>[...sights,...events,...comps(),...catalogue]
  let section='places',view,origin='武汉大学图书馆',turn=0
  const get=id=>records().find(x=>x.id===id)
@@ -33,6 +74,7 @@
   const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=fn;el.className=cls;parent.append(el);return el
  }
  function card(parent,x,reason=''){
+  if(x.historical)reason=brief(x)
   const b=button(parent,'',()=>detail(x.id),'lxCard')
   b.dataset.item=x.id
   b.innerHTML='<small>'+esc(tag(x)+' · '+x.category)+'</small><b>'+esc(x.name+(x.edition&&!x.historical?' · '+x.edition:''))+'</b><span>'+esc(stampOf(x)+(x.start?' · '+x.place.n:''))+'</span><strong class="lxBadge">'+esc(status(x))+(saved(x.id)?' · ★':'')+'</strong>'+(reason?'<p>'+esc(reason)+'</p>':'')
@@ -44,13 +86,13 @@
   $('hub').classList.toggle('races',contest)
   $('hubTitle').textContent=contest?'珞竞':'珞娱'
   $('hubTabs').replaceChildren()
-  const tabs=contest?{catalogue:'认定表',races:'赛程',stars:'关注',import:'导入'}:{places:'发现',events:'活动',gap:'空档',favs:'收藏'}
+  const tabs=contest?{catalogue:'赛事库',races:'自建',stars:'关注',import:'导入'}:{places:'发现',events:'活动',gap:'空档',favs:'收藏'}
   for(const [key,title] of Object.entries(tabs))button($('hubTabs'),title,()=>enter(key),key===next?'on':'')
   root.oninput=null;root.replaceChildren()
   if(next==='import')return importer()
   if(next==='gap')return explore()
   const data=history?catalogue:next==='places'?sights:next==='events'?events:next==='races'?comps():records().filter(x=>saved(x.id)&&!!x.edition===contest)
-  root.innerHTML='<p class="lxHint">'+(history?'2025 年本科生学科竞赛认定表 · 仅供历史查询。推荐单位不代表参赛资格，当前资格、学分与赛期待核实。':contest?'赛程含模拟样例。自行导入的内容待核实。认定记录仅适用于标注年度。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
+  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定表 · 报名资料检索于 '+DATA.signup.asOf+'。按已查到的日期筛选，校赛可能提前截止。':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
   if(history){
    $('lxQ').placeholder='搜赛事、推荐单位、主办方或备注'
    const count=document.createElement('small');count.id='lxCount';count.setAttribute('role','status');$('lxList').before(count)
@@ -63,6 +105,22 @@
   }
   if(history)filter('认定级别',x=>x.level)
   filter(history?'推荐单位':'全部类型',x=>x.category)
+  if(history){
+   filter('报名动态',phase)
+   filter('信息来源',x=>news(x)?.sites.length?'有赛事入口':'仅有参考资料')
+   const toggle=document.createElement('label')
+   toggle.innerHTML='<input type="checkbox"> 武大官网通知'
+   $('lxFilters').append(toggle)
+   const soon=document.createElement('button')
+   soon.type='button';soon.id='lxSoon';soon.textContent='近期截止';soon.setAttribute('aria-pressed','false')
+   $('lxFilters').append(soon)
+   soon.onclick=()=>{
+    const on=soon.getAttribute('aria-pressed')!=='true'
+    soon.setAttribute('aria-pressed',String(on));soon.textContent=on?'查看全部日期':'近期截止'
+    view()
+   }
+   filters.push(x=>!toggle.firstChild.checked||news(x)?.notices.some(r=>r.scope.includes('武汉大学')))
+  }
   if(!history&&contest){filter('全部状态',status);filter('能力要求',x=>x.skill);filter('适用专业',x=>x.audience)}
   else if(!history)filter('全部学部',x=>x.campus)
   if(!history&&(contest||next==='events')){
@@ -73,7 +131,13 @@
    const list=$('lxList');if(!list)return
    list.replaceChildren()
    const q=$('lxQ').value.trim().toLowerCase()
-   for(const x of data.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.skill,x.audience,x.edition,x.organizer,x.note,x.level].join(' ').toLowerCase().includes(q))){
+   let visible=data
+   if(history&&$('lxSoon').getAttribute('aria-pressed')==='true'){
+    const today=LX.fmt(Date.now()).slice(0,10)
+    const due=x=>[news(x)?.until,...(news(x)?.tracks||[]).map(t=>t.until)].filter(d=>d&&d>=today).sort()[0]
+    visible=data.filter(due).sort((a,b)=>due(a).localeCompare(due(b)))
+   }
+   for(const x of visible.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.skill,x.audience,x.edition,x.organizer,x.note,x.level,news(x)?.info,...(news(x)?.notices||[]).map(n=>n.title),...(news(x)?.sites||[]).map(n=>n.title)].join(' ').toLowerCase().includes(q))){
     if((next==='stars'||next==='favs')&&!saved(x.id))continue
     card(list,x)
    }
@@ -94,11 +158,11 @@
  function detail(id){
   const x=get(id)
   if(!x)return toast('来源已不可用')
-  const rows=x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['当届报名','请核对最新通知，历史认定不代表当前资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约','待核实，仅限公开区域'],['照片','暂无授权照片']]
+  const rows=x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['认定说明','历史认定不代表当届资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约','待核实，仅限公开区域'],['照片','暂无授权照片']]
   const url=LX.link(x.url)
   const src=x.historical?'《'+DATA.recognition.title+'》第 '+x.page+' 页，表内第 '+x.row+' 条（不含表头）':x.demo?'本地模拟样例 · 无官方通知':x.place?'OpenStreetMap contributors · 坐标参考':'本机 Markdown · 来源发布时间 '+dateText(x.published)
   const changed=nowPlans().some(p=>p.sourceId===x.id&&(x.cancelled||x.start&&(p.at!==x.start.at||p.until!==x.end.at||p.location!==x.place.n)))
-  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(changed?'<p>活动已变更，请核对原日程。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
+  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(changed?'<p>活动已变更，请核对原日程。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
   const acts=$('lxActs'),follow=x.edition?'关注':'收藏'
   button(acts,(saved(id)?'取消':'')+follow,()=>{
    if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){detail(id);view?.()}else toast('存储不可用')

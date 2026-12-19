@@ -27,3 +27,21 @@ a.equal(example.length,3)
 a.equal(example[1].c.deadline.precision,'month')
 a.equal(example[2].error,'重复届次')
 console.log('catalogue OK')
+const feeds=require('./signup.json').rows
+a.equal(feeds.length,directory.length)
+feeds.forEach((f,i)=>{
+ const r=directory[i]
+ a.equal(f.id,'whu:2025:'+r.page+':'+r.row)
+ a.equal(f.name,r.name)
+ if(f.until){a.equal(L.date(f.until).precision,'date');a(f.notices.length);a(f.info)}
+ if(f.from)a(f.until&&f.from<=f.until)
+ a([...f.sites,...f.notices,f.background].some(x=>x?.url.startsWith('https://')))
+ for(const track of f.tracks||[])a.equal(L.date(track.until).precision,'date')
+ for(const entry of [...f.sites,...f.notices,...(f.background?[f.background]:[])]){
+  const u=new URL(entry.url)
+  a(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password)
+  a(entry.title&&entry.scope)
+  if(entry.scope.includes('武汉大学'))a(/(^|[.])whu[.]edu[.]cn$/.test(u.hostname))
+ }
+})
+console.log('signup OK')
