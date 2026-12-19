@@ -4,7 +4,7 @@
 
 **珞知** 集中查看校园通知、智慧珞珈入口与个人日程。**珞境** 结合校园路网和遥感数据，帮你在课间找食堂、比较步行路线，并把出发时间加入珞知日历。
 
-[下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
+**[在线使用 WHUHome](https://wojiamao14.github.io/WHUHome/)** · [下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
 
 <img src="docs/lobby.png" alt="WHUHome 双应用首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
@@ -20,7 +20,7 @@
 
 ## 运行与验证
 
-下载上面的 HTML 后用浏览器打开。开发者可克隆本仓库，按下方步骤构建 Android 版本。预览版已通过浏览器模拟和离线重建测试，尚未完成 Android 真机及现场路线验证。
+点击在线入口即可使用，也可以下载 HTML 后用浏览器打开。在线版使用独立的本地存储键，不会自动继承独立版珞知的日程。开发者可克隆本仓库，按下方步骤构建 Android 版本。预览版已通过浏览器模拟和离线重建测试，尚未完成 Android 真机及现场路线验证。
 
 
 双击 release/WHUHome.html 可本地试用，建议 Edge。浏览器的本地文件存储受浏览器策略影响，改文件路径可能看到新的日程空间。APK 可单独安装。设计、数据归属和限制见 WHUHome.md。
@@ -39,3 +39,7 @@
 ## 数据来源
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL 1.0）、[ESA WorldCover 2021](https://esa-worldcover.org/en/data-access)、[Copernicus DEM](https://registry.opendata.aws/copernicus-dem/)。详细署名与适用条款见[数据说明](WHUHome.md)。数据许可与项目代码的使用授权分别适用。
+
+## 网页部署
+
+GitHub Pages 发布 main 分支的 docs 目录。更新前运行 python bundle.py 和 python pages.py，提交生成的 release/WHUHome.html 和 docs/index.html。后者为在线版设置独立的本地存储键。
