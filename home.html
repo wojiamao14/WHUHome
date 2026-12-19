@@ -60,8 +60,18 @@
  <div class="links">
  <button id="mealPick"><i data-i="dice"></i>帮我选餐</button><button id="mealLog"><i data-i="plus"></i>记一餐</button><button id="mealHistory"><i data-i="book"></i>美食足迹</button><button id="mealMap"><i data-i="loc"></i>一口地图 ↗</button>
  </div>
- </section></div>
+ </section>
+ <section class="portal studyHub" aria-label="学习计划 · 珞习">
+ <button id="studyEnter" class="enter"><span class="hubIcon"><i data-i="cap"></i></span><b>学习计划</b><span>珞习</span><i data-i="arrow"></i></button>
+ <div class="links">
+ <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyWeek"><i data-i="diary"></i>学习周报</button>
+ </div></section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="study" hidden tabindex="-1" aria-label="珞习">
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
+ <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="weekly">学习周报</button></div>
+ <section id="studyPane"></section>
 </main>
 <main id="meals" hidden tabindex="-1" aria-label="吃什么">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>吃什么</h1><button id="foodRecord">记一餐</button></div>
@@ -109,4 +119,4 @@
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> 首页　/　珞知 · 通知与日程</button><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script></body></html>

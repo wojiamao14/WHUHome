@@ -103,6 +103,36 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #mealTrip:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 9px;background:#fff0d9;color:#7c380d;font-size:14px}
 #mealTrip button{min-height:44px;font-size:13px;font-weight:650;flex:none}
 #mealTrip strong{text-align:center;overflow-wrap:anywhere}
+
+.studyHub{--accent:#624399;--wash:#ece4ff;--pale:#f8f6ff}
+@media(min-width:801px){.portals{grid-template-columns:repeat(2,minmax(0,1fr))}.mealHub{grid-column:auto}}
+@media(max-width:800px){.portals{gap:9px;margin-top:10px}.links button{min-height:57px;gap:5px}.links svg{width:20px;height:20px}.enter{padding:9px 14px}.hubIcon{width:33px;height:33px;border-radius:11px}.intro{padding:14px 18px}}
+@media(max-width:800px) and (max-height:730px){#mainbar{height:54px}.intro{padding:10px 15px}.intro h1{font-size:21px}#weather{margin-top:6px;padding:4px 8px}.enter{padding:7px 14px}.links{padding:3px}.links button{min-height:54px}}
+#study{max-width:740px;outline:none;color:#372957;padding-bottom:40px}
+#study button{color:#614693;min-height:44px;padding:8px 12px;border-radius:14px;font-size:14px}
+#studyTabs,#studyActions{display:flex;gap:5px;justify-content:center}
+#studyTabs{padding:5px;background:#ece8f7;border-radius:18px}
+#studyTabs button{flex:1;padding:6px}
+#studyTabs [aria-pressed=true]{background:white;box-shadow:0 3px 10px #43226612;font-weight:700}
+#studyPane{margin-top:14px;border-radius:22px;background:white;padding:clamp(12px,3vw,24px);overflow-wrap:anywhere}
+.studyHero{background:radial-gradient(circle at 108% 120%,#c5b0f090 0 25%,transparent 25% 32%,#d8c8f655 32% 42%,transparent 42%),linear-gradient(115deg,#ebe5ff,#f9f7ff);border-radius:17px;padding:20px;margin-bottom:17px}
+#study small,.studyHero p,.focusFace p{display:block;color:#65587b;line-height:1.6;font-size:13px}
+.studyHero h2{margin:6px 0}
+#study .solid,#study #addStudy{background:#614395;color:white}
+.studyHero .solid{margin-top:14px}
+.studyRow{display:flex;align-items:center;border-bottom:1px solid #eee9f7;gap:4px;padding:9px 0}
+#study .studyRow button{padding:6px;font-size:13px}
+#study .taskEdit{align-items:flex-start;flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;gap:3px}
+#study .taskEdit b{font-size:15px;color:#392856;max-width:100%}
+#study .mark{width:30px;min-height:30px;border:2px solid #bdaeda;border-radius:50%;padding:0}
+.mark[aria-pressed=true]+button b{text-decoration:line-through;opacity:.55}
+#studyForm label{display:block;font-size:14px;margin:13px 0}
+#studyForm input{display:block;width:100%;min-width:0;background:#fbfaff;border:1px solid #dad0ef;border-radius:12px;font-size:16px;padding:12px;margin-top:6px}
+.focusFace{text-align:center;padding:20px 0}.focusFace p{margin-top:20px}
+#studyDial{width:min(220px,65vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(#7952bd var(--arc,0deg),#eee9fc 0);display:grid;place-items:center;margin:25px auto}
+#studyDial b{width:90%;height:90%;border-radius:50%;background:white;display:grid;place-items:center;font-size:40px;font-variant-numeric:tabular-nums}
+.weekBars{display:flex;align-items:flex-end;justify-content:space-around;font-size:11px;text-align:center;margin:24px 0}
+.weekBars i{display:block;background:#8765bd;border-radius:7px;width:16px;margin:7px auto}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -163,8 +193,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  <div class="links">
  <button id="mealPick"><i data-i="dice"></i>帮我选餐</button><button id="mealLog"><i data-i="plus"></i>记一餐</button><button id="mealHistory"><i data-i="book"></i>美食足迹</button><button id="mealMap"><i data-i="loc"></i>一口地图 ↗</button>
  </div>
- </section></div>
+ </section>
+ <section class="portal studyHub" aria-label="学习计划 · 珞习">
+ <button id="studyEnter" class="enter"><span class="hubIcon"><i data-i="cap"></i></span><b>学习计划</b><span>珞习</span><i data-i="arrow"></i></button>
+ <div class="links">
+ <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyWeek"><i data-i="diary"></i>学习周报</button>
+ </div></section></div>
  <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="study" hidden tabindex="-1" aria-label="珞习">
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
+ <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="weekly">学习周报</button></div>
+ <section id="studyPane"></section>
 </main>
 <main id="meals" hidden tabindex="-1" aria-label="吃什么">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>吃什么</h1><button id="foodRecord">记一餐</button></div>
@@ -811,11 +851,11 @@ function home(){
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
- $('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
+ $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
  if(modal.open)modal.close()
- $('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
+ $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
  if(modal.open){modal.close();return true}
@@ -1406,5 +1446,145 @@ $('#mealLog').onclick=()=>enter('log')
 $('#mealHistory').onclick=()=>enter('history')
 $('#foodRecord').onclick=record44
 $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
+})()
+</script><script>// Local study planner. Only read the shared calendar.
+;(()=>{
+ const key='study.v1',minute=60000,day=86400000
+ const load=()=>read(key,null)||{tasks:[],log:[],timer:null}
+ const save=s=>write(key,s)||(toast('本机存储不可用，未保存。'),false)
+ const today=t=>cn(t).slice(0,10)
+ const pane=$('studyPane')
+ let tab='tasks',lastMinute=-1
+ function gap(now){
+  const plans=nowPlans().filter(p=>endOf(p)>now)
+  const next=plans[0]
+  if(!next)return {free:Infinity,text:'珞知暂无后续日程，可自由安排。'}
+  if(next.at<=now)return {free:0,text:'「'+next.name+'」进行中，'+stamp(endOf(next))+' 结束。'}
+  const free=Math.max(0,Math.floor((next.at-now)/minute)-5)
+  return {free,text:'距「'+next.name+'」预留 5 分钟后，可用 '+free+' 分钟。'}
+ }
+ function edit(id){
+  const task=load().tasks.find(t=>t.id===id)
+  openSheet(task?'编辑任务':'添加学习任务','<form id="studyForm"><label>任务名称<input id="studyName" placeholder="例如，完成高数习题第三章" required maxlength="60"></label><label>预计用时（分钟）<input type="number" id="studyCost" required min="1" max="600"></label><label>截止时间（北京时间，可选）<input type="datetime-local" id="studyDue"></label><button class="primary">保存任务</button></form>')
+  $('studyName').value=task?.name||''
+  $('studyCost').value=task?.cost||25
+  $('studyDue').value=task?.due?cn(task.due):''
+  $('studyName').focus()
+  $('studyForm').onsubmit=e=>{
+   e.preventDefault()
+   const name=$('studyName').value.trim()
+   if(!name){$('studyName').focus();return}
+   const s=load(),due=$('studyDue').value?Date.parse($('studyDue').value+':00+08:00'):null
+   const data={name,cost:+$('studyCost').value,due}
+   if(task){
+    const existing=s.tasks.find(t=>t.id===id)
+    if(!existing){toast('任务已移除');return}
+    Object.assign(existing,data)
+   }else s.tasks.push({...data,id:Date.now(),done:0})
+   if(save(s)){modal.close();render('tasks')}
+  }
+ }
+ function action(text,fn,parent=pane,style=''){
+  const b=document.createElement('button');b.textContent=text;b.className=style;b.onclick=fn;parent.append(b);return b
+ }
+ function tasks(s,now){
+  const {free,text}=gap(now)
+  const list=s.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.due||Infinity)-(b.due||Infinity)||a.cost-b.cost)
+  const pending=list.filter(t=>!t.done),pick=pending.find(t=>t.cost<=free)
+  pane.innerHTML='<div class="studyHero"><small>现在适合做什么</small><h2>'+esc(pick?.name||(pending.length?'先留好下一项日程的时间':list.length?'任务都完成了':'今天想学点什么？'))+'</h2><p>'+esc(text)+'</p></div><h3>待办 '+pending.length+'　·　已完成 '+(list.length-pending.length)+'</h3>'
+  if(pick)action('开始专注 · '+Math.min(25,pick.cost)+' 分钟',()=>start(pick.id,Math.min(25,pick.cost)),pane.firstChild,'solid')
+  else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
+  for(const t of list){
+   const row=document.createElement('div');row.className='studyRow'
+   const toggle=action(t.done?'✓':'',()=>{
+    const state=load(),a=state.tasks.find(x=>x.id===t.id)
+    if(a){a.done=a.done?0:Date.now();if(save(state))render()}
+   },row,'mark')
+   toggle.setAttribute('aria-label',(t.done?'恢复':'完成')+t.name);toggle.setAttribute('aria-pressed',String(!!t.done))
+   const title=action('',()=>edit(t.id),row,'taskEdit')
+   title.innerHTML='<b>'+esc(t.name)+'</b><small>'+t.cost+' 分钟'+(t.done?' · 已完成':t.due?' · '+(t.due<now?'已逾期 ':'截止 ')+stamp(t.due):' · 无截止时间')+'</small>'
+   if(!t.done)action('专注',()=>start(t.id,Math.min(t.cost,25)),row)
+   action('删除',()=>{
+    openSheet('移除任务','<p>'+esc(t.name)+'</p><button id="studyDelete" class="primary">确认删除</button>')
+    $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
+   },row)
+   pane.append(row)
+  }
+ }
+ function start(id,n){
+  const s=load()
+  if(s.timer){render('focus');toast('已有专注计时，请先结束这一轮。');return}
+  const task=s.tasks.find(x=>x.id===id)
+  const begin=()=>{
+   const current=load()
+   if(current.timer){render('focus');return}
+   current.timer={name:task?.name||'自由专注',n,end:Date.now()+n*minute,left:n*minute}
+   if(save(current)){if(modal.open)modal.close();render('focus')}
+  }
+  if(gap(Date.now()).free<n){
+   openSheet('专注时间与日程重叠','<p>'+esc(gap(Date.now()).text)+'</p><button class="primary" id="studyOverride">仍然开始</button>')
+   $('studyOverride').onclick=begin
+  }else begin()
+ }
+ function focus(s){
+  const t=s.timer
+  pane.innerHTML='<div class="focusFace"><h2>'+esc(t?.name||'自由专注')+'</h2><div id="studyDial"><b id="studyClock">25:00</b></div><div id="studyActions"></div><p>仅记录完整计时。离开页面后按结束时间恢复，不发系统提醒。</p></div>'
+  const controls=$('studyActions')
+  if(!t){
+   for(const n of [10,25,45])action(n+' 分钟',()=>start(0,n),controls,n===25?'solid':'')
+   return
+  }
+  action(t.end?'暂停':'继续',()=>{
+   const state=load(),a=state.timer
+   if(!a||a.end&&a.end<=Date.now()){tick();return}
+   if(a.end){a.left=a.end-Date.now();a.end=0}else a.end=Date.now()+a.left
+   if(save(state))render()
+  },controls,'solid')
+  action('放弃本轮',()=>{
+   openSheet('放弃本轮？','<p>未完成的时间不会计入周报。</p><button id="discardStudy" class="primary">确认放弃</button>')
+   $('discardStudy').onclick=()=>{const state=load();state.timer=null;if(save(state)){modal.close();render()}}
+  },controls)
+  clock(t)
+ }
+ function clock(t){
+  const left=Math.max(0,t.end?t.end-Date.now():t.left),sec=Math.ceil(left/1000)
+  $('studyClock').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60)
+  $('studyDial').style.setProperty('--arc',(1-left/(t.n*minute))*360+'deg')
+ }
+ function weekly(s,now){
+  const days=Array.from({length:7},(_,i)=>today(now-(6-i)*day))
+  const sums=days.map(d=>s.log.filter(l=>today(l.at)===d).reduce((v,l)=>v+l.n,0))
+  const max=Math.max(...sums,1)
+  pane.innerHTML='<div class="studyHero"><small>最近七天 · 北京时间</small><h2>专注 '+sums.reduce((a,b)=>a+b,0)+' 分钟</h2><p>完成 '+s.tasks.filter(t=>t.done&&days.includes(today(t.done))).length+' 项任务</p></div><div class="weekBars">'+days.map((d,i)=>'<div>'+sums[i]+'<i style="height:'+Math.max(3,110*sums[i]/max)+'px"></i>'+(i===6?'今天':d.slice(5))+'</div>').join('')+'</div><small>每日专注分钟数，按结束日期统计。任务删除或恢复后同步更新。</small>'
+ }
+ function render(next=tab){
+  tab=next;lastMinute=Math.floor(Date.now()/minute)
+  for(const b of document.querySelectorAll('#studyTabs button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
+  ;({tasks,focus,weekly})[tab](load(),Date.now())
+ }
+ function tick(){
+  const s=load(),t=s.timer,now=Date.now()
+  if(t?.end&&t.end<=now){
+   s.log=s.log.filter(l=>l.at>now-8*day)
+   s.log.push({at:t.end,n:t.n});s.timer=null
+   if(save(s)){toast('本轮专注完成 · '+t.n+' 分钟');if(page==='study')render();$('studyTimer').lastChild.textContent='专注计时'}
+   return
+  }
+  $('studyTimer').lastChild.textContent=t?t.end?'计时中':'已暂停':'专注计时'
+  if(page!=='study')return
+  if(tab==='focus'&&t)clock(t)
+  if(tab!=='focus'&&!modal.open&&Math.floor(now/minute)!==lastMinute)render()
+ }
+ function enter(next){proceed('study');tick();render(next)}
+ $('studyEnter').onclick=$('studyList').onclick=()=>enter('tasks')
+ $('studyTimer').onclick=()=>enter('focus')
+ $('studyWeek').onclick=()=>enter('weekly')
+ $('studyNew').onclick=()=>{enter('tasks');edit()}
+ $('addStudy').onclick=()=>edit()
+ for(const b of document.querySelectorAll('#studyTabs button'))b.onclick=()=>render(b.dataset.tab)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(page==='study')render()}})
+ window.addEventListener('storage',e=>{if(page==='study'&&!modal.open)render()})
+ setInterval(()=>{if(!document.hidden)tick()},1000)
+ tick()
 })()
 </script></body></html>

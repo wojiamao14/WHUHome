@@ -2,7 +2,7 @@ from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
 def run(*args):sp.run(list(map(str,args)),check=True)
 run(sys.executable,'bundle.py')
-for f in ['core.js','app.js','map.js']:run('node','--check',f)
+for f in ['core.js','app.js','map.js','meal.js','study.js']:run('node','--check',f)
 run('node','test.cjs')
 root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
 tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
