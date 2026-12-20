@@ -699,7 +699,120 @@ function navSpeak(key,msg){
   speechSynthesis.speak(u)
  }catch{toast('设备不支持语音播报')}
 }
+let compassToken=0
+function compassMode(north,refocus=false){
+ nav.north=north
+ if(refocus){
+  nav.follow=true
+  $('navCenter').textContent='跟随'
+ }
+ mapUI.setNorth(north,refocus)
+ $('northLabel').textContent=north?'正北朝上':'行进朝上'
+ $('navCompass').setAttribute('aria-label',north?'切换到行进方向朝上':'切换到正北朝上')
+ $('navCompass').setAttribute('aria-pressed',String(north))
+}
+$('navCompass').onclick=()=>{if(nav)compassMode(!nav.north,true)}
+function phoneLabel(message){
+ const status=$('phoneStatus')
+ if(status.textContent!==message)status.textContent=message
+}
+function showBearing(){
+ if(!nav||nav.demo||nav.heading==null)return
+ const d=(Math.round(nav.heading)%360+360)%360
+ const name=['北','东北','东','东南','南','西南','西','西北'][Math.round(d/45)%8]
+ let text='手机朝'+name+' '+d+'°'
+ if(nav.g?.on&&!nav.stale&&nav.routeAngle!=null){
+  const diff=guideOf().shortTurn(d,nav.routeAngle*180/Math.PI)
+  text+=' · '+(Math.abs(diff)<18?'对准路线':Math.abs(diff)>155?'路线在身后':(diff>0?'路线偏右 ':'路线偏左 ')+Math.round(Math.abs(diff))+'°')
+ }
+ phoneLabel(text)
+}
+function noBearing(reason){
+ if(!nav)return
+ cancelAnimationFrame(nav.bearingFrame);nav.bearingFrame=0
+ nav.heading=null
+ mapUI.setHandset(null)
+ $('phoneStatus').dataset.ready='false'
+ phoneLabel(reason)
+}
+function acceptBearing(token,angle){
+ if(!nav||nav.demo||nav.ended||!token||nav.token!==token||document.hidden)return
+ if(!Number.isFinite(angle)){noBearing('请放平手机 · 点此重试');return}
+ // Smooth along the short arc and finish even when a stationary device stops reporting.
+ const session=nav
+ nav.lastHeading=Date.now()
+ nav.targetBearing=angle
+ $('phoneStatus').dataset.ready='true'
+ if(nav.bearingFrame)return
+ function move(){
+  if(nav!==session||session.token!==token)return
+  const delta=nav.heading==null?0:guideOf().shortTurn(nav.heading,nav.targetBearing)
+  nav.heading=Math.abs(delta)<.4?nav.targetBearing:nav.heading+delta*.29
+  mapUI.setHandset(nav.heading)
+  showBearing()
+  nav.bearingFrame=Math.abs(delta)<.4?0:requestAnimationFrame(move)
+ }
+ move()
+}
+window.campusBearing=(token,degrees)=>acceptBearing(token,degrees)
+function stopCompass(){
+ if(!nav)return
+ clearInterval(nav.sensorClock)
+ if(nav.onOrientation){
+  window.removeEventListener('deviceorientationabsolute',nav.onOrientation)
+  window.removeEventListener('deviceorientation',nav.onOrientation)
+  nav.onOrientation=null
+ }
+ if(nav.sensorNative){try{Campus.compass(0)}catch{}nav.sensorNative=false}
+ nav.token=null
+ cancelAnimationFrame(nav.bearingFrame);nav.bearingFrame=0
+ nav.heading=null
+ mapUI.setHandset(null)
+}
+async function startCompass(gesture=true){
+ if(!nav||nav.ended||document.hidden)return
+ stopCompass()
+ const owner=nav,token=++compassToken
+ owner.token=token
+ $('phoneStatus').hidden=false
+ noBearing('正在检测手机朝向')
+ owner.lastHeading=Date.now()
+ owner.sensorClock=setInterval(()=>{
+  if(owner===nav&&nav.token===token&&(nav.sensorNative||nav.heading==null)&&Date.now()-nav.lastHeading>5000)
+   noBearing('未获取朝向 · 点此重试')
+ },1000)
+ if(native&&typeof Campus.compass==='function'){
+  try{owner.sensorNative=true;Campus.compass(token);return}catch{owner.sensorNative=false}
+ }
+ const api=window.DeviceOrientationEvent
+ if(typeof api?.requestPermission==='function'){
+  if(!gesture&&!owner.permitted){clearInterval(owner.sensorClock);noBearing('点此授权手机朝向');return}
+  try{
+   if(!owner.permitted&&await api.requestPermission(true)!=='granted')throw Error()
+   owner.permitted=true
+  }catch{
+   if(owner===nav&&owner.token===token){clearInterval(owner.sensorClock);noBearing('朝向未授权 · 点此重试')}
+   return
+  }
+ }
+ if(owner!==nav||owner.token!==token)return
+ owner.onOrientation=e=>{
+  if(!Number.isFinite(e.alpha)&&!Number.isFinite(e.webkitCompassHeading))return
+  if(!e.absolute&&e.type!=='deviceorientationabsolute'&&!Number.isFinite(e.webkitCompassHeading))return
+  const value=guideOf().bearing(e,window.screen.orientation?.angle??window.orientation??0)
+  acceptBearing(token,value)
+ }
+ window.addEventListener('deviceorientationabsolute',owner.onOrientation)
+ window.addEventListener('deviceorientation',owner.onOrientation)
+}
+$('phoneStatus').onclick=()=>{if(nav&&!nav.demo&&!nav.ended)startCompass()}
+document.addEventListener('visibilitychange',()=>{
+ if(!nav||nav.demo||nav.ended)return
+ if(document.hidden){stopCompass();noBearing('正在恢复朝向')}
+ else startCompass(false)
+})
 function navRelease(){
+ stopCompass();$('phoneStatus').hidden=true
  if(guideWatch!==null){navigator.geolocation?.clearWatch(guideWatch);guideWatch=null}
  clearInterval(nav.timer);clearInterval(nav.clock)
 }
@@ -711,14 +824,14 @@ function navSummary(d,ratio){
  $('navProgress').firstElementChild.style.width=100*ratio+'%'
 }
 function navProblem(title,msg){
- nav.count=0;nav.stale=true
+ nav.count=0;nav.stale=true;showBearing()
  $('guideReplan').hidden=true
  navHeader('alert',title,msg,true)
  $('navEta').textContent='等待定位'
  $('navDistance').textContent=''
  $('navDestination').textContent='前往 '+$('target').value
 }
-function guidePaint(xy,acc){
+function guidePaint(xy,acc,course=null){
  if(!nav||!selected)return
  const g=guideOf().progress(selected,xy)
  if(!g)return
@@ -733,8 +846,11 @@ function guidePaint(xy,acc){
  const arrived=verdict.state==='arrived'&&(!nav.demo||nav.s>=nav.m.total)
  const off=!g.on
  const frame=guideOf().framing(nav.m,g)
+ nav.routeAngle=frame.angle
+ showBearing()
+ const movement=course??(off?null:frame.angle)
  $('guideReplan').hidden=!off||nav.demo
- mapUI.navigate({xy:g.off<12?p.xy:xy,accuracy:acc,angle:off?null:frame.angle,ahead:off?240:frame.ahead,dist:g.dist,measure:nav.m,follow:nav.follow})
+ mapUI.navigate({xy:g.off<12?p.xy:xy,accuracy:acc,angle:movement,demo:nav.demo,ahead:off?240:frame.ahead,dist:g.dist,measure:nav.m,follow:nav.follow})
  navSummary(arrived?0:g.remain,arrived?1:g.dist/g.total)
  if(arrived){
   nav.ended=true;navRelease()
@@ -830,7 +946,10 @@ function beginNav(demo){
  $('guideStop').focus({preventScroll:true})
  mapUI.fit()
  navSummary(selected.length,0)
+ compassMode(false)
+ $('phoneStatus').hidden=demo
  if(demo)return navPlay()
+ startCompass()
  // Frame the confirmed start immediately while waiting for the watch.
  if(finder?.start&&!finder.manual)guidePaint(finder.xy,finder.acc)
  if(nav.ended)return
@@ -847,7 +966,8 @@ function beginNav(demo){
    const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
    if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0||x<0||y<0||x>=w*mx||y>=h*my)return navProblem('超出地图范围','当前仅支持武汉大学校园路网')
    guideLastXY=[x,y];guideLastAcc=c.accuracy
-   guidePaint(guideLastXY,guideLastAcc)
+   const course=Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&c.speed>=.8&&c.accuracy<=20?c.heading*Math.PI/180:null
+   guidePaint(guideLastXY,guideLastAcc,course)
   },e=>{
    if(nav!==session||nav.ended)return
    navProblem(e.code===1?'未获得定位权限':'暂时无法定位',e.code===1?'请在系统或浏览器中允许定位后重新开始':'请移至室外，正在重试')
@@ -876,6 +996,6 @@ $('navSeek').oninput=()=>{
 $('navSkip').onclick=()=>{if(!nav.ended){nav.s=Math.min(nav.m.total,nav.g.next.at+1);navDemoTick()}}
 $('navSteps').onclick=()=>openSheet('步行路线','<div class="lx"><p>'+esc($('origin').value)+' → '+esc($('target').value)+'</p>'+guideOf().steps(selected).map(n=>'<p class="lxRef">'+(n.at<(nav.g?.dist||0)?'已过 · ':'')+'距起点 '+navMeters(n.at)+'　<b>'+navTurnName[n.kind]+'</b> '+esc(n.road)+'</p>').join('')+'</div>')
 function navFree(){if(nav){nav.follow=false;$('navCenter').textContent='回到位置'}}
-$('navOverview').onclick=()=>{navFree();mapUI.overview()}
-$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').textContent='跟随';mapUI.resume()}
+$('navOverview').onclick=()=>{navFree();mapUI.overview();$('northLabel').textContent='全览'}
+$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').textContent='跟随';compassMode(nav.north);mapUI.resume()}
 window.addEventListener('pagehide',()=>guideStop(true))

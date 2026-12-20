@@ -90,6 +90,20 @@ function createGuide(net){
   const ahead=Math.min(310,88+distance*.92)
   return {angle,ahead}
  }
- return {framing,progress,nearest,measure,roadOf,steps,pointAt,assess}
+ function bearing(e,screenAngle=0){
+  const rad=Math.PI/180
+  if(Number.isFinite(e.webkitCompassHeading)){
+   if(e.webkitCompassHeading<0||e.webkitCompassAccuracy<0||e.webkitCompassAccuracy>45)return null
+   return (e.webkitCompassHeading+screenAngle+360)%360
+  }
+  if(!(e.absolute||e.type==='deviceorientationabsolute')||!Number.isFinite(e.alpha))return null
+  // Project the screen's top edge into the horizontal plane, including landscape.
+  const a=e.alpha*rad,b=(e.beta||0)*rad,c=(e.gamma||0)*rad,d=screenAngle*rad
+  const x=Math.sin(d)*Math.cos(c),y=Math.cos(d)*Math.cos(b)+Math.sin(d)*Math.sin(b)*Math.sin(c)
+  if(Math.hypot(x,y)<.18)return null
+  return (Math.atan2(x,y)/rad-e.alpha+720)%360
+ }
+ function shortTurn(from,to){return ((to-from)%360+540)%360-180}
+ return {bearing,shortTurn,framing,progress,nearest,measure,roadOf,steps,pointAt,assess}
 }
 if(typeof module!=='undefined')module.exports=createGuide

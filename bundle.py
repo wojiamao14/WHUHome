@@ -22,7 +22,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="6"').replace('versionName="4.5.0"','versionName="1.5.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="7"').replace('versionName="4.5.0"','versionName="1.6.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
@@ -106,14 +106,12 @@ s=s.replace('v.evaluateJavascript("planner()",null);}}',"""v.evaluateJavascript(
     }
    }""")
 assert 'getStringExtra("entry")' in s and 'putExtra("entry",action)' in s
+s=s.replace('public final class Bridge{','''public final class Bridge{
+  @JavascriptInterface public void compass(int session){
+   if(Main.this instanceof Home)runOnUiThread(()->((Home)Main.this).compass(session));
+  }''')
 write('src/Main.java',s)
-write('src/Home.java','''package cn.whuhome.preview;
-public final class Home extends Main {
- protected void onResume(){
-  super.onResume();
-  if(w!=null&&!failed)w.post(()->{if(!isFinishing()&&!isDestroyed())w.evaluateJavascript("window.onWaking && window.onWaking()",null);});
- }
-}''')
+# Home.java is maintained directly and included in the source archive.
 write('res/drawable/gate.xml','''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="72dp" android:height="72dp" android:viewportWidth="40" android:viewportHeight="40">
 <path android:fillColor="#0C5047" android:pathData="M10,0 H30 Q40,0 40,10 V30 Q40,40 30,40 H10 Q0,40 0,30 V10 Q0,0 10,0"/>
 <path android:strokeColor="#DEFF9F" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M7,18 L20,8 L33,18 M10,18 L15,31 L20,21 L25,31 L30,18"/>

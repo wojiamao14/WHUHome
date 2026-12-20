@@ -367,3 +367,14 @@ body.walking{overflow:hidden}
  #routeTray{margin:8px 0}
  #findDock #routeChoices button{padding:6px}
 }
+#navOrientation,#phoneArrow{display:none}
+.walk #navOrientation{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-direction:column;align-items:flex-start;z-index:3;max-width:calc(100% - 90px);pointer-events:none}
+#navOrientation button{display:flex;align-items:center;background:#fffffffa;color:#16473f;border:1px solid #dbe6df;border-radius:30px;font-size:13px;box-shadow:0 3px 12px #1e46371a;pointer-events:auto}
+#navCompass{padding:2px 13px 2px 2px;gap:6px;font-weight:700;white-space:nowrap}
+#navCompass #northDial{width:42px;height:42px;flex:none}
+#navOrientation #phoneStatus{padding:8px 12px;font-size:12px;line-height:1.45;text-align:left;min-height:34px;cursor:pointer}
+#navOrientation #phoneStatus[data-ready=true]{color:#1256af}
+.walk #phoneArrow:not([hidden]){display:block;position:absolute;pointer-events:none;top:0;left:0;width:48px;height:48px;filter:drop-shadow(0 2px 3px #123d6959);will-change:transform}
+#phoneArrow svg{display:block;width:48px;height:48px}
+@media(max-height:600px){.walk #navOrientation{flex-direction:row;align-items:center;top:6px;left:6px;gap:4px}#navOrientation #phoneStatus{padding:5px 7px;font-size:11px}#navCompass{padding-right:7px;font-size:11px}}
+#navOrientation #phoneStatus[hidden]{display:none}

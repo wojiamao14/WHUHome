@@ -1,7 +1,86 @@
 package cn.whuhome.preview;
-public final class Home extends Main {
+
+import android.hardware.GeomagneticField;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.SystemClock;
+import android.view.Surface;
+
+public final class Home extends Main implements SensorEventListener {
+ private SensorManager sensors;
+ private int token;
+ private boolean foreground, listening, haveGravity, haveMagnet;
+ private long lastSent;
+ private float declination;
+ private final float[] matrix=new float[9], display=new float[9], angles=new float[3];
+ private final float[] gravity=new float[3], magnetic=new float[3];
+
+ void compass(int session){
+  if(isFinishing()||isDestroyed()||failed)return;
+  stopSensors();
+  token=session;
+  if(token>0&&foreground)startSensors();
+ }
+ private boolean register(int type){
+  Sensor sensor=sensors.getDefaultSensor(type);
+  return sensor!=null&&sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_UI);
+ }
+ private void startSensors(){
+  if(listening||token<=0)return;
+  sensors=(SensorManager)getSystemService(SENSOR_SERVICE);
+  // The map is local to WHU. Correct magnetic north without requesting another fix.
+  declination=new GeomagneticField(30.54f,114.36f,40f,System.currentTimeMillis()).getDeclination();
+  try{
+   listening=sensors!=null&&(register(Sensor.TYPE_ROTATION_VECTOR)
+    ||register(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+    ||(register(Sensor.TYPE_ACCELEROMETER)&&register(Sensor.TYPE_MAGNETIC_FIELD)));
+  }catch(RuntimeException ignored){listening=false;}
+  if(!listening){stopSensors();sendHeading("null");}
+ }
+ private void stopSensors(){
+  if(sensors!=null)sensors.unregisterListener(this);
+  haveGravity=haveMagnet=listening=false;
+  lastSent=0;
+ }
+ private void sendHeading(String value){
+  if(w!=null&&foreground&&!failed&&!isFinishing()&&!isDestroyed())
+   w.evaluateJavascript("window.campusBearing && window.campusBearing("+token+","+value+")",null);
+ }
+ public void onAccuracyChanged(Sensor sensor,int accuracy){}
+ public void onSensorChanged(SensorEvent e){
+  if(!foreground||!listening||token<=0)return;
+  int type=e.sensor.getType();
+  if(type==Sensor.TYPE_ACCELEROMETER||type==Sensor.TYPE_MAGNETIC_FIELD){
+   if(type==Sensor.TYPE_ACCELEROMETER){System.arraycopy(e.values,0,gravity,0,3);haveGravity=true;}
+   else{System.arraycopy(e.values,0,magnetic,0,3);haveMagnet=e.accuracy!=SensorManager.SENSOR_STATUS_UNRELIABLE;}
+   if(!haveGravity||!haveMagnet||!SensorManager.getRotationMatrix(matrix,null,gravity,magnetic))return;
+  }else{
+   if(e.accuracy==SensorManager.SENSOR_STATUS_UNRELIABLE||e.values.length>4&&e.values[4]>Math.PI/4)return;
+   SensorManager.getRotationMatrixFromVector(matrix,e.values);
+  }
+  long now=SystemClock.elapsedRealtime();
+  if(now-lastSent<55)return;
+  lastSent=now;
+  int x=SensorManager.AXIS_X,y=SensorManager.AXIS_Y;
+  switch(getWindowManager().getDefaultDisplay().getRotation()){
+   case Surface.ROTATION_90:x=SensorManager.AXIS_Y;y=SensorManager.AXIS_MINUS_X;break;
+   case Surface.ROTATION_180:x=SensorManager.AXIS_MINUS_X;y=SensorManager.AXIS_MINUS_Y;break;
+   case Surface.ROTATION_270:x=SensorManager.AXIS_MINUS_Y;y=SensorManager.AXIS_X;break;
+  }
+  if(!SensorManager.remapCoordinateSystem(matrix,x,y,display))return;
+  if(Math.hypot(display[1],display[4])<0.18){sendHeading("null");return;}
+  SensorManager.getOrientation(display,angles);
+  double degrees=(Math.toDegrees(angles[0])+declination+360)%360;
+  if(Double.isFinite(degrees))sendHeading(Double.toString(degrees));
+ }
  protected void onResume(){
   super.onResume();
+  foreground=true;
+  startSensors();
   if(w!=null&&!failed)w.post(()->{if(!isFinishing()&&!isDestroyed())w.evaluateJavascript("window.onWaking && window.onWaking()",null);});
  }
+ protected void onPause(){foreground=false;stopSensors();super.onPause();}
+ protected void onDestroy(){stopSensors();super.onDestroy();}
 }

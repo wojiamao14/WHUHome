@@ -94,6 +94,9 @@ public class Main extends Activity {
   try{w.loadDataWithBaseURL("https://whuknow.invalid/",read(getAssets().open(this instanceof Home?"home.html":"index.html")),"text/html","UTF-8",null);}catch(Exception e){throw new RuntimeException(e);}
  }
  public final class Bridge{
+  @JavascriptInterface public void compass(int session){
+   if(Main.this instanceof Home)runOnUiThread(()->((Home)Main.this).compass(session));
+  }
   @JavascriptInterface public void launchLuo(String action){
    if(!(Main.this instanceof Home))return;
    runOnUiThread(()->{if(!failed&&!opening&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){opening=true;startActivity(new Intent(Main.this,Main.class).putExtra("entry",action));}});

@@ -68,11 +68,28 @@ function campusMap(m,data,onPoint){
  for(let [i,j,st]of lines){let p=st?stepsPath:roadPath;p.moveTo(...pts[i]);p.lineTo(...pts[j])}
  for(let g of shapes){if(g.length<3)continue;buildings.moveTo(...g[0]);for(let p of g.slice(1))buildings.lineTo(...p);buildings.closePath()}
  let walking=null,rotation=0,anim=0
+ let handset=null,northUp=false
+ function syncPointer(){
+  $('northDial').style.transform='rotate('+rotation+'rad)'
+  const arrow=$('phoneArrow')
+  arrow.hidden=!walking||handset==null
+  if(arrow.hidden)return
+  const [x,y]=screen(walking.xy)
+  arrow.style.transform='translate3d('+(x-24)+'px,'+(y-24)+'px,0) rotate('+(rotation+handset*Math.PI/180)+'rad)'
+ }
+ function setHandset(degrees){
+  handset=degrees
+  syncPointer()
+ }
+ function setNorth(enabled,refocus=false){
+  northUp=enabled
+  if(refocus&&walking){walking.follow=true;camera()}
+ }
  function camera(immediate=false){
   cancelAnimationFrame(anim)
   if(!walking?.follow)return
   const from=center.slice(),r0=rotation,z0=zoom
-  const turn=walking.angle==null?r0:-walking.angle
+  const turn=northUp?0:walking.angle==null?r0:-walking.angle
   const delta=Math.atan2(Math.sin(turn-r0),Math.cos(turn-r0))
   const view=Math.min(cv.clientHeight*.58,cv.clientWidth*.8)
   const z1=clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
@@ -82,7 +99,7 @@ function campusMap(m,data,onPoint){
    const k=1-(1-ratio)**3
    rotation=r0+delta*k
    zoom=scale=z0+(z1-z0)*k
-   const lead=walking.angle==null?0:cv.clientHeight*.13/zoom
+   const lead=northUp||walking.angle==null?0:cv.clientHeight*.13/zoom
    const target=[walking.xy[0]-lead*Math.sin(rotation),walking.xy[1]-lead*Math.cos(rotation)]
    center=from.map((v,i)=>v+(target[i]-v)*k)
    request()
@@ -93,7 +110,7 @@ function campusMap(m,data,onPoint){
  function navigate(point){
   const first=!walking
   walking=point;probe=null;fix=null
-  if(!point){cancelAnimationFrame(anim);rotation=0;request();return}
+  if(!point){cancelAnimationFrame(anim);rotation=0;setHandset(null);request();return}
   if(point.follow)camera(first)
   request()
  }
@@ -297,7 +314,7 @@ function campusMap(m,data,onPoint){
    const [x,y]=screen(walking.xy)
    ctx.save();ctx.translate(x,y)
    circle(0,0,Math.max(24,walking.accuracy*scale),'#167afa24','#2264ce50',1)
-   if(walking.angle==null)circle(0,0,10,'#166cf5','#fff',3)
+   if(!walking.demo||walking.angle==null)circle(0,0,8,'#166cf5','#fff',3)
    else{
     ctx.rotate(rotation+walking.angle);ctx.beginPath()
     ctx.moveTo(0,-19);ctx.lineTo(14,14);ctx.lineTo(0,8);ctx.lineTo(-14,14);ctx.closePath()
@@ -309,7 +326,8 @@ function campusMap(m,data,onPoint){
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
   ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
   ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
-  ctx.fillStyle='#133b32';ctx.save();ctx.translate(26,finder&&!walking?110:66);ctx.rotate(rotation);ctx.fillText('↑ N',-10,0);ctx.restore()
+  if(guideActive)syncPointer()
+  else{ctx.fillStyle='#133b32';ctx.fillText('↑ N',16,finder?110:66)}
  }
  function fit(){
   if(!cv.clientWidth)return
@@ -434,7 +452,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

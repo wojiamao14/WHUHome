@@ -108,6 +108,20 @@
  <div id="mapPanel">
  <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
  <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button></div>
+ <div id="navOrientation">
+  <button id="navCompass" aria-label="切换到正北朝上">
+   <svg id="northDial" width="42" height="42" viewBox="0 0 44 44" aria-hidden="true">
+    <circle cx="22" cy="22" r="21" fill="white" stroke="#d4e2de"/>
+    <text x="22" y="11" text-anchor="middle" fill="#ca382d" font-size="10" font-weight="800">N</text>
+    <path d="M22 12L16 24L22 22L28 24Z" fill="#e14a36"/><path d="M22 35L16 24L22 22L28 24Z" fill="#27454c"/>
+   </svg>
+   <span id="northLabel">行进朝上</span>
+  </button>
+  <button id="phoneStatus" aria-label="手机朝向，点击重新检测">检测朝向中</button>
+ </div>
+ <div id="phoneArrow" hidden aria-hidden="true">
+  <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 4L39 39L24 32L9 39Z" fill="#1465ed" stroke="white" stroke-linejoin="round" stroke-width="4"/></svg>
+ </div>
  <div id="zooms"><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="缩小">−</button><button id="fit" aria-label="全览路线"><i data-i="fitIcon"></i></button></div>
  <button id="locate" aria-controls="fixPanel"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>我的位置</span></button>
  <button id="credit">© OpenStreetMap contributors · ESA · Copernicus</button>
