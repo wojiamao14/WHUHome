@@ -48,7 +48,7 @@
   <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
  <button id="garden" hidden>示范花园 · 模拟</button>
- <div id="recent"><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
+
  <nav id="destinations" aria-label="校园服务">
   <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>通知与竞赛</b><span>珞知</span></button><button class="expandTools" aria-label="通知与竞赛快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="lx-races">学科竞赛</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
   <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button>
@@ -57,7 +57,12 @@
   <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>学习计划</b><span>珞习</span></button><button class="expandTools" aria-label="学习计划快捷操作" aria-controls="tools1" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools1" hidden><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
  </nav>
  <button hidden id="lx-favs">收藏</button><button hidden id="lx-stars">关注赛事</button><button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
- <footer>whuhome　2.1.0　·　我家猫　/　非官方校园应用</footer>
+ <section id="todayPanel" aria-labelledby="todayHeading">
+  <header><h2 id="todayHeading">今日速览</h2><button id="todayToggle" aria-expanded="false" aria-controls="todayRows recent">展开</button></header>
+  <div id="todayRows"></div>
+  <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
+ </section>
+ <footer>whuhome　2.2.0　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="hub" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1 id="hubTitle">校园地点</h1><button id="lxAI">AI 设置</button></div>

@@ -11,10 +11,15 @@ data={k:json.loads(read(f+'.json')) for k,f in [('campus','campus-buildings'),('
 assert len(data['signup']['rows'])==len(data['recognition']['rows'])==237
 for a,b in zip(data['signup']['rows'],data['recognition']['rows']):
  assert a['id']==f"whu:2025:{b['page']}:{b['row']}" and a['name']==b['name']
+# A compact offline index. Full articles stay in the existing reader.
+snapshot=read('original/browser.html')
+rows=json.JSONDecoder().raw_decode(snapshot.split('const items=',1)[1])[0]
+data['notices']=[{k:v for k,v in row.items() if k in ('t','d','u','s','c','deadline','event')} for row in rows]
+data['noticeFeed']=snapshot.split("const FEED='",1)[1].split("'",1)[0]
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -22,7 +27,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="14"').replace('versionName="4.5.0"','versionName="2.1.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="15"').replace('versionName="4.5.0"','versionName="2.2.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
@@ -101,7 +106,7 @@ s=s.replace('v.evaluateJavascript("planner()",null);}}',"""v.evaluateJavascript(
      String entry=getIntent().getStringExtra("entry");
      getIntent().removeExtra("entry");
      if("profile".equals(entry))v.evaluateJavascript("window.openProfile()",null);
-     else if("quickSearch".equals(entry)||"planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
+     else if("notice".equals(entry)||"quickSearch".equals(entry)||"planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
       v.evaluateJavascript("window.openShortcut('"+entry+"')",null);
     }
    }""")

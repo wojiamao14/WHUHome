@@ -70,7 +70,7 @@ public class Main extends Activity {
      String entry=getIntent().getStringExtra("entry");
      getIntent().removeExtra("entry");
      if("profile".equals(entry))v.evaluateJavascript("window.openProfile()",null);
-     else if("quickSearch".equals(entry)||"planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
+     else if("notice".equals(entry)||"quickSearch".equals(entry)||"planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
       v.evaluateJavascript("window.openShortcut('"+entry+"')",null);
     }
    }

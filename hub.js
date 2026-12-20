@@ -105,6 +105,7 @@ return {f,...LX.contestDates(f,live)}
    if(!takeLive(raw))throw Error()
   }catch{syncError='同步失败 · '}
   finally{clearTimeout(timer);requests.delete(id);liveBusy=false;paintWatch()}
+  if(page==='lobby')paintToday()
   if(live&&typeof page!=='undefined'&&page==='hub'&&!modal.open&&(section==='catalogue'||section==='stars'))view?.()
  }
  function brief(x){
@@ -520,6 +521,17 @@ return {f,...LX.contestDates(f,live)}
    calendar({id,name:x.name+' · '+n.kind,start,end:{at:at+M},place:{n:'个人提醒'},personal:true},false)
   }
  }
+ window.homeContests=day=>{
+  const ids=new Set(fav()),followed=catalogue.filter(x=>ids.has(x.id))
+  const dates=[]
+  for(const x of followed){
+   if(news(x)?.background)continue
+   const {due,untils}=nodesOf(x)
+   const date=due.find(v=>v>=day&&LX.date(v).precision==='date')
+   if(date)dates.push({name:x.name,date,kind:untils.includes(date)?'报名截止':'作品提交',open(){enter('stars');detail(x.id)}})
+  }
+  return {count:followed.length,dates:dates.sort((a,b)=>a.date.localeCompare(b.date))}
+ }
  const cachedFeed=read('lx.latest',null)
  if(cachedFeed)takeLive(JSON.stringify(cachedFeed),true)
  updateWatch()
@@ -533,6 +545,7 @@ return {f,...LX.contestDates(f,live)}
  }
  $('contestTab').onclick=()=>enter('catalogue')
  $('feedTab').onclick=()=>luo()
+ initToday()
  $('poiQuery').oninput=()=>{
   const q=$('poiQuery').value.trim(),list=$('poiHits');list.replaceChildren()
   if(!q)return

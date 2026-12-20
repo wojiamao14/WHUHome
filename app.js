@@ -155,9 +155,11 @@ function paintLobby(){
  $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
  let list=nowPlans().filter(p=>endOf(p)>now),n=list[0]
+ paintToday(now)
  $('next').hidden=!n
  $('next').innerHTML='<button id="agenda"><span><b>'+esc(n?n.name:'今天有什么安排？')+'</b><small>'+(n?stamp(n.at)+' · '+(n.at<=now?'进行中':'北京时间'):'打开珞知日历，查看近期活动')+'</small></span>'+icon('arrow')+'</button>'
  $('agenda').onclick=()=>luo(true)
+ if(n&&cn(n.at).slice(0,10)<=cn(now).slice(0,10))$('agenda').hidden=true
  let last=read('home.route',{}),a=byName(last?.from)||last?.custom?.find(p=>p.n===last.from),b=byName(last?.to)||last?.custom?.find(p=>p.n===last.to)
  $('shortcut').hidden=!(a&&b)
  $('shortcut').innerHTML=a&&b?'<button id="resume"><span><small>继续上次的路线</small><b>'+esc(a.n+' → '+b.n)+'</b></span>'+icon('arrow')+'</button>':''

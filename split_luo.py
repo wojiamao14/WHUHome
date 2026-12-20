@@ -25,7 +25,13 @@ def embedded(name):
     replace_once("goBack=function(){if(!dlg.open&&screenMode!=='home'){navigate('home');return true}return oldBack()}", """goBack=function(){return oldBack()}
 window.openProfile=()=>navigate('save')
 window.openShortcut=action=>{
- const shortcuts={planner,quickSearch,chat,openRights}
+ const shortcuts={planner,quickSearch,chat,openRights,notice(){
+  const target=get('homeNotice',null)
+  put('homeNotice',null)
+  const item=items.find(i=>i.u===target?.u)||normal(target)
+  if(item)detail(item)
+  else quickSearch()
+ }}
  if(!Object.hasOwnProperty.call(shortcuts,action))return
  shortcuts[action]()
  if(!dlg.open)return

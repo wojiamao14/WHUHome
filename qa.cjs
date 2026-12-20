@@ -28,6 +28,8 @@ if(process.argv.includes('--reader')){
  await check('native profile','openProfile();!!document.querySelector("#edit43")&&!document.querySelector(".newsSwitch")')
  await check('native favs','document.querySelector("[data-whu=favs]").click();result==="favs"')
  await check('native exit','document.querySelector(".whuBack").click();result==="back"')
+ await check('native home notice','put("homeNotice",{u:items[0].u});openShortcut("notice");document.querySelector("dialog").innerText.includes(items[0].t.slice(0,8))&&goBack()')
+ await pause(300)
  for(const key of ['planner','chat','openRights','quickSearch']){
   await check('open '+key,'window.result=null;openShortcut("'+key+'");document.querySelector("dialog").open&&goBack()')
   await pause(180)
@@ -40,6 +42,34 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(process.argv.includes('--today')){
+ await shot('lobby')
+ await check('compact summary','$("todayRows").children.length===3&&$("recent").hidden')
+ await check('today fixtures',`(()=>{
+  const t=Date.parse('2026-12-30T10:00:00+08:00')
+  window.fixtureTime=t
+  write('whu.plans',[{name:'明天',at:t+86400000},{name:'过期',at:t-7200000},{name:'下午的实验课',at:t+7200000},{name:'跨日讨论',at:t-43200000,until:t+60000}])
+  write('lx.fav',DATA.signup.rows.filter(f=>['2026-12-30','2026-10-31','2027-01-15'].includes(f.until)).map(f=>f.id))
+  homeFeed=[{t:'关于期末考试期间临时调整教学楼开放时间的通知',d:'2026-12-30',u:'https://example.org/notice',s:'测试'},{t:'已办停电',d:'2026-12-30',u:'https://example.org/old'}]
+  write('whu.finished',['https://example.org/old'])
+  paintToday(t)
+  return $('today-plan-0').textContent.includes('跨日讨论')&&$('today-notice-0').textContent.includes('期末考试')&&$('today-race-0').textContent.includes('今天截止')
+ })()`)
+ await shot('today')
+ await size(320,700)
+ await check('more and small screen',`$('todayToggle').click();paintToday(fixtureTime);document.body.scrollWidth<=320&&!!$('today-plan-1')&&!!$('today-race-1')&&!$('todayRows').textContent.includes('过期')&&!$('todayRows').textContent.includes('明天')`)
+ await shot('today-more')
+ await check('race detail',`$('today-race-0').click();page==='hub'&&modal.open&&goBack()&&goBack()&&page==='lobby'`)
+ await pause(250)
+ await run("paintToday(fixtureTime);$('today-notice-0').click();true")
+ if(native)await check('notice action','launchState==="notice"')
+ else{
+  for(let i=0;i<50;i++){if(await run('!!frame?.contentDocument?.querySelector("dialog[open]")'))break;await pause(100)}
+  await check('open notice','frame.contentDocument.querySelector("dialog").innerText.includes("期末考试")&&goBack()')
+  await pause(350);await check('return to home','page==="lobby"')
+ }
+ await send('Browser.close');return
+}
 if(!process.argv.includes('--cross')){
 await shot('lobby')
 if(process.argv.includes('--sections')){
@@ -432,7 +462,7 @@ else{
 }
 await send('Page.reload');await pause(1100)
 await check('resume last route','$("resume").click();$("answer").textContent.includes("已恢复")&&goBack()')
-await check('reload','nowPlans().length===1&&$("next").innerText.includes("出发")')
+await check('reload','nowPlans().length===1&&$("next").textContent.includes("出发")')
 await check('restore trip','document.querySelector("#next button:last-child").click();page==="geo"&&$("origin").value==="梅园食堂"&&$("target").value==="万林艺术博物馆"&&+$("speed").value===nowPlans()[0].trip.speed&&arrival()===nowPlans()[0].until&&$("add").disabled')
 await size(360,800)
 await check('narrow','openGeo();document.documentElement.scrollWidth<=360')
@@ -451,7 +481,7 @@ if(!native){
  await run('luo(true);true');await pause(1200)
  await check('remove','let inside=frame.contentWindow.document;inside.querySelector("#mine4 .own4 button").click();Array.from(inside.querySelectorAll("#dlg button")).find(x=>x.innerText==="移除").click();nowPlans().length===0')
  await run('home();true')
- await check('back to empty','!$("next").innerText.includes("出发 · ")')
+ await check('back to empty','!$("next").textContent.includes("出发 · ")')
 }
 if(process.argv.includes('--core')){await send('Browser.close');return}
 }
