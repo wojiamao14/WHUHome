@@ -541,31 +541,33 @@ body.walking{overflow:hidden}
 #cfRoutes button b span{display:inline-block;font-size:12px}
 @media(max-width:360px){#cfRoutes button b span{display:block}#cfRoutes button{font-size:11px}}
 
-#destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-#destinations section{background:white;border:1px solid #dfebe4;border-radius:20px;overflow:hidden;box-shadow:0 5px 18px #18493808}
+#destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#destinations section{background:white;border:1px solid #dfebe4;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr 52px;align-items:center}
 #destinations button{background:none;border:0;color:#23453e}
-#destinations .dest{display:flex;align-items:center;justify-content:flex-start;width:100%;padding:17px;gap:10px;color:var(--tone)}
-.dest svg:first-child{width:38px;height:38px;background:var(--tone);color:white;border-radius:12px;padding:8px}
-.dest svg:last-child{margin-left:auto;width:17px}
-.dest b{font-size:18px}
-.dest span{color:#58716a;font-size:13px}
-#destinations section>div{display:flex;border-top:1px solid #edf2ef;margin:0 9px}
-#destinations section>div button{flex:1 0 auto;font-size:14px;padding:0 4px;min-height:46px}
-#destinations button:active,#assistantMenu button:hover{background:#eef6f2}
+#destinations .dest{display:flex;align-items:center;justify-content:flex-start;padding:14px;gap:12px}
+.dest svg{width:36px;height:36px;background:var(--tone);color:white;border-radius:11px;padding:8px}
+.dest b{font-size:16px}
+.dest span{margin-left:auto;color:#62786f;font-size:13px}
+#destinations .expandTools{height:100%;position:relative}
+.expandTools:before{content:'';position:absolute;left:0;top:30%;height:40%;border-left:1px solid #dfebe4}
+.expandTools svg{width:17px;transform:rotate(90deg);transition:transform .18s ease}
+.expandTools[aria-expanded=true] svg{transform:rotate(-90deg)}
+#destinations section>div:not([hidden]){grid-column:1/-1;display:flex;flex-wrap:wrap;border-top:1px solid #edf2ef;margin:0 8px}
+#destinations section>div button{flex:1 0 auto;font-size:13px;padding:0 5px;min-height:44px}
+#destinations button:hover,#destinations button:active,#assistantMenu button:hover{background:#eef6f2}
 #recent .history:not([hidden]){margin:0 0 12px;background:#fff;border-radius:15px;border:1px solid #d5e6dd;padding:6px 12px}
 #recent button{width:100%;color:#124e41;background:none}
 #assistantMenu{display:grid;gap:10px}
 #assistantMenu button{display:grid;text-align:left;background:#f1f7f4;padding:14px;border-radius:14px;gap:4px;color:#114e42;font-size:16px;font-weight:650;justify-content:start}
 #assistantMenu span{font-size:13px;color:#506c62;font-weight:400}
-@media(max-width:1100px){#destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){
- #destinations{grid-template-columns:1fr;gap:9px}
- #destinations .dest{padding:8px 13px}
- .dest svg:first-child{width:30px;height:30px;padding:6px;border-radius:9px}
- #destinations section>div button{font-size:13px;min-height:42px}
- #destinations section{border-radius:16px}
+ #destinations{grid-template-columns:1fr;gap:0;border-radius:18px;overflow:hidden;border:1px solid #dfebe4}
+ #destinations section{border:0;border-radius:0}
+ #destinations section+section{border-top:1px solid #edf2ef}
+ #destinations .dest{padding:12px 14px}
+ .dest svg{width:32px;height:32px;padding:6px}
+ #priority button{font-size:13px}
 }
-@media(min-width:691px) and (max-width:800px){#destinations section>div button{font-size:12px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -609,22 +611,22 @@ body.walking{overflow:hidden}
  <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
  </section>
  <nav id="priority" aria-label="校园快捷入口">
-  <button id="sense"><i data-i="loc"></i>校园地图</button>
+  <button id="myPlans"><i data-i="diary"></i>我的日程</button>
   <button id="openFuture"><i data-i="sun"></i>未来预览</button>
   <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
  <button id="garden" hidden>示范花园 · 模拟</button>
  <div id="recent"><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  <nav id="destinations" aria-label="校园服务">
-  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>珞知</b><span>通知与日程</span><i data-i="arrow"></i></button><div><button id="myPlans">我的日程</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
-  <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>珞习</b><span>学习计划</span><i data-i="arrow"></i></button><div><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
-  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>珞娱</b><span>校园探索</span><i data-i="arrow"></i></button><div><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
-  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>珞竞</b><span>赛事库</span><i data-i="arrow"></i></button><div><button id="lx-stars">关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入</button></div></section>
-  <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>珞珈饭点</span><i data-i="arrow"></i></button><div><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">一口地图 ↗</button></div></section>
-  <section style="--tone:#24618b"><button class="dest" id="planWalk"><i data-i="pathway"></i><b>珞行</b><span>路线规划</span><i data-i="arrow"></i></button><div><button id="mySpot">我的位置</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>校园通知</b><span>珞知</span></button><button class="expandTools" aria-label="校园通知快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
+  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+  <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>饭点</span></button><button class="expandTools" aria-label="吃什么快捷操作" aria-controls="tools4" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools4" hidden><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">美食地图</button></div></section>
+  <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>学习计划</b><span>珞习</span></button><button class="expandTools" aria-label="学习计划快捷操作" aria-controls="tools1" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools1" hidden><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
+  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>学科竞赛</b><span>珞竞</span></button><button class="expandTools" aria-label="学科竞赛快捷操作" aria-controls="tools3" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools3" hidden><button id="lx-stars">我的关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入赛事</button></div></section>
+  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>校园探索</b><span>珞娱</span></button><button class="expandTools" aria-label="校园探索快捷操作" aria-controls="tools2" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools2" hidden><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
  </nav>
  <button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
- <footer>whuhome　2.0.0　·　我家猫　/　非官方校园应用</footer>
+ <footer>whuhome　2.0.1　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="hub" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1 id="hubTitle">珞娱</h1><button id="lxAI">AI 设置</button></div>
@@ -2034,7 +2036,16 @@ function paintLobby(){
 }
 $('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>enterFinder()
 for(const [id,action] of Object.entries({findNews:'quickSearch',myPlans:'planner',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
-$('mySpot').onclick=()=>enterFinder()
+const toolButtons=document.querySelectorAll('#destinations .expandTools')
+for(const toggle of toolButtons)toggle.onclick=()=>{
+ const expand=toggle.getAttribute('aria-expanded')!=='true'
+ for(const button of toolButtons){
+  const open=button===toggle&&expand
+  button.setAttribute('aria-expanded',String(open))
+  $(button.getAttribute('aria-controls')).hidden=!open
+ }
+ if(expand)toggle.parentElement.scrollIntoView({block:'nearest'})
+}
 function reveal(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
 $('planWalk').onclick=()=>enterFinder(null,true)
 $('freeTime').onclick=()=>{openGeo();toggleTime(true);reveal($('kind'))}

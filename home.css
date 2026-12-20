@@ -539,28 +539,30 @@ body.walking{overflow:hidden}
 #cfRoutes button b span{display:inline-block;font-size:12px}
 @media(max-width:360px){#cfRoutes button b span{display:block}#cfRoutes button{font-size:11px}}
 
-#destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-#destinations section{background:white;border:1px solid #dfebe4;border-radius:20px;overflow:hidden;box-shadow:0 5px 18px #18493808}
+#destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#destinations section{background:white;border:1px solid #dfebe4;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr 52px;align-items:center}
 #destinations button{background:none;border:0;color:#23453e}
-#destinations .dest{display:flex;align-items:center;justify-content:flex-start;width:100%;padding:17px;gap:10px;color:var(--tone)}
-.dest svg:first-child{width:38px;height:38px;background:var(--tone);color:white;border-radius:12px;padding:8px}
-.dest svg:last-child{margin-left:auto;width:17px}
-.dest b{font-size:18px}
-.dest span{color:#58716a;font-size:13px}
-#destinations section>div{display:flex;border-top:1px solid #edf2ef;margin:0 9px}
-#destinations section>div button{flex:1 0 auto;font-size:14px;padding:0 4px;min-height:46px}
-#destinations button:active,#assistantMenu button:hover{background:#eef6f2}
+#destinations .dest{display:flex;align-items:center;justify-content:flex-start;padding:14px;gap:12px}
+.dest svg{width:36px;height:36px;background:var(--tone);color:white;border-radius:11px;padding:8px}
+.dest b{font-size:16px}
+.dest span{margin-left:auto;color:#62786f;font-size:13px}
+#destinations .expandTools{height:100%;position:relative}
+.expandTools:before{content:'';position:absolute;left:0;top:30%;height:40%;border-left:1px solid #dfebe4}
+.expandTools svg{width:17px;transform:rotate(90deg);transition:transform .18s ease}
+.expandTools[aria-expanded=true] svg{transform:rotate(-90deg)}
+#destinations section>div:not([hidden]){grid-column:1/-1;display:flex;flex-wrap:wrap;border-top:1px solid #edf2ef;margin:0 8px}
+#destinations section>div button{flex:1 0 auto;font-size:13px;padding:0 5px;min-height:44px}
+#destinations button:hover,#destinations button:active,#assistantMenu button:hover{background:#eef6f2}
 #recent .history:not([hidden]){margin:0 0 12px;background:#fff;border-radius:15px;border:1px solid #d5e6dd;padding:6px 12px}
 #recent button{width:100%;color:#124e41;background:none}
 #assistantMenu{display:grid;gap:10px}
 #assistantMenu button{display:grid;text-align:left;background:#f1f7f4;padding:14px;border-radius:14px;gap:4px;color:#114e42;font-size:16px;font-weight:650;justify-content:start}
 #assistantMenu span{font-size:13px;color:#506c62;font-weight:400}
-@media(max-width:1100px){#destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){
- #destinations{grid-template-columns:1fr;gap:9px}
- #destinations .dest{padding:8px 13px}
- .dest svg:first-child{width:30px;height:30px;padding:6px;border-radius:9px}
- #destinations section>div button{font-size:13px;min-height:42px}
- #destinations section{border-radius:16px}
+ #destinations{grid-template-columns:1fr;gap:0;border-radius:18px;overflow:hidden;border:1px solid #dfebe4}
+ #destinations section{border:0;border-radius:0}
+ #destinations section+section{border-top:1px solid #edf2ef}
+ #destinations .dest{padding:12px 14px}
+ .dest svg{width:32px;height:32px;padding:6px}
+ #priority button{font-size:13px}
 }
-@media(min-width:691px) and (max-width:800px){#destinations section>div button{font-size:12px}}

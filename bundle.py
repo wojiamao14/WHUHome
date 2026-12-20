@@ -22,7 +22,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="12"').replace('versionName="4.5.0"','versionName="2.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionName="4.5.0"','versionName="2.0.1"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.

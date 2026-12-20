@@ -43,22 +43,22 @@
  <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
  </section>
  <nav id="priority" aria-label="校园快捷入口">
-  <button id="sense"><i data-i="loc"></i>校园地图</button>
+  <button id="myPlans"><i data-i="diary"></i>我的日程</button>
   <button id="openFuture"><i data-i="sun"></i>未来预览</button>
   <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
  <button id="garden" hidden>示范花园 · 模拟</button>
  <div id="recent"><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  <nav id="destinations" aria-label="校园服务">
-  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>珞知</b><span>通知与日程</span><i data-i="arrow"></i></button><div><button id="myPlans">我的日程</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
-  <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>珞习</b><span>学习计划</span><i data-i="arrow"></i></button><div><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
-  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>珞娱</b><span>校园探索</span><i data-i="arrow"></i></button><div><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
-  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>珞竞</b><span>赛事库</span><i data-i="arrow"></i></button><div><button id="lx-stars">关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入</button></div></section>
-  <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>珞珈饭点</span><i data-i="arrow"></i></button><div><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">一口地图 ↗</button></div></section>
-  <section style="--tone:#24618b"><button class="dest" id="planWalk"><i data-i="pathway"></i><b>珞行</b><span>路线规划</span><i data-i="arrow"></i></button><div><button id="mySpot">我的位置</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>校园通知</b><span>珞知</span></button><button class="expandTools" aria-label="校园通知快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
+  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+  <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>饭点</span></button><button class="expandTools" aria-label="吃什么快捷操作" aria-controls="tools4" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools4" hidden><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">美食地图</button></div></section>
+  <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>学习计划</b><span>珞习</span></button><button class="expandTools" aria-label="学习计划快捷操作" aria-controls="tools1" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools1" hidden><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
+  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>学科竞赛</b><span>珞竞</span></button><button class="expandTools" aria-label="学科竞赛快捷操作" aria-controls="tools3" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools3" hidden><button id="lx-stars">我的关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入赛事</button></div></section>
+  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>校园探索</b><span>珞娱</span></button><button class="expandTools" aria-label="校园探索快捷操作" aria-controls="tools2" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools2" hidden><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
  </nav>
  <button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
- <footer>whuhome　2.0.0　·　我家猫　/　非官方校园应用</footer>
+ <footer>whuhome　2.0.1　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="hub" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1 id="hubTitle">珞娱</h1><button id="lxAI">AI 设置</button></div>

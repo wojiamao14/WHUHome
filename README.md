@@ -2,11 +2,11 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.0.0 · 校园服务首页
+## 2.0.1 · 校园服务首页
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.0.0) · [下载 whuhome 2.0.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.0.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.0.1) · [下载 whuhome 2.0.1 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.0.1)
 
-顶部可直接打开校园地图、珞境未来预览或珞智助手。六组服务提供日程、学习、活动、竞赛、选餐和路线入口。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 12。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 13。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
 
 ## 功能与本地构建
 

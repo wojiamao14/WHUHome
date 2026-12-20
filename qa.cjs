@@ -109,6 +109,20 @@ if(process.argv.includes('--future')){await send('Browser.close');return}
 if(process.argv.includes('--garden')){await send('Browser.close');return}
 await size(320,700)
 await check('homepage modules','document.querySelectorAll("#destinations .dest").length===6&&$("sense").getClientRects().length===1')
+await check('home tools', `(()=>{
+ const toggles=document.querySelectorAll('.expandTools')
+ if($('planWalk').getClientRects().length||$('lx-places').getBoundingClientRect().bottom>700)return false
+ toggles[0].click()
+ if(!$('findNews').getClientRects().length)return false
+ toggles[1].click()
+ if(!$('tools0').hidden||!$('planWalk').getClientRects().length)return false
+ $('planWalk').click()
+ if(page!=='geo')return false
+ home()
+ if(document.activeElement!==$('planWalk'))return false
+ toggles[1].click()
+ return $('tools5').hidden
+})()`)
 await check('assistant routes','$("askHub").click();$("routeChat").click();page==="geo"&&document.activeElement===$("ask")&&goBack()')
 await check('race filter','$("lx-plan").click();$("taskFilter").value==="race"&&goBack()&&$("studyList").click()===undefined&&$("taskFilter").value==="all"&&goBack()')
 await check('four groups visible','document.body.scrollWidth<=320&&$("studyList").getBoundingClientRect().bottom<=700')
@@ -180,7 +194,7 @@ await shot('map')
 await check('boundary', '$("wide").click();DATA.context.border.length===6&&DATA.context.major.length>0')
 await shot('campus')
 await run('$("fit").click();true')
-await check('denied', 'home();$("mySpot").click();gNo({code:1});$("fixInfo").textContent.includes("权限")&&$("fixStart").hidden')
+await check('denied', 'home();$("sense").click();gNo({code:1});$("fixInfo").textContent.includes("权限")&&$("fixStart").hidden')
 await check('outside', '$("locate").click();gYes({coords:{latitude:31,longitude:114,accuracy:20}});$("fixInfo").textContent.includes("超出")&&$("fixStart").hidden')
 await check('expired GPS','$("locate").click();gYes({...testCoords(10),timestamp:Date.now()-90000});!fixPoint&&$("fixInfo").textContent.includes("过旧")')
 await check('coarse position', '$("locate").click();gYes(testCoords(150));$("fixStart").hidden&&$("fixInfo").textContent.includes("精度较低")')

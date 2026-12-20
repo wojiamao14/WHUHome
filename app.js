@@ -114,7 +114,16 @@ function paintLobby(){
 }
 $('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>enterFinder()
 for(const [id,action] of Object.entries({findNews:'quickSearch',myPlans:'planner',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
-$('mySpot').onclick=()=>enterFinder()
+const toolButtons=document.querySelectorAll('#destinations .expandTools')
+for(const toggle of toolButtons)toggle.onclick=()=>{
+ const expand=toggle.getAttribute('aria-expanded')!=='true'
+ for(const button of toolButtons){
+  const open=button===toggle&&expand
+  button.setAttribute('aria-expanded',String(open))
+  $(button.getAttribute('aria-controls')).hidden=!open
+ }
+ if(expand)toggle.parentElement.scrollIntoView({block:'nearest'})
+}
 function reveal(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
 $('planWalk').onclick=()=>enterFinder(null,true)
 $('freeTime').onclick=()=>{openGeo();toggleTime(true);reveal($('kind'))}
