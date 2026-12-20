@@ -92,7 +92,7 @@ function campusMap(m,data,onPoint){
   const turn=northUp?0:walking.angle==null?r0:-walking.angle
   const delta=Math.atan2(Math.sin(turn-r0),Math.cos(turn-r0))
   const view=Math.min(cv.clientHeight*.58,cv.clientWidth*.8)
-  const z1=clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
+  const z1=fixedZoom??clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
   const start=performance.now()
   function move(t){
    const ratio=immediate?1:clamp((t-start)/420,0,1)
@@ -107,7 +107,13 @@ function campusMap(m,data,onPoint){
   }
   move(start)
  }
+ let fixedZoom=null
+ function setAutoZoom(on){
+  fixedZoom=on?null:zoom
+  if(walking?.follow)camera()
+ }
  function navigate(point){
+  if(!point)fixedZoom=null
   const first=!walking
   walking=point;probe=null;fix=null
   if(!point){cancelAnimationFrame(anim);rotation=0;setHandset(null);request();return}
@@ -324,8 +330,11 @@ function campusMap(m,data,onPoint){
   }
   if(probe){let [x,y]=screen(probe.p);circle(x,y,9,'#f8a23a','#fff',3)}
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
+  ctx.save()
+  if(guideActive)ctx.translate(0,-110)
   ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
   ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
+  ctx.restore()
   if(guideActive)syncPointer()
   else{ctx.fillStyle='#133b32';ctx.fillText('↑ N',16,finder?110:66)}
  }
@@ -335,15 +344,16 @@ function campusMap(m,data,onPoint){
   width=cv.clientWidth;height=cv.clientHeight
   let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
-  const preview=finder&&finder.goal&&selected&&!walking
+  const preview=!guideActive&&finder&&finder.goal&&selected&&!walking
   const left=preview&&width>=820?430:0
-  const top=preview?130:0
-  zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-100))/Math.max(hiY-lowY,100)),.045,2.1)
-  center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(15+top*.35)/zoom];scale=zoom;request()
+  const top=guideActive?Math.min(150,height*.23):preview?130:0
+  zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-(guideActive?top:100)))/Math.max(hiY-lowY,100)),.045,2.1)
+  center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(guideActive?0:15+top*.35)/zoom];scale=zoom;request()
  }
  function setZoom(k,x=width/2,y=height/2){
   let fixed=world(x,y)
   scale=zoom=clamp(zoom*k,Math.min((width-66)/2230,(height-100)/2350)*.9,4)
+  if(fixedZoom!==null)fixedZoom=zoom
   const [u,v]=rotate(x-width/2,y-height/2,-rotation)
   center=[fixed[0]-u/zoom,fixed[1]-v/zoom];bound();request()
  }
@@ -452,7 +462,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {profileDraw,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

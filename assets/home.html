@@ -243,47 +243,65 @@ body.walking{overflow:hidden}
 #geo.walk{position:fixed;inset:0;z-index:40;width:100%;max-width:none;margin:0;padding:0;height:100%;height:100dvh;background:#fff;overflow:hidden}
 .walk .headGeo,.walk .workspace,.walk .mapBox>*:not(#mapPanel):not(#guideBar),.walk #layers,.walk #locate,.walk #fit{display:none!important}
 .walk #layout,.walk .mapBox{position:static;display:block;width:100%;height:100%;border:0;border-radius:0;margin:0;padding:0}
-.walk .mapBox{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0}
 .walk #guideBar:not([hidden]){display:contents}
-.walk #mapPanel{grid-row:2;height:100%;min-height:0;min-width:0;overflow:hidden;border-radius:0}
-.walk #zooms{top:12px;right:12px}
-.walk #credit{max-width:65%;font-size:9px}
-#navTop{grid-row:1;background:#006753;color:#fff;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 5px 16px #002f3026;z-index:1}
-.off #navTop{background:#92420e}
-#navTop small{color:#c1f4e1;font-size:12px;letter-spacing:.6px}
-.off #navTop small{color:#ffe0c5}
-#navMain{display:block;font-size:clamp(21px,5.7vw,30px);line-height:1.35;color:white;letter-spacing:-.4px}
-#navTurn{width:100%;height:auto}
-#guideInfo{font-weight:500;font-size:13px;line-height:1.45}
-#guideBar #navVoice{padding:0 8px;background:#ffffff22;border:1px solid #ffffff4a;color:white;min-width:46px}
-#navFoot{grid-row:3;background:white;box-shadow:0 -4px 24px #1736311c;z-index:1;padding:0 16px calc(12px + env(safe-area-inset-bottom));min-width:0}
-#navProgress{height:5px;background:#d8e9e5;margin:0 -16px 12px}
-#navProgress i{display:block;height:100%;background:#00a878;transition:width .35s}
-#navSummary,#navSim:not([hidden]){display:flex;gap:12px;align-items:center;justify-content:space-between}
-#navSim input{width:40%;flex:1;min-width:0;accent-color:#00785b}
-#navSummary strong{font-size:25px;color:#073e36;font-variant-numeric:tabular-nums}
-#navDistance{margin-left:10px;color:#46625d;font-weight:600;font-size:15px}
-#navDestination{font-size:13px;color:#486762;margin:2px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#guideBar #guideStop{background:#fff0ec;color:#a12d12;border:0;min-width:66px;font-weight:bold}
-#guideActions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-#guideActions button,#navSim button{padding:0 4px;min-width:0;border:0;background:#eff5f2;color:#23544e;font-size:13px;font-weight:600}
-#navSim button{padding:0 12px}
-#guideActions #navCenter,#guideActions #guideReplan{background:#006753;color:white}
-#guideActions #guideReplan{background:#ac4f15}
-@media(min-width:740px){
- #navTop,#navFoot{padding-inline:calc((100vw - 650px)/2)}
- #navProgress{margin-inline:0}
-}
-@media(max-height:520px) and (orientation:landscape){
- .walk .mapBox{grid-template-columns:1fr min(43%,340px);grid-template-rows:auto 1fr}
- .walk #mapPanel{grid-area:1/1/3/2}
- #navTop,#navFoot{grid-column:2;padding:8px 12px}
- #navTop{grid-template-columns:40px 1fr auto;gap:6px}
- #navMain,#navSummary strong{font-size:18px}
- #navFoot{grid-row:2;overflow:auto}
- #navProgress{margin:0 0 4px}
- #navDestination{margin-bottom:4px}
-}
+.walk #mapPanel{height:100%;width:100%;overflow:hidden;border-radius:0}
+.walk #zooms{display:none}
+.walk #credit{max-width:68%;font-size:9px;bottom:calc(96px + env(safe-area-inset-bottom))}
+#navTop,#navFoot,#navFloat{position:absolute;left:10px;right:10px;max-width:540px;margin:auto;z-index:4}
+#navTop{outline:none;top:calc(10px + env(safe-area-inset-top));display:grid;grid-template-columns:49px minmax(0,1fr) 42px;gap:10px;align-items:center;background:#102a32;color:white;border-radius:20px;padding:10px 11px 10px 14px;box-shadow:0 4px 18px #112c3526}
+.off #navTop{background:#863d15}
+#navTurn{width:100%;color:#85f2cb}
+.off #navTurn{color:#ffddad}
+#navMain{display:block;color:white;font-size:clamp(22px,6.2vw,30px);line-height:1.25;font-weight:750}
+#guideInfo{color:#dcf2ed;font-size:13px;line-height:1.4;font-weight:500;margin-top:3px}
+#guideBar #navGear{padding:0;display:grid;place-items:center;background:#ffffff16;border:0;color:white;border-radius:50%;min-height:42px}
+.walk.bigTurns #navMain{font-size:clamp(27px,7.6vw,38px)}
+.walk.bigTurns #guideInfo{font-size:16px}
+#navFloat{bottom:calc(125px + env(safe-area-inset-bottom));display:flex;gap:7px;justify-content:flex-end;pointer-events:none}
+#navFloat button{pointer-events:auto;box-shadow:0 4px 14px #152d3924;border-radius:25px;border:none;color:white;background:#006853;font-weight:650}
+#navFloat #guideReplan{background:#a74612}
+#navFoot{bottom:calc(9px + env(safe-area-inset-bottom));background:white;border-radius:23px;box-shadow:0 5px 26px #0b373234;padding:0 12px 8px;overflow:hidden;z-index:7}
+#navPull{touch-action:none;user-select:none;cursor:grab}
+#guideBar #navGrip{display:flex;justify-content:center;align-items:center;background:none;width:100%;min-height:17px;border:0;cursor:grab}
+#navGrip span{width:37px;height:4px;border-radius:5px;background:#bfcdc9}
+#navSummary{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:4px}
+#navSummary button{border:0;background:none;padding:0;min-height:46px;color:#163f39;font-size:12px;font-weight:600}
+#navSummary #guideStop,#navSummary #navOverview{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px}
+#navSummary #guideStop{color:#ae422f}
+#guideStop:before{content:'×';font-size:29px;line-height:22px;font-weight:400}
+#navSummary #navOverview svg{width:22px;height:22px}
+#navSummary #navStatsOpen{display:block;text-align:center;min-width:0}
+#navStatsOpen>span{display:block;font-size:clamp(16px,4.9vw,22px);line-height:1.25;font-variant-numeric:tabular-nums}
+#navDistance:not(:empty){margin-left:9px}
+#navDestination{display:block;font-size:12px;font-weight:500;color:#556c6b;margin:3px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#navProgress{height:3px;margin:5px 6px 0;background:#e6eeeb;border-radius:9px;overflow:hidden}
+#navProgress i{display:block;height:100%;background:#00ab80;transition:width .3s}
+#navShade{position:absolute;inset:0;background:#112e364d;z-index:5}
+#navSettings{height:0;overflow:hidden;transition:height .28s cubic-bezier(.22,.8,.25,1);overscroll-behavior:contain}
+#navFoot.dragging #navSettings{transition:none}
+#navFoot.expanded #navSettings{overflow-y:auto;scrollbar-width:thin}
+#navPrefs{padding:4px 1px;display:grid;gap:10px}
+.navSheetHead,.navSegment,#navSim:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between}
+.navSheetHead h2{font-size:17px;margin:0;color:#113932}
+#navMode{font-size:12px;color:#51726a}
+#navPrefs #navClose{background:none;border:0;font-size:23px;color:#126351}
+#navPrefs section,#navPrefs #navSteps,#navSim{background:#f1f6f4;border-radius:16px;padding:12px}
+#navPrefs h3{margin:0 0 9px;font-size:14px}
+#navPrefs button{font:inherit;min-width:0;border:0;color:#164940;font-size:14px;font-weight:600}
+#navSim input{width:40%;min-width:0;flex:1;accent-color:#00785b}
+.navSegment button{flex:1;padding:0 4px}
+.navSegment button[aria-pressed=true]{background:#00725d!important;color:white!important}
+#navPrefs .navSwitches{padding:2px 13px}
+#navPrefs [role=switch],#navPrefs #navSteps{display:flex;align-items:center;text-align:left;gap:8px;width:100%;min-height:48px}
+#navPrefs [role=switch]{padding:0;background:none;border-radius:0}
+#navPrefs [role=switch]+[role=switch]{border-top:1px solid #dce8e3}
+#navPrefs [role=switch]:after{content:"";margin-left:auto;width:39px;height:23px;border-radius:14px;background:radial-gradient(circle at 12px 50%,white 8.5px,transparent 9px),#b9c9c5}
+#navPrefs [role=switch][aria-checked=true]:after{background:radial-gradient(circle at 27px 50%,white 8.5px,transparent 9px),#00826a}
+#navPrefs button:disabled{opacity:.55}
+#navSteps span{margin-left:auto;font-size:20px}
+#navPrefs [hidden],#navFloat [hidden]{display:none!important}
+@media(max-width:355px){#navTop{grid-template-columns:38px minmax(0,1fr) 42px;gap:5px;padding:9px}#navSummary{grid-template-columns:40px minmax(0,1fr) 40px}#navPrefs button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#navSettings{transition:none}}
 
 #navQuick:not([hidden]){display:flex;align-items:center;padding:10px 12px;gap:6px;border-bottom:1px solid #e6eee9}
 #navQuick div{flex:1;min-width:0}
@@ -433,6 +451,12 @@ body.walking{overflow:hidden}
  #findDock #routeMore{min-height:32px}
 }
 @media(prefers-reduced-motion:reduce){.finding:not(.walk) #findDock.hasRoutes,#findDock #routeDetails{transition:none}}
+
+.walk #navOrientation{top:var(--turnBottom,100px);left:12px;flex-direction:row;align-items:center;max-width:calc(100% - 24px)}
+.walk #navCompass{padding:0;min-width:44px;min-height:44px}
+.walk #northLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.walk.simulating #navMain:after{content:'模拟';font-size:11px;color:#b1f8da;background:#ffffff17;vertical-align:middle;border-radius:6px;margin-left:6px;padding:3px 5px;white-space:nowrap}
+@media(max-height:520px) and (orientation:landscape){#navTop{right:auto;width:46%}#navFoot{left:auto;width:49%}.walk #navOrientation{max-width:43%}#navTop #navMain{font-size:20px}.walk.bigTurns #navMain{font-size:25px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -576,17 +600,37 @@ body.walking{overflow:hidden}
  <div id="navQuick" hidden><div><strong id="navGoal"></strong><small id="navStats"></small></div><button id="navTrial">模拟</button><button id="navGo">导航</button></div>
  <div id="fixPanel" hidden><div role="status" id="fixInfo"></div><button id="fixStart" hidden>设为起点</button><button id="fixClear">清除</button></div>
  <div id="guideBar" hidden>
- <div id="navTop">
+ <div id="navTop" tabindex="-1">
   <svg id="navTurn" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path id="navPath"/></svg>
-  <div><small id="navMode"></small><strong id="navMain"></strong><div id="guideInfo" role="status"></div></div>
-  <button id="navVoice" aria-label="切换语音播报">静音</button>
+  <div><strong id="navMain"></strong><div id="guideInfo" role="status"></div></div>
+  <button id="navGear" aria-label="导航设置" aria-controls="navSettings"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></button>
  </div>
+ <div id="navFloat"><button id="navCenter" hidden>回到位置</button><button id="guideReplan" hidden>重新规划</button></div>
+ <div id="navShade" hidden></div>
  <div id="navFoot">
-  <div id="navProgress"><i></i></div>
-  <div id="navSummary"><div><strong id="navEta"></strong><span id="navDistance"></span></div><button id="guideStop">结束</button></div>
-  <div id="navDestination"></div>
-  <div id="navSim" hidden><button id="navPause">暂停</button><input type="range" id="navSeek" min="0" max="1000" value="0" aria-label="模拟进度"><button id="navSkip">下一步</button></div>
-  <div id="guideActions"><button id="navOverview">全览</button><button id="navCenter">跟随</button><button id="navSteps">路线详情</button><button id="guideReplan" hidden>重新规划</button></div>
+  <div id="navPull">
+   <button id="navGrip" aria-controls="navSettings" aria-label="上滑或点按展开导航设置"><span></span></button>
+   <div id="navSummary">
+    <button id="guideStop" aria-label="结束导航">结束</button>
+    <button id="navStatsOpen" aria-controls="navSettings"><span><strong id="navEta"></strong><span id="navDistance"></span></span><small id="navDestination"></small></button>
+    <button id="navOverview"><i data-i="fitIcon"></i>全览</button>
+   </div>
+   <div id="navProgress"><i></i></div>
+  </div>
+  <div id="navSettings" role="region" aria-label="导航设置" inert>
+   <div id="navPrefs">
+    <div class="navSheetHead"><h2>导航设置</h2><span id="navMode"></span><button id="navClose" aria-label="收起导航设置">⌄</button></div>
+    <div id="navSim" hidden><button id="navPause">暂停</button><input type="range" id="navSeek" min="0" max="1000" value="0" aria-label="模拟进度"><button id="navSkip">下一步</button></div>
+    <section><h3>地图朝向</h3><div class="navSegment"><button id="upTravel">行进方向朝上</button><button id="upNorth">正北朝上</button></div></section>
+    <section class="navSwitches">
+     <button id="navVoice" role="switch" aria-checked="false">语音播报</button>
+     <button id="autoZoom" role="switch" aria-checked="true">路口自动缩放</button>
+     <button id="largeText" role="switch" aria-checked="false">放大转向提示</button>
+     <button id="autoReroute" role="switch" aria-checked="true">偏航自动重算</button>
+    </section>
+    <button id="navSteps"><i data-i="pathway"></i>查看分段路线<span>›</span></button>
+   </div>
+  </div>
  </div>
 </div>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>
@@ -1187,7 +1231,7 @@ if(typeof module!=='undefined')module.exports=LX
   const turn=northUp?0:walking.angle==null?r0:-walking.angle
   const delta=Math.atan2(Math.sin(turn-r0),Math.cos(turn-r0))
   const view=Math.min(cv.clientHeight*.58,cv.clientWidth*.8)
-  const z1=clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
+  const z1=fixedZoom??clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
   const start=performance.now()
   function move(t){
    const ratio=immediate?1:clamp((t-start)/420,0,1)
@@ -1202,7 +1246,13 @@ if(typeof module!=='undefined')module.exports=LX
   }
   move(start)
  }
+ let fixedZoom=null
+ function setAutoZoom(on){
+  fixedZoom=on?null:zoom
+  if(walking?.follow)camera()
+ }
  function navigate(point){
+  if(!point)fixedZoom=null
   const first=!walking
   walking=point;probe=null;fix=null
   if(!point){cancelAnimationFrame(anim);rotation=0;setHandset(null);request();return}
@@ -1419,8 +1469,11 @@ if(typeof module!=='undefined')module.exports=LX
   }
   if(probe){let [x,y]=screen(probe.p);circle(x,y,9,'#f8a23a','#fff',3)}
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
+  ctx.save()
+  if(guideActive)ctx.translate(0,-110)
   ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
   ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
+  ctx.restore()
   if(guideActive)syncPointer()
   else{ctx.fillStyle='#133b32';ctx.fillText('↑ N',16,finder?110:66)}
  }
@@ -1430,15 +1483,16 @@ if(typeof module!=='undefined')module.exports=LX
   width=cv.clientWidth;height=cv.clientHeight
   let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
-  const preview=finder&&finder.goal&&selected&&!walking
+  const preview=!guideActive&&finder&&finder.goal&&selected&&!walking
   const left=preview&&width>=820?430:0
-  const top=preview?130:0
-  zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-100))/Math.max(hiY-lowY,100)),.045,2.1)
-  center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(15+top*.35)/zoom];scale=zoom;request()
+  const top=guideActive?Math.min(150,height*.23):preview?130:0
+  zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-(guideActive?top:100)))/Math.max(hiY-lowY,100)),.045,2.1)
+  center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(guideActive?0:15+top*.35)/zoom];scale=zoom;request()
  }
  function setZoom(k,x=width/2,y=height/2){
   let fixed=world(x,y)
   scale=zoom=clamp(zoom*k,Math.min((width-66)/2230,(height-100)/2350)*.9,4)
+  if(fixedZoom!==null)fixedZoom=zoom
   const [u,v]=rotate(x-width/2,y-height/2,-rotation)
   center=[fixed[0]-u/zoom,fixed[1]-v/zoom];bound();request()
  }
@@ -1547,7 +1601,7 @@ if(typeof module!=='undefined')module.exports=LX
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {profileDraw,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
@@ -1606,7 +1660,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
- if(page==='geo'&&guideActive){guideStop(false);return true}
+ if(page==='geo'&&guideActive){if(nav?.settings)setNavSheet(false);else guideStop(false);return true}
  if(page==='geo'&&finder){
   if(sheetOpen){revealDetails(false);$('routeGrip').focus({preventScroll:true});return true}
   if(!$('findList').hidden){
@@ -2396,9 +2450,11 @@ function navSpeak(key,msg){
 let compassToken=0
 function compassMode(north,refocus=false){
  nav.north=north
+ $('upTravel').setAttribute('aria-pressed',String(!north))
+ $('upNorth').setAttribute('aria-pressed',String(north))
  if(refocus){
   nav.follow=true
-  $('navCenter').textContent='跟随'
+  $('navCenter').hidden=true
  }
  mapUI.setNorth(north,refocus)
  $('northLabel').textContent=north?'正北朝上':'行进朝上'
@@ -2562,7 +2618,7 @@ function guidePaint(xy,acc,course=null){
   $('navEta').textContent='等待回到路线';$('navDistance').textContent=''
   $('navDestination').textContent='前往 '+$('target').value
   navSpeak('off','已偏离路线，请注意周围道路')
-  if(nav.count>=3&&Date.now()-nav.replanAt>25000)navReplan()
+  if(nav.autoReroute!==false&&nav.count>=3&&Date.now()-nav.replanAt>25000)navReplan()
   return
  }
  const near=n.away<=80,action=navTurnName[n.kind]
@@ -2573,6 +2629,8 @@ function guidePaint(xy,acc,course=null){
 }
 function guideStop(silent){
  if(!nav)return
+ setNavSheet(false)
+ $('geo').classList.remove('bigTurns','simulating')
  const trial=nav.demo
  navRelease()
  if(nav.voice)window.speechSynthesis?.cancel()
@@ -2624,6 +2682,90 @@ function navPlay(){
   navDemoTick()
  },250)
 }
+function navLimit(){
+ const top=$('navTop').getBoundingClientRect().bottom
+ return Math.max(70,Math.min($('navPrefs').scrollHeight,$('geo').clientHeight-$('navPull').offsetHeight-(window.innerHeight<530?35:top+36)))
+}
+function setNavSheet(open){
+ if(!nav)return
+ nav.settings=open
+ const sheet=$('navSettings')
+ $('navFoot').classList.remove('dragging')
+ $('navFoot').classList.toggle('expanded',open)
+ $('navShade').hidden=!open
+ if(!open&&sheet.contains(document.activeElement))$('navStatsOpen').focus({preventScroll:true})
+ sheet.inert=!open
+ sheet.style.height=(open?navLimit():0)+'px'
+ if(!open)sheet.scrollTop=0
+ for(const id of ['navGear','navStatsOpen','navGrip'])$(id).setAttribute('aria-expanded',String(open))
+ $('navGrip').setAttribute('aria-label',open?'下滑或点按收起导航设置':'上滑或点按展开导航设置')
+}
+function navLayout(){
+ if(!nav)return
+ $('geo').style.setProperty('--turnBottom',Math.ceil($('navTop').getBoundingClientRect().bottom+9)+'px')
+ if(nav.settings&&!$('navFoot').classList.contains('dragging'))setNavSheet(true)
+}
+new ResizeObserver(navLayout).observe($('navTop'))
+window.addEventListener('resize',navLayout)
+function bindNavPanel(){
+ const pull=$('navPull'),sheet=$('navSettings')
+ let drag=null,blockUntil=0,start=null
+ pull.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!nav)return
+  blockUntil=0
+  drag={id:e.pointerId,y:e.clientY,h:sheet.clientHeight,limit:navLimit(),session:nav}
+ }
+ pull.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||drag.session!==nav)return
+  const dy=drag.y-e.clientY
+  if(!drag.moved&&Math.abs(dy)<6)return
+  drag.moved=true
+  pull.setPointerCapture(e.pointerId)
+  $('navFoot').classList.add('dragging')
+  sheet.style.height=Math.max(0,Math.min(drag.limit,drag.h+dy))+'px'
+ }
+ pull.onpointerup=pull.onpointercancel=e=>{
+  if(drag?.id!==e.pointerId)return
+  const d=drag
+  drag=null
+  if(!d.moved||d.session!==nav)return
+  blockUntil=performance.now()+350
+  const dy=d.y-e.clientY
+  setNavSheet(e.type==='pointerup'&&Math.abs(dy)>30?dy>0:nav.settings)
+ }
+ pull.addEventListener('click',e=>{
+  if(e.detail&&performance.now()<blockUntil)e.stopPropagation()
+ },true)
+ sheet.addEventListener('touchstart',e=>{
+  start=sheet.scrollTop<=0&&e.touches.length===1&&!e.target.closest('input')?e.touches[0].clientY:null
+ },{passive:true})
+ sheet.addEventListener('touchmove',e=>{
+  if(start!==null&&e.touches.length===1&&e.touches[0].clientY-start>65){
+   start=null
+   setNavSheet(false)
+  }
+ },{passive:true})
+ for(const id of ['navGrip','navStatsOpen','navGear'])$(id).onclick=()=>setNavSheet(!nav.settings)
+ $('navShade').onclick=$('navClose').onclick=()=>setNavSheet(false)
+ $('upTravel').onclick=()=>compassMode(false,true)
+ $('upNorth').onclick=()=>compassMode(true,true)
+ for(const id of ['autoZoom','autoReroute','largeText'])$(id).onclick=()=>{
+  const on=$(id).getAttribute('aria-checked')!=='true'
+  $(id).setAttribute('aria-checked',String(on))
+  if(id==='autoZoom')mapUI.setAutoZoom(on)
+  if(id==='autoReroute')nav.autoReroute=on
+  if(id==='largeText')$('geo').classList.toggle('bigTurns',on)
+ }
+}
+bindNavPanel()
+function initNavSheet(demo){
+ $('geo').classList.toggle('simulating',demo)
+ $('autoReroute').hidden=demo
+ $('navVoice').disabled=!window.speechSynthesis||!window.SpeechSynthesisUtterance
+ $('navVoice').textContent=$('navVoice').disabled?'语音播报 · 设备不支持':'语音播报'
+ for(const id of ['autoZoom','autoReroute','largeText','navVoice'])$(id).setAttribute('aria-checked',String(id.startsWith('auto')))
+ setNavSheet(false)
+}
 function beginNav(demo){
  if(nav||!selected)return
  clearFix()
@@ -2634,10 +2776,9 @@ function beginNav(demo){
  $('geo').classList.add('walk');document.body.classList.add('walking')
  $('navMode').textContent=demo?'模拟导航':'步行导航'
  $('navSim').hidden=!demo;$('guideStop').textContent='结束'
- $('navVoice').hidden=!window.speechSynthesis||!window.SpeechSynthesisUtterance
- $('navVoice').textContent='静音'
- $('navCenter').textContent='跟随'
- $('guideStop').focus({preventScroll:true})
+ initNavSheet(demo)
+ $('navCenter').hidden=true
+ $('navTop').focus({preventScroll:true})
  mapUI.fit()
  navSummary(selected.length,0)
  compassMode(false)
@@ -2674,7 +2815,7 @@ $('guideStop').onclick=()=>guideStop(false)
 $('guideReplan').onclick=navReplan
 $('navVoice').onclick=()=>{
  nav.voice=!nav.voice;nav.spoken=''
- $('navVoice').textContent=nav.voice?'播报':'静音'
+ $('navVoice').setAttribute('aria-checked',String(nav.voice))
  if(nav.voice)navSpeak('test',$('navMain').textContent)
  else speechSynthesis.cancel()
 }
@@ -2689,9 +2830,9 @@ $('navSeek').oninput=()=>{
 }
 $('navSkip').onclick=()=>{if(!nav.ended){nav.s=Math.min(nav.m.total,nav.g.next.at+1);navDemoTick()}}
 $('navSteps').onclick=()=>openSheet('步行路线','<div class="lx"><p>'+esc($('origin').value)+' → '+esc($('target').value)+'</p>'+guideOf().steps(selected).map(n=>'<p class="lxRef">'+(n.at<(nav.g?.dist||0)?'已过 · ':'')+'距起点 '+navMeters(n.at)+'　<b>'+navTurnName[n.kind]+'</b> '+esc(n.road)+'</p>').join('')+'</div>')
-function navFree(){if(nav){nav.follow=false;$('navCenter').textContent='回到位置'}}
-$('navOverview').onclick=()=>{navFree();mapUI.overview();$('northLabel').textContent='全览'}
-$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').textContent='跟随';compassMode(nav.north);mapUI.resume()}
+function navFree(){if(nav){nav.follow=false;$('navCenter').hidden=false}}
+$('navOverview').onclick=()=>{setNavSheet(false);navFree();mapUI.overview();$('northLabel').textContent='全览'}
+$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMode(nav.north);mapUI.resume()}
 window.addEventListener('pagehide',()=>guideStop(true))
 </script><script>// Standalone WHUHome meal planner. Reuse the existing local preferences and journal.
 ;(()=>{

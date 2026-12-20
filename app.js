@@ -48,7 +48,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
- if(page==='geo'&&guideActive){guideStop(false);return true}
+ if(page==='geo'&&guideActive){if(nav?.settings)setNavSheet(false);else guideStop(false);return true}
  if(page==='geo'&&finder){
   if(sheetOpen){revealDetails(false);$('routeGrip').focus({preventScroll:true});return true}
   if(!$('findList').hidden){
@@ -838,9 +838,11 @@ function navSpeak(key,msg){
 let compassToken=0
 function compassMode(north,refocus=false){
  nav.north=north
+ $('upTravel').setAttribute('aria-pressed',String(!north))
+ $('upNorth').setAttribute('aria-pressed',String(north))
  if(refocus){
   nav.follow=true
-  $('navCenter').textContent='跟随'
+  $('navCenter').hidden=true
  }
  mapUI.setNorth(north,refocus)
  $('northLabel').textContent=north?'正北朝上':'行进朝上'
@@ -1004,7 +1006,7 @@ function guidePaint(xy,acc,course=null){
   $('navEta').textContent='等待回到路线';$('navDistance').textContent=''
   $('navDestination').textContent='前往 '+$('target').value
   navSpeak('off','已偏离路线，请注意周围道路')
-  if(nav.count>=3&&Date.now()-nav.replanAt>25000)navReplan()
+  if(nav.autoReroute!==false&&nav.count>=3&&Date.now()-nav.replanAt>25000)navReplan()
   return
  }
  const near=n.away<=80,action=navTurnName[n.kind]
@@ -1015,6 +1017,8 @@ function guidePaint(xy,acc,course=null){
 }
 function guideStop(silent){
  if(!nav)return
+ setNavSheet(false)
+ $('geo').classList.remove('bigTurns','simulating')
  const trial=nav.demo
  navRelease()
  if(nav.voice)window.speechSynthesis?.cancel()
@@ -1066,6 +1070,90 @@ function navPlay(){
   navDemoTick()
  },250)
 }
+function navLimit(){
+ const top=$('navTop').getBoundingClientRect().bottom
+ return Math.max(70,Math.min($('navPrefs').scrollHeight,$('geo').clientHeight-$('navPull').offsetHeight-(window.innerHeight<530?35:top+36)))
+}
+function setNavSheet(open){
+ if(!nav)return
+ nav.settings=open
+ const sheet=$('navSettings')
+ $('navFoot').classList.remove('dragging')
+ $('navFoot').classList.toggle('expanded',open)
+ $('navShade').hidden=!open
+ if(!open&&sheet.contains(document.activeElement))$('navStatsOpen').focus({preventScroll:true})
+ sheet.inert=!open
+ sheet.style.height=(open?navLimit():0)+'px'
+ if(!open)sheet.scrollTop=0
+ for(const id of ['navGear','navStatsOpen','navGrip'])$(id).setAttribute('aria-expanded',String(open))
+ $('navGrip').setAttribute('aria-label',open?'下滑或点按收起导航设置':'上滑或点按展开导航设置')
+}
+function navLayout(){
+ if(!nav)return
+ $('geo').style.setProperty('--turnBottom',Math.ceil($('navTop').getBoundingClientRect().bottom+9)+'px')
+ if(nav.settings&&!$('navFoot').classList.contains('dragging'))setNavSheet(true)
+}
+new ResizeObserver(navLayout).observe($('navTop'))
+window.addEventListener('resize',navLayout)
+function bindNavPanel(){
+ const pull=$('navPull'),sheet=$('navSettings')
+ let drag=null,blockUntil=0,start=null
+ pull.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!nav)return
+  blockUntil=0
+  drag={id:e.pointerId,y:e.clientY,h:sheet.clientHeight,limit:navLimit(),session:nav}
+ }
+ pull.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||drag.session!==nav)return
+  const dy=drag.y-e.clientY
+  if(!drag.moved&&Math.abs(dy)<6)return
+  drag.moved=true
+  pull.setPointerCapture(e.pointerId)
+  $('navFoot').classList.add('dragging')
+  sheet.style.height=Math.max(0,Math.min(drag.limit,drag.h+dy))+'px'
+ }
+ pull.onpointerup=pull.onpointercancel=e=>{
+  if(drag?.id!==e.pointerId)return
+  const d=drag
+  drag=null
+  if(!d.moved||d.session!==nav)return
+  blockUntil=performance.now()+350
+  const dy=d.y-e.clientY
+  setNavSheet(e.type==='pointerup'&&Math.abs(dy)>30?dy>0:nav.settings)
+ }
+ pull.addEventListener('click',e=>{
+  if(e.detail&&performance.now()<blockUntil)e.stopPropagation()
+ },true)
+ sheet.addEventListener('touchstart',e=>{
+  start=sheet.scrollTop<=0&&e.touches.length===1&&!e.target.closest('input')?e.touches[0].clientY:null
+ },{passive:true})
+ sheet.addEventListener('touchmove',e=>{
+  if(start!==null&&e.touches.length===1&&e.touches[0].clientY-start>65){
+   start=null
+   setNavSheet(false)
+  }
+ },{passive:true})
+ for(const id of ['navGrip','navStatsOpen','navGear'])$(id).onclick=()=>setNavSheet(!nav.settings)
+ $('navShade').onclick=$('navClose').onclick=()=>setNavSheet(false)
+ $('upTravel').onclick=()=>compassMode(false,true)
+ $('upNorth').onclick=()=>compassMode(true,true)
+ for(const id of ['autoZoom','autoReroute','largeText'])$(id).onclick=()=>{
+  const on=$(id).getAttribute('aria-checked')!=='true'
+  $(id).setAttribute('aria-checked',String(on))
+  if(id==='autoZoom')mapUI.setAutoZoom(on)
+  if(id==='autoReroute')nav.autoReroute=on
+  if(id==='largeText')$('geo').classList.toggle('bigTurns',on)
+ }
+}
+bindNavPanel()
+function initNavSheet(demo){
+ $('geo').classList.toggle('simulating',demo)
+ $('autoReroute').hidden=demo
+ $('navVoice').disabled=!window.speechSynthesis||!window.SpeechSynthesisUtterance
+ $('navVoice').textContent=$('navVoice').disabled?'语音播报 · 设备不支持':'语音播报'
+ for(const id of ['autoZoom','autoReroute','largeText','navVoice'])$(id).setAttribute('aria-checked',String(id.startsWith('auto')))
+ setNavSheet(false)
+}
 function beginNav(demo){
  if(nav||!selected)return
  clearFix()
@@ -1076,10 +1164,9 @@ function beginNav(demo){
  $('geo').classList.add('walk');document.body.classList.add('walking')
  $('navMode').textContent=demo?'模拟导航':'步行导航'
  $('navSim').hidden=!demo;$('guideStop').textContent='结束'
- $('navVoice').hidden=!window.speechSynthesis||!window.SpeechSynthesisUtterance
- $('navVoice').textContent='静音'
- $('navCenter').textContent='跟随'
- $('guideStop').focus({preventScroll:true})
+ initNavSheet(demo)
+ $('navCenter').hidden=true
+ $('navTop').focus({preventScroll:true})
  mapUI.fit()
  navSummary(selected.length,0)
  compassMode(false)
@@ -1116,7 +1203,7 @@ $('guideStop').onclick=()=>guideStop(false)
 $('guideReplan').onclick=navReplan
 $('navVoice').onclick=()=>{
  nav.voice=!nav.voice;nav.spoken=''
- $('navVoice').textContent=nav.voice?'播报':'静音'
+ $('navVoice').setAttribute('aria-checked',String(nav.voice))
  if(nav.voice)navSpeak('test',$('navMain').textContent)
  else speechSynthesis.cancel()
 }
@@ -1131,7 +1218,7 @@ $('navSeek').oninput=()=>{
 }
 $('navSkip').onclick=()=>{if(!nav.ended){nav.s=Math.min(nav.m.total,nav.g.next.at+1);navDemoTick()}}
 $('navSteps').onclick=()=>openSheet('步行路线','<div class="lx"><p>'+esc($('origin').value)+' → '+esc($('target').value)+'</p>'+guideOf().steps(selected).map(n=>'<p class="lxRef">'+(n.at<(nav.g?.dist||0)?'已过 · ':'')+'距起点 '+navMeters(n.at)+'　<b>'+navTurnName[n.kind]+'</b> '+esc(n.road)+'</p>').join('')+'</div>')
-function navFree(){if(nav){nav.follow=false;$('navCenter').textContent='回到位置'}}
-$('navOverview').onclick=()=>{navFree();mapUI.overview();$('northLabel').textContent='全览'}
-$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').textContent='跟随';compassMode(nav.north);mapUI.resume()}
+function navFree(){if(nav){nav.follow=false;$('navCenter').hidden=false}}
+$('navOverview').onclick=()=>{setNavSheet(false);navFree();mapUI.overview();$('northLabel').textContent='全览'}
+$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMode(nav.north);mapUI.resume()}
 window.addEventListener('pagehide',()=>guideStop(true))

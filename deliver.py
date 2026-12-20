@@ -3,7 +3,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import shutil,sys,tempfile,subprocess,json,re,hashlib
 out=P(sys.argv[1] if len(sys.argv)>1 else 'delivery').resolve()
 out.mkdir(exist_ok=True,parents=True)
-apk='WHUHome-1.7.0.apk'
+apk='WHUHome-1.8.0.apk'
 web='WHUHome.html'
 source='WHUHome-Source.zip'
 def sha(data):return hashlib.sha256(data).hexdigest()
@@ -60,7 +60,7 @@ shutil.copyfile('WHUHome.md',out/'WHUHome.md')
 for name in ['deadlines','recognition','discovery','contest','explore','library','study','focus','meal','meal-map','lobby','desktop-home','large','trip','solar','gap','luo','location','campus']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
-qa=f"""# WHUHome 1.7.0 验收记录
+qa=f"""# WHUHome 1.8.0 验收记录
 
 作者 我家猫 · 2026-12-19 · Android 8.0 及以上，建议更新系统 WebView。
 

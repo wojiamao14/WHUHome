@@ -143,17 +143,37 @@
  <div id="navQuick" hidden><div><strong id="navGoal"></strong><small id="navStats"></small></div><button id="navTrial">模拟</button><button id="navGo">导航</button></div>
  <div id="fixPanel" hidden><div role="status" id="fixInfo"></div><button id="fixStart" hidden>设为起点</button><button id="fixClear">清除</button></div>
  <div id="guideBar" hidden>
- <div id="navTop">
+ <div id="navTop" tabindex="-1">
   <svg id="navTurn" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path id="navPath"/></svg>
-  <div><small id="navMode"></small><strong id="navMain"></strong><div id="guideInfo" role="status"></div></div>
-  <button id="navVoice" aria-label="切换语音播报">静音</button>
+  <div><strong id="navMain"></strong><div id="guideInfo" role="status"></div></div>
+  <button id="navGear" aria-label="导航设置" aria-controls="navSettings"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></button>
  </div>
+ <div id="navFloat"><button id="navCenter" hidden>回到位置</button><button id="guideReplan" hidden>重新规划</button></div>
+ <div id="navShade" hidden></div>
  <div id="navFoot">
-  <div id="navProgress"><i></i></div>
-  <div id="navSummary"><div><strong id="navEta"></strong><span id="navDistance"></span></div><button id="guideStop">结束</button></div>
-  <div id="navDestination"></div>
-  <div id="navSim" hidden><button id="navPause">暂停</button><input type="range" id="navSeek" min="0" max="1000" value="0" aria-label="模拟进度"><button id="navSkip">下一步</button></div>
-  <div id="guideActions"><button id="navOverview">全览</button><button id="navCenter">跟随</button><button id="navSteps">路线详情</button><button id="guideReplan" hidden>重新规划</button></div>
+  <div id="navPull">
+   <button id="navGrip" aria-controls="navSettings" aria-label="上滑或点按展开导航设置"><span></span></button>
+   <div id="navSummary">
+    <button id="guideStop" aria-label="结束导航">结束</button>
+    <button id="navStatsOpen" aria-controls="navSettings"><span><strong id="navEta"></strong><span id="navDistance"></span></span><small id="navDestination"></small></button>
+    <button id="navOverview"><i data-i="fitIcon"></i>全览</button>
+   </div>
+   <div id="navProgress"><i></i></div>
+  </div>
+  <div id="navSettings" role="region" aria-label="导航设置" inert>
+   <div id="navPrefs">
+    <div class="navSheetHead"><h2>导航设置</h2><span id="navMode"></span><button id="navClose" aria-label="收起导航设置">⌄</button></div>
+    <div id="navSim" hidden><button id="navPause">暂停</button><input type="range" id="navSeek" min="0" max="1000" value="0" aria-label="模拟进度"><button id="navSkip">下一步</button></div>
+    <section><h3>地图朝向</h3><div class="navSegment"><button id="upTravel">行进方向朝上</button><button id="upNorth">正北朝上</button></div></section>
+    <section class="navSwitches">
+     <button id="navVoice" role="switch" aria-checked="false">语音播报</button>
+     <button id="autoZoom" role="switch" aria-checked="true">路口自动缩放</button>
+     <button id="largeText" role="switch" aria-checked="false">放大转向提示</button>
+     <button id="autoReroute" role="switch" aria-checked="true">偏航自动重算</button>
+    </section>
+    <button id="navSteps"><i data-i="pathway"></i>查看分段路线<span>›</span></button>
+   </div>
+  </div>
  </div>
 </div>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>

@@ -2,7 +2,7 @@
 
 ## 珞序 P1 · 竞赛报名资料
 
-[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.7.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.7.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.8.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.8.0)
 
 本版在 WHUHome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
 
@@ -83,3 +83,6 @@ GitHub Pages 发布 main 分支的 docs 目录。更新前运行 python bundle.p
 首页进入「复习资料」，可在线访问 aaconad 的[高数图解](https://aaconad.github.io/calculus-atlas/)、[真题练习](https://aaconad.github.io/calculus-atlas/practice.html)和[珞珈智绘英语复习](https://aaconad.github.io/review/#/english)。点击「加入任务」设置计划和截止时间。已关联的任务可从清单、专注计时页打开资料。周报保留在珞习顶部。
 
 网页版使用独立内嵌窗口，提供原站链接。安卓使用应用内浏览器。仅在主动打开资料时访问第三方站点，不把任务名、截止时间或学习记录作为链接参数。第三方内容、可用性与答题进度由原站管理。珞习的「上次打开」只表示最近打开的入口。
+
+
+步行导航中，上滑底部行程卡或点击顶部设置按钮，可切换地图朝向、语音播报、路口自动缩放、转向字号和偏航自动重算，查看分段路线。下滑收起，点全览查看全程，点回到位置恢复跟随。设置仅在本次导航生效。
