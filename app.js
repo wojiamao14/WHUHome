@@ -52,7 +52,7 @@ function goBack(){
  if(page==='geo'&&finder){
   if(!$('findList').hidden){
    $('findList').hidden=true;$('findWhere').blur();$('findWhere').value=finder.goal?.n||'';$('findClear').hidden=!finder.goal
-   if(finder.goal&&finder.start)chooseDestination(finder.goal,false)
+   if(finder.goal&&finder.start)chooseDestination(finder.goal)
    return true
   }
   if(finder.goal&&!mealReturn){resetBrowse();return true}
@@ -200,8 +200,8 @@ function openGeo(plan){
 function showPoint(p){
  if(finder){
   $('findList').hidden=true;$('findWhere').blur()
-  openSheet(p.n,'<p>校园道路接入点 · 偏差约 '+p.offset+' 米</p><button class="primary" id="useTo">导航到这里</button><button class="alt" id="useFrom">设为起点</button>')
-  $('useTo').onclick=()=>{modal.close();chooseDestination(p,true)}
+  openSheet(p.n,'<p>校园道路接入点 · 偏差约 '+p.offset+' 米</p><button class="primary" id="useTo">查看到这里的路线</button><button class="alt" id="useFrom">设为起点</button>')
+  $('useTo').onclick=()=>{modal.close();chooseDestination(p)}
   $('useFrom').onclick=()=>{modal.close();manualStart(p)}
   return
  }
@@ -444,7 +444,7 @@ $('locate').onclick=()=>{
   selected=null;routes=[];routePlan=null
   finder.start=null;finder.manual=false;finder.pending=true
   mapUI.set(null,finder.goal,[],null,false)
-  finderStatus(finder.auto?'正在定位，成功后将自动开始导航':'正在获取你的位置…')
+  finderStatus('正在获取你的位置…')
  }
  const id=fixId
  $('fixPanel').hidden=false;$('fixInfo').textContent='正在获取一次位置，不会持续跟踪。'
@@ -494,13 +494,13 @@ let finder=null
 function exitFinder(){
  if(!finder)return
  finder=null
- $('geo').classList.remove('finding')
+ $('geo').classList.remove('finding','hasRoutes')
  $('findWhere').value='';$('findList').hidden=true
  clearFix()
 }
 function enterFinder(goal=null,focus=false){
  openGeo()
- finder={goal,start:null,pending:false,at:0,manual:false,auto:false}
+ finder={goal,start:null,pending:false,at:0,manual:false}
  $('geo').classList.add('finding')
  if(goal){appendRoutePoint(goal);$('target').value=goal.n}
  $('findWhere').value=goal?.n||''
@@ -514,19 +514,47 @@ function enterFinder(goal=null,focus=false){
 }
 function finderStatus(message){
  if(!finder)return
- const {goal,start,pending,manual}=finder
+ const {goal,start,pending}=finder
+ const ready=!!(goal&&start&&selected&&!pending)
  $('findTitle').textContent=goal?.n||'武汉大学'
  $('findStatus').textContent=message
  $('findOrigin').textContent=start?'改起点':'选起点'
- $('findGo').hidden=!goal
- $('findGo').textContent=finder.auto&&pending?'取消':'导航'
  $('findKinds').hidden=!!goal
+ $('findGo').hidden=!goal||pending||!!start&&!ready
+ $('findGo').textContent=ready?'开始导航':'重新定位'
+ $('routeActions').hidden=$('findGo').hidden
+ $('findTrial').hidden=!ready
+ $('findDock').classList.toggle('hasRoutes',ready)
+ $('geo').classList.toggle('hasRoutes',ready)
+ $('routeTray').hidden=!ready
+ $('routeChoices').replaceChildren()
+ if(ready)drawChoices()
+}
+function drawChoices(){
+ const box=$('routeChoices')
+ box.replaceChildren()
+ for(const r of routes){
+  const el=document.createElement('button')
+  const title=routes.length===1?'步行路线':r.modes.map(k=>modes[k]).join(' · ')
+  el.setAttribute('aria-pressed',String(r===selected))
+  el.innerHTML='<span>'+title+'</span><b>'+engine.estimate(r,+$('speed').value)+'<small> 分钟</small></b><small>'+navMeters(r.length)+'</small>'
+  el.onclick=()=>{
+   if(!finder||guideActive||!routes.includes(r))return
+   selected=r;currentMode=r.mode
+   renderRoutes(true)
+   drawChoices()
+   box.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  }
+  box.append(el)
+ }
+ const stairs=selected.stairs?'台阶路段 '+Math.ceil(selected.stairs)+' 米':'无已标台阶'
+ $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+'树木 '+selected.trees+'% · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
 }
 function resetBrowse(){
  if(!finder)return
  const f=finder
  selected=null;routes=[];routePlan=null
- f.goal=null;f.auto=false
+ f.goal=null
  $('findWhere').value='';$('findClear').hidden=true;$('findList').hidden=true
  mapUI.set(null,null,[],null,false)
  if(f.start)mapUI.locate({xy:f.manual?f.start.xy:f.xy,accuracy:f.manual?0:f.acc})
@@ -537,7 +565,6 @@ function finderFix(msg,xy,accuracy){
  if(!f||guideActive)return
  f.pending=false
  if(!fixPoint||accuracy>40){
-  f.auto=false
   finderStatus(fixPoint?'定位精度不足，请重新定位或选择起点':msg.replace('，已保留原路线',''))
   return
  }
@@ -546,22 +573,22 @@ function finderFix(msg,xy,accuracy){
  appendRoutePoint(f.start)
  $('origin').value=f.start.n
  finderStatus(f.label)
- if(f.goal&&$('findList').hidden)chooseDestination(f.goal,f.auto)
+ if(f.goal&&$('findList').hidden)chooseDestination(f.goal)
  else if(!$('findList').hidden)searchCampus()
 }
-function chooseDestination(p,go){
+function chooseDestination(p){
  const f=finder
  if(!f||guideActive)return
- f.goal=p;f.auto=go
+ if(f.goal?.id!==p.id)currentMode=0
+ f.goal=p
  $('findList').hidden=true;$('findWhere').value=p.n;$('findWhere').blur();$('findClear').hidden=false
  appendRoutePoint(p);$('target').value=p.n
  if(!f.start||!f.manual&&Date.now()-f.at>60000){
   mapUI.set(null,p,[],null,false)
-  if(!f.pending&&go){$('locate').click();return}
-  finderStatus(f.pending?(go?'正在定位，成功后将自动开始导航':'正在获取你的位置…'):'请重新定位或选择起点')
+  if(!f.pending){$('locate').click();return}
+  finderStatus('定位后将显示可选路线')
   return
  }
- f.auto=false
  $('origin').value=f.start.n
  openingMap=true
  try{recalc()}finally{openingMap=false}
@@ -569,14 +596,11 @@ function chooseDestination(p,go){
   finderStatus(p.id===f.start.id?'你已在目的地附近':'暂无可用路线，请在规划中调整偏好')
   return
  }
- finderStatus((f.manual?f.start.n:'我的位置')+' 出发 · '+engine.estimate(selected,+$('speed').value)+' 分钟 · '+navMeters(selected.length))
- if(go)beginNav(false)
+ finderStatus('从'+(f.manual?f.start.n:'我的位置')+'出发 · '+(routes.length>1?routes.length+' 条路线可选':'1 条路线'))
 }
 function searchCampus(){
  if(!finder)return
  const q=$('findWhere').value.trim(),list=$('findList')
- finder.auto=false
- $('findGo').textContent='导航'
  $('findClear').hidden=!q;list.replaceChildren();list.hidden=false
  const aliases=q?engine.parse(q).matches:[]
  const source=finder.start?.xy
@@ -584,14 +608,14 @@ function searchCampus(){
  const hits=places.filter(p=>!q||p.n.includes(q)||p.kind===q||aliases.includes(p))
  hits.sort((a,b)=>Number(b.n===q)-Number(a.n===q)||distance(a)-distance(b))
  const hint=document.createElement('p')
- hint.textContent=!hits.length?'未找到地点，可返回地图点选目的地':q?'点地点看路线，点导航直接出发':source?'附近地点 · 直线距离':'校园地点'
+ hint.textContent=!hits.length?'未找到地点，可返回地图点选目的地':q?'选择目的地查看步行路线':source?'附近地点 · 直线距离':'校园地点'
  list.append(hint)
  for(const p of hits){
   const row=document.createElement('div'),name=document.createElement('button'),go=document.createElement('button')
   row.className='findResult'
   name.innerHTML=esc(p.n)+'<small>'+esc(p.kind)+(source?' · 直线 '+navMeters(distance(p)):'')+'</small>'
-  name.onclick=()=>chooseDestination(p,false)
-  go.textContent='导航';go.setAttribute('aria-label','导航到'+p.n);go.onclick=()=>chooseDestination(p,true)
+  name.onclick=()=>chooseDestination(p)
+  go.textContent='路线';go.setAttribute('aria-label','查看路线到'+p.n);go.onclick=()=>chooseDestination(p)
   row.append(name,go);list.append(row)
  }
  list.scrollTop=0
@@ -609,10 +633,18 @@ $('findForm').onsubmit=e=>{
 }
 $('findClear').onclick=()=>{resetBrowse();$('findWhere').focus()}
 $('findBack').onclick=goBack
-$('findGo').onclick=()=>{
- if(finder.auto&&finder.pending){finder.auto=false;finderStatus('正在获取你的位置…');return}
- chooseDestination(finder.goal,true)
+function startChoice(demo){
+ const f=finder
+ if(!f?.goal||f.pending||guideActive)return
+ if(!f.start||!f.manual&&Date.now()-f.at>60000){
+  $('locate').click()
+  return
+ }
+ if(!selected||selected.path[0]!==f.start.id||selected.path.at(-1)!==f.goal.id)return
+ beginNav(demo)
 }
+$('findGo').onclick=()=>startChoice(false)
+$('findTrial').onclick=()=>startChoice(true)
 $('findPlan').onclick=()=>{
  const {start,goal}=finder
  exitFinder()
@@ -626,13 +658,13 @@ $('findPlan').onclick=()=>{
 function manualStart(p){
  const f=finder
  clearFix()
- f.pending=false;f.auto=false;f.manual=true;f.start=p;f.label='从 '+p.n+' 出发'
+ f.pending=false;f.manual=true;f.start=p;f.label='从 '+p.n+' 出发'
  appendRoutePoint(p);$('origin').value=p.n
  $('findList').hidden=true
  mapUI.set(null,f.goal,[],null,false)
  mapUI.locate({xy:p.xy,accuracy:0})
  finderStatus(f.label)
- if(f.goal)chooseDestination(f.goal,false)
+ if(f.goal)chooseDestination(f.goal)
 }
 $('findOrigin').onclick=()=>{
  openSheet('选择起点','<div class="lx"><button id="usePosition">重新定位</button><label>校园地点<select id="manualSpot"><option value="">请选择起点</option></select></label><p>也可关闭此面板，在地图上点选路口。</p></div>')
@@ -700,10 +732,9 @@ function guidePaint(xy,acc){
  const p=guideOf().pointAt(nav.m,g.dist),n=g.next
  const arrived=verdict.state==='arrived'&&(!nav.demo||nav.s>=nav.m.total)
  const off=!g.on
- const ahead=guideOf().pointAt(nav.m,g.dist+9).xy
- if(g.remain>9)p.angle=Math.atan2(ahead[0]-p.xy[0],p.xy[1]-ahead[1])
+ const frame=guideOf().framing(nav.m,g)
  $('guideReplan').hidden=!off||nav.demo
- mapUI.navigate({xy:g.off<12?p.xy:xy,accuracy:acc,angle:g.off<12?p.angle:null,dist:g.dist,measure:nav.m,follow:nav.follow})
+ mapUI.navigate({xy:g.off<12?p.xy:xy,accuracy:acc,angle:off?null:frame.angle,ahead:off?240:frame.ahead,dist:g.dist,measure:nav.m,follow:nav.follow})
  navSummary(arrived?0:g.remain,arrived?1:g.dist/g.total)
  if(arrived){
   nav.ended=true;navRelease()
@@ -732,6 +763,7 @@ function guidePaint(xy,acc){
 }
 function guideStop(silent){
  if(!nav)return
+ const trial=nav.demo
  navRelease()
  if(nav.voice)window.speechSynthesis?.cancel()
  guideActive=false;guideLastXY=null;guideRoute=null
@@ -739,9 +771,13 @@ function guideStop(silent){
  document.body.classList.remove('walking');$('geo').classList.remove('walk')
  $('guideBar').hidden=true;$('guideStart').hidden=false
  mapUI.navigate(null);mapUI.fit()
- if(finder&&!silent){
+ if(finder&&!silent&&trial){
+  const f=finder
+  if(f.start)mapUI.track({xy:f.manual?f.start.xy:f.xy,accuracy:f.manual?0:f.acc},false)
+  $('findTrial').focus({preventScroll:true})
+ }else if(finder&&!silent){
   selected=null;routes=[];routePlan=null
-  finder.start=null;finder.auto=false
+  finder.start=null
   mapUI.set(null,finder.goal,[],null,false)
   $('wide').click()
   finderStatus('导航已结束 · 再次出发时重新定位')
@@ -795,6 +831,9 @@ function beginNav(demo){
  mapUI.fit()
  navSummary(selected.length,0)
  if(demo)return navPlay()
+ // Frame the confirmed start immediately while waiting for the watch.
+ if(finder?.start&&!finder.manual)guidePaint(finder.xy,finder.acc)
+ if(nav.ended)return
  navProblem('正在定位','请允许位置权限，结束导航后停止定位')
  if(!window.isSecureContext||!navigator.geolocation?.watchPosition)return navProblem('无法定位','请使用 HTTPS 或返回规划页模拟导航')
  nav.clock=setInterval(()=>{

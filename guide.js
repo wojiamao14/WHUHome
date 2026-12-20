@@ -79,6 +79,17 @@ function createGuide(net){
   if(g.remain<=12&&g.off<=15&&accuracy<=20)return {state:'arrived',count:0}
   return {state:'on',count:0}
  }
- return {progress,nearest,measure,roadOf,steps,pointAt,assess}
+ // Look along the path, not the handset. Sample both sides of bends to
+ // prevent a short connector or a noisy fix flipping the map.
+ function framing(m,g){
+  const a=pointAt(m,g.dist-3),b=pointAt(m,g.dist+Math.min(14,5+g.next.away*.18))
+  const dx=b.xy[0]-a.xy[0],dy=b.xy[1]-a.xy[1]
+  const angle=Math.hypot(dx,dy)>1?Math.atan2(dx,-dy):pointAt(m,g.dist).angle
+  // Metres to show ahead. Widen gradually after leaving a junction.
+  const distance=Math.min(g.next.away,g.remain)
+  const ahead=Math.min(310,88+distance*.92)
+  return {angle,ahead}
+ }
+ return {framing,progress,nearest,measure,roadOf,steps,pointAt,assess}
 }
 if(typeof module!=='undefined')module.exports=createGuide

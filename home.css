@@ -342,3 +342,28 @@ body.walking{overflow:hidden}
 #findPanel .findResult small{display:block}
 #findDock #findKinds[hidden]{display:none}
 #findList:has(.findResult) p{font-size:12px}
+#findDock #routeChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
+#findDock #routeChoices button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #e4ebe8;background:#f6f9f8;color:#274842;border-radius:14px;padding:9px 11px;line-height:1.25;min-width:0;font-variant-numeric:tabular-nums}
+#findDock #routeChoices button[aria-pressed=true]{color:#006654;background:#e3f6ee;border-color:#00826b;box-shadow:inset 0 0 0 .5px #00826b}
+#routeChoices b{font-size:22px}
+#routeChoices span{font-size:13px}
+#findDock #routeChoices small{display:inline;color:inherit;margin:0;font-size:12px}
+#routeChoices button:only-child{flex-direction:row!important;align-items:center!important;gap:12px!important}
+#routeChoices button:only-child span{margin-right:auto}
+#routeTray{padding:12px 0 0;margin:0 0 10px}
+#findDock #routeActions[hidden]{display:none}
+#findDock #routeTray[hidden]+#routeActions:not([hidden]){margin-top:9px}
+#routeMeta{line-height:1.55;margin:7px 0 0;font-size:12px;color:#48635a}
+#findDock #routeActions{display:flex;align-items:center;gap:9px}
+#findDock #routeActions button{min-height:46px;font-size:16px;border-radius:14px}
+#findDock #routeActions #findGo{flex:1}
+#findDock #routeActions #findTrial{background:#e6f3ef;color:#075f51;padding:0 20px}
+@media(min-width:820px){.finding:not(.walk) #findDock.hasRoutes{width:390px}}
+@media(max-width:360px){#findDock #routeChoices button{padding:7px}#routeChoices span{font-size:12px}}
+@media(max-height:560px) and (orientation:landscape){
+ .finding:not(.walk) #findDock.hasRoutes{position:absolute;right:0;bottom:0;top:0;left:auto;width:315px;max-height:100%;overflow:auto;display:block;border-radius:0;padding:10px}
+ .finding:not(.walk) #findPanel{margin:0;right:323px;top:6px;left:6px}
+ .finding.hasRoutes:not(.walk) .mapBox #mapPanel{margin-right:315px;width:calc(100% - 315px)}
+ #routeTray{margin:8px 0}
+ #findDock #routeChoices button{padding:6px}
+}

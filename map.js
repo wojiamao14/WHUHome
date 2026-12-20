@@ -71,15 +71,20 @@ function campusMap(m,data,onPoint){
  function camera(immediate=false){
   cancelAnimationFrame(anim)
   if(!walking?.follow)return
-  const from=center.slice(),turn=-(walking.angle||0),r0=rotation
+  const from=center.slice(),r0=rotation,z0=zoom
+  const turn=walking.angle==null?r0:-walking.angle
   const delta=Math.atan2(Math.sin(turn-r0),Math.cos(turn-r0))
-  const ahead=walking.angle==null?0:cv.clientHeight*.13/zoom
-  const target=[walking.xy[0]-ahead*Math.sin(turn),walking.xy[1]-ahead*Math.cos(turn)]
+  const view=Math.min(cv.clientHeight*.58,cv.clientWidth*.8)
+  const z1=clamp(view/Math.max(walking.ahead,walking.accuracy*4),.85,3.4)
   const start=performance.now()
   function move(t){
-   const ratio=immediate?1:Math.min(1,Math.max(0,(t-start)/220))
-   rotation=r0+delta*ratio
-   center=from.map((v,i)=>v+(target[i]-v)*ratio)
+   const ratio=immediate?1:clamp((t-start)/420,0,1)
+   const k=1-(1-ratio)**3
+   rotation=r0+delta*k
+   zoom=scale=z0+(z1-z0)*k
+   const lead=walking.angle==null?0:cv.clientHeight*.13/zoom
+   const target=[walking.xy[0]-lead*Math.sin(rotation),walking.xy[1]-lead*Math.cos(rotation)]
+   center=from.map((v,i)=>v+(target[i]-v)*k)
    request()
    if(ratio<1)anim=requestAnimationFrame(move)
   }
@@ -89,7 +94,6 @@ function campusMap(m,data,onPoint){
   const first=!walking
   walking=point;probe=null;fix=null
   if(!point){cancelAnimationFrame(anim);rotation=0;request();return}
-  if(point.follow&&(first||!rotation&&scale<.45))zoom=scale=2
   if(point.follow)camera(first)
   request()
  }
@@ -100,7 +104,7 @@ function campusMap(m,data,onPoint){
  }
  function resume(){
   if(!walking)return
-  walking.follow=true;zoom=scale=2;camera()
+  walking.follow=true;camera()
  }
  function freeCamera(){
   if(!walking)return
@@ -313,8 +317,11 @@ function campusMap(m,data,onPoint){
   width=cv.clientWidth;height=cv.clientHeight
   let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
-  zoom=clamp(Math.min((width-124)/Math.max(hiX-lowX,100),(height-135)/Math.max(hiY-lowY,100)),.06,2.1)
-  center=[(hiX+lowX)/2+14/zoom,(hiY+lowY)/2-15/zoom];scale=zoom;request()
+  const preview=finder&&finder.goal&&selected&&!walking
+  const left=preview&&width>=820?430:0
+  const top=preview?95:0
+  zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-100))/Math.max(hiY-lowY,100)),.045,2.1)
+  center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(15+top*.35)/zoom];scale=zoom;request()
  }
  function setZoom(k,x=width/2,y=height/2){
   let fixed=world(x,y)
@@ -333,18 +340,6 @@ function campusMap(m,data,onPoint){
   g.beginPath();g.moveTo(0,y(profile[0]))
   for(let p of profile)g.lineTo(x(p),y(p))
   g.strokeStyle='#29836b';g.lineWidth=2;g.stroke();g.lineTo(ww,hh);g.lineTo(0,hh);g.closePath();g.fillStyle=grad;g.fill()
-  if(walking){
-   const [x,y]=screen(walking.xy)
-   ctx.save();ctx.translate(x,y)
-   circle(0,0,Math.max(24,walking.accuracy*scale),'#167afa24','#2264ce50',1)
-   if(walking.angle==null)circle(0,0,10,'#166cf5','#fff',3)
-   else{
-    ctx.rotate(rotation+walking.angle);ctx.beginPath()
-    ctx.moveTo(0,-19);ctx.lineTo(14,14);ctx.lineTo(0,8);ctx.lineTo(-14,14);ctx.closePath()
-    ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#1465ed';ctx.fill()
-   }
-   ctx.restore()
-  }
   if(probe){
    g.fillStyle='#e28c29';g.fillRect(x(probe),0,1.5,hh)
    document.querySelector('#probe').textContent='距起点 '+Math.round(probe.s)+' m · 地表约 '+Math.round(probe.z)+' m · 邻近树木 '+Math.round(probe.t*100)+'%'
@@ -410,8 +405,8 @@ function campusMap(m,data,onPoint){
  }
  cv.onpointercancel=e=>{fingers.delete(e.pointerId);first=null}
  cv.addEventListener('wheel',e=>{e.preventDefault();freeCamera();setZoom(e.deltaY<0?1.2:1/1.2,...touch(e))},{passive:false})
- document.querySelector('#zi').onclick=()=>setZoom(1.45)
- document.querySelector('#zo').onclick=()=>setZoom(1/1.45)
+ document.querySelector('#zi').onclick=()=>{freeCamera();setZoom(1.45)}
+ document.querySelector('#zo').onclick=()=>{freeCamera();setZoom(1/1.45)}
  document.querySelector('#fit').onclick=fit
  $('wide').onclick=()=>{
   zoom=scale=Math.min((cv.clientWidth-66)/2230,(cv.clientHeight-100)/2350)
