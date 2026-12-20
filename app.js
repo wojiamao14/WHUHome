@@ -26,22 +26,36 @@ let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=n
 let guideActive=false,guideWatch=null,guideLastXY=null,guideLastAcc=0,guideRoute=null
 const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
-let lastEntry='luo'
-$('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id)lastEntry=b.id},true)
+let lastEntry='luo',lobbyScroll=0,hubReturn=null
+function linkHub(id,restore){
+ hubReturn={id,restore,y:scrollY}
+}
+function backToHub(){
+ const link=hubReturn
+ hubReturn=null
+ exitFinder();clearFix();mapUI?.stopRun()
+ proceed('hub');scrollTo(0,link.y);link.restore(link.id)
+}
+$('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(page==='lobby'&&b?.id&&b.getClientRects().length){lastEntry=b.id;lobbyScroll=scrollY}},true)
 let mealReturn=null
 function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ hubReturn=null
  exitFinder()
  resetMealTrip()
  $('hub').hidden=true;clearFix()
  mapUI?.stopRun()
  if(modal.open)modal.close()
  if(frame){frame.remove();frame=null}
- $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;scrollTo(0,0);paintLobby();($(lastEntry)||$('sense')).focus({preventScroll:true})
+ $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ if(k==='hub'||page==='lobby')hubReturn=null
+ for(const btn of document.querySelectorAll('#study [data-home],#geo [data-home]')){
+  btn.textContent=hubReturn?'‹ '+$('hubTitle').textContent:'首页'
+ }
  if(modal.open)modal.close()
  $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';$('hub').hidden=k!=='hub';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
@@ -56,14 +70,15 @@ function goBack(){
    if(finder.goal&&finder.start)chooseDestination(finder.goal)
    return true
   }
-  if(finder.goal&&!mealReturn){resetBrowse();return true}
+  if(finder.goal&&!mealReturn&&!hubReturn){resetBrowse();return true}
  }
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
+ if(hubReturn&&['geo','study'].includes(page)){backToHub();return true}
  if(page!=='lobby'){home();return true}
  return false
 }
 window.goBack=goBack
-document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home)
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>hubReturn&&['geo','study'].includes(page)?backToHub():home())
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&!$('courseView').open&&page!=='lobby')goBack()})
 function luo(planner=false){
  mapUI?.stopRun()
@@ -103,6 +118,13 @@ $('mySpot').onclick=()=>enterFinder()
 function reveal(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
 $('planWalk').onclick=()=>enterFinder(null,true)
 $('freeTime').onclick=()=>{openGeo();toggleTime(true);reveal($('kind'))}
+function openFuture(){
+ if(finder)$('walkTools').click()
+ else openGeo()
+ mapUI.choose(4)
+ $('mapPanel').scrollIntoView({block:'start'})
+}
+$('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
 window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
@@ -139,7 +161,7 @@ function weatherSheet(){
 }
 $('weather').onclick=()=>fresh()?weatherSheet():updateWeather()
 function info(){
- openSheet('数据与使用范围','<p>WHUHome 1.0 · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 WHUHome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　'+places.length+' 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气时查询固定校园坐标。时间均为北京时间。</p>')
+ openSheet('数据与使用范围','<p>whuhome · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 whuhome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　'+places.length+' 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气时查询固定校园坐标。时间均为北京时间。</p>')
  if(native)document.querySelectorAll('#content a').forEach(a=>a.target='_self')
 }
 $('source').onclick=$('geoInfo').onclick=$('credit').onclick=info
@@ -380,7 +402,7 @@ function renderRoutes(reset){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
   timing();return
  }
- if(!openingMap&&!finder)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ if(!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  let extra=Math.round(selected.length-routes[0].length),gain=selected.trees-routes[0].trees
  let note=routes.length===1?'三种偏好得到同一条路径。':selected===routes[0]?'当前是距离最短的走法。':'相较最短路，多走 '+extra+' 米，树木比例'+(gain===0?'相近':(gain>0?'高 ':'低 ')+Math.abs(gain)+' 个百分点')+'。'
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'
@@ -411,7 +433,7 @@ $('add').onclick=()=>{
  timing();if(!routePlan||$('add').disabled)return
  const p={...routePlan,id:String(Date.now())}
  let conflicts=nowPlans().filter(q=>q.at<p.until&&endOf(q)>p.at)
- openSheet('加入珞知日历','<p><b>'+esc(p.name)+'</b></p><p>'+stamp(p.at)+' 出发　→　'+stamp(p.until)+' 到达</p>'+(conflicts.length?'<p style="color:#a64a29">时间冲突：'+esc(conflicts.map(q=>q.name).join('、'))+'</p>':'')+'<small>北京时间 · 只写入 WHUHome 内的珞知。'+(native?'开启提醒时可能需要通知权限，提醒时刻可能受系统调度影响。':'网页版可在珞知日历导出 ICS 文件。')+'</small><button class="primary" id="savePlan">'+(conflicts.length?'确认冲突并':'')+'保存日程</button>'+(native?'<button class="alt" id="saveNotify">保存并在出发时提醒</button>':'')+'<p id="saveError"></p>')
+ openSheet('加入珞知日历','<p><b>'+esc(p.name)+'</b></p><p>'+stamp(p.at)+' 出发　→　'+stamp(p.until)+' 到达</p>'+(conflicts.length?'<p style="color:#a64a29">时间冲突：'+esc(conflicts.map(q=>q.name).join('、'))+'</p>':'')+'<small>北京时间 · 只写入 whuhome 内的珞知。'+(native?'开启提醒时可能需要通知权限，提醒时刻可能受系统调度影响。':'网页版可在珞知日历导出 ICS 文件。')+'</small><button class="primary" id="savePlan">'+(conflicts.length?'确认冲突并':'')+'保存日程</button>'+(native?'<button class="alt" id="saveNotify">保存并在出发时提醒</button>':'')+'<p id="saveError"></p>')
  function commit(notify){
   if(p.at<=Date.now()){$('saveError').textContent='出发时间已过。';return}
   let ps=nowPlans()
@@ -472,8 +494,9 @@ $('locate').onclick=()=>{
   if(id!==fixId)return
   finish(e.code===1?'未获得定位权限。可在系统或浏览器设置中允许定位，也可在地图上点选起点。':e.code===3?'定位超时。请移至室外重试，或点选起点。':'无法获取位置，请检查系统定位服务或点选起点。')
  }
- function found({coords:c}){
+ function found({coords:c,timestamp}){
   if(id!==fixId)return
+  if(Number.isFinite(timestamp)&&Math.abs(Date.now()-timestamp)>30000)return finish('定位时间过旧，请重新定位或手动选点。')
   const {west,north,mx,my,w,h}=DATA.raster
   const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
   if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0)return fail({})
@@ -481,7 +504,7 @@ $('locate').onclick=()=>{
   if(c.accuracy>500)return finish('位置误差超过 500 米。请开启精确位置后重试，或手动选点。')
   mapUI.locate({xy:[x,y],accuracy:c.accuracy})
   $('locate').classList.add('active')
-  let info=stamp(Date.now()).slice(-5)+' 定位 · 蓝圈精度约 '+Math.ceil(c.accuracy)+' 米。'
+  let info=stamp(Number.isFinite(timestamp)?timestamp:Date.now()).slice(-5)+' 定位 · 蓝圈精度约 '+Math.ceil(c.accuracy)+' 米。'
   if(c.accuracy>80)return finish(info+'精度较低，请手动选点或移至室外重试。')
   let offset=Infinity,index
   engine.pts.forEach(([a,b],i)=>{let d=Math.hypot(x-a,y-b);if(d<offset){offset=d;index=i}})
@@ -1185,6 +1208,7 @@ function beginNav(demo){
  try{
   guideWatch=navigator.geolocation.watchPosition(pos=>{
    if(nav!==session||nav.ended)return
+   if(Number.isFinite(pos.timestamp)&&Math.abs(Date.now()-pos.timestamp)>15000)return navProblem('位置已过期','等待新的定位结果')
    const {west,north,mx,my,w,h}=DATA.raster,c=pos.coords
    const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
    if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0||x<0||y<0||x>=w*mx||y>=h*my)return navProblem('超出地图范围','当前仅支持武汉大学校园路网')
@@ -1193,6 +1217,7 @@ function beginNav(demo){
    guidePaint(guideLastXY,guideLastAcc,course)
   },e=>{
    if(nav!==session||nav.ended)return
+   if(e.code===1){nav.ended=true;navRelease();guideLastXY=null;mapUI.navigate(null);mapUI.fit()}
    navProblem(e.code===1?'未获得定位权限':'暂时无法定位',e.code===1?'请在系统或浏览器中允许定位后重新开始':'请移至室外，正在重试')
   },{enableHighAccuracy:true,maximumAge:2000,timeout:15000})
  }catch{navProblem('无法启动定位','请检查设备权限')}
@@ -1222,3 +1247,10 @@ function navFree(){if(nav){nav.follow=false;$('navCenter').hidden=false}}
 $('navOverview').onclick=()=>{setNavSheet(false);navFree();mapUI.overview();$('northLabel').textContent='全览'}
 $('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMode(nav.north);mapUI.resume()}
 window.addEventListener('pagehide',()=>guideStop(true))
+
+$('askHub').onclick=()=>{
+ openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在珞行输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>按空闲时间在珞娱找去处</span></button></div>')
+ $('newsChat').onclick=()=>{modal.close();luo('chat')}
+ $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
+ $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}
+}

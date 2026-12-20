@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7f2"><title>WHUHome · 珞珈校园</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7f2"><meta name="description" content="whuhome 武汉大学校园地图、路线与学习助手。看见此刻，预见下一刻。"><title>whuhome · 珞珈校园</title>
 <style>/*STYLE*/</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -23,7 +23,7 @@
 <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18m4-13h5m-5 4h3"/></symbol>
 </defs></svg>
-<header id="mainbar"><button id="brand" aria-label="WHUHome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>WHU<span>Home</span></strong></button><div class="barRight"><button id="source">数据说明</button><span class="status">离线可用</span></div></header>
+<header id="mainbar"><button id="brand" aria-label="whuhome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>whu<span>home</span></strong></button><div class="barRight"><button id="source">数据说明</button><span class="status">离线可用</span></div></header>
 <main id="lobby">
  <section id="banner">
  <svg class="vista" viewBox="0 0 740 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -42,35 +42,23 @@
  </svg>
  <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
  </section>
- <nav class="hubLaunch">
- <div><button id="lx-places"><i data-i="loc"></i><b>珞娱</b>校园探索</button><button id="lx-events">活动</button><button id="lx-gap">空档</button><button id="lx-favs">收藏</button></div>
- <div><button id="lx-races"><i data-i="spark"></i><b>珞竞</b>竞赛情报</button><button id="lx-stars">关注</button><button id="lx-import">导入</button><button id="lx-plan">备赛任务</button></div>
+ <nav id="priority" aria-label="校园快捷入口">
+  <button id="sense"><i data-i="loc"></i>校园地图</button>
+  <button id="openFuture"><i data-i="sun"></i>未来预览</button>
+  <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
- <div class="portals">
- <section class="portal newsHub" aria-label="珞知 · 通知与日程">
- <button id="luo" class="enter"><span class="hubIcon"><i data-i="news"></i></span><b>通知与日程</b><span>珞知</span><i data-i="arrow"></i></button>
- <div class="links">
- <button id="findNews"><i data-i="lookup"></i>搜通知</button><button id="myPlans"><i data-i="diary"></i>我的日程</button><button id="helpAI"><i data-i="spark"></i>问助手</button><button id="freshGuide"><i data-i="cap"></i>新生指南</button>
- </div><div id="next" class="history" hidden></div>
- </section>
- <section class="portal mapHub" aria-label="珞境 · 地图与出行">
- <button id="sense" class="enter"><span class="hubIcon"><i data-i="terrain"></i></span><b>地图与出行</b><span>珞境</span><i data-i="arrow"></i></button>
- <div class="links">
- <button id="mySpot"><i data-i="loc"></i>我的位置</button><button id="planWalk"><i data-i="pathway"></i>规划路线</button><button id="freeTime"><i data-i="time"></i>课间往返</button><button id="sunView"><i data-i="sun"></i>光照分析</button>
- </div><div id="shortcut" class="history" hidden></div>
- </section>
- <section class="portal mealHub" aria-label="吃什么 · 珞珈饭点">
- <button id="mealEnter" class="enter"><span class="hubIcon"><i data-i="bowl"></i></span><b>吃什么</b><span>珞珈饭点</span><i data-i="arrow"></i></button>
- <div class="links">
- <button id="mealPick"><i data-i="dice"></i>帮我选餐</button><button id="mealLog"><i data-i="plus"></i>记一餐</button><button id="mealHistory"><i data-i="book"></i>美食足迹</button><button id="mealMap"><i data-i="loc"></i>一口地图 ↗</button>
- </div>
- </section>
- <section class="portal studyHub" aria-label="学习计划 · 珞习">
- <button id="studyEnter" class="enter"><span class="hubIcon"><i data-i="cap"></i></span><b>学习计划</b><span>珞习</span><i data-i="arrow"></i></button>
- <div class="links">
- <button id="studyList"><i data-i="book"></i>任务清单</button><button id="studyNew"><i data-i="plus"></i>添加任务</button><button id="studyTimer"><i data-i="time"></i>专注计时</button><button id="studyLibrary"><i data-i="cap"></i>复习资料</button>
- </div></section></div>
- <footer>WHUHome　·　我家猫　/　非官方校园应用</footer>
+ <button id="garden" hidden>示范花园 · 模拟</button>
+ <div id="recent"><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
+ <nav id="destinations" aria-label="校园服务">
+  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>珞知</b><span>通知与日程</span><i data-i="arrow"></i></button><div><button id="myPlans">我的日程</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
+  <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>珞习</b><span>学习计划</span><i data-i="arrow"></i></button><div><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
+  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>珞娱</b><span>校园探索</span><i data-i="arrow"></i></button><div><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
+  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>珞竞</b><span>赛事库</span><i data-i="arrow"></i></button><div><button id="lx-stars">关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入</button></div></section>
+  <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>珞珈饭点</span><i data-i="arrow"></i></button><div><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">一口地图 ↗</button></div></section>
+  <section style="--tone:#24618b"><button class="dest" id="planWalk"><i data-i="pathway"></i><b>珞行</b><span>路线规划</span><i data-i="arrow"></i></button><div><button id="mySpot">我的位置</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+ </nav>
+ <button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
+ <footer>whuhome　2.0.0　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="hub" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1 id="hubTitle">珞娱</h1><button id="lxAI">AI 设置</button></div>
@@ -87,7 +75,7 @@
  <section id="foodPanel"></section>
 </main>
 <main id="geo" tabindex="-1" aria-label="珞境" hidden>
- <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞境 <small>地图与出行</small></h1><button id="geoInfo">图层说明</button></div>
+ <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞行 <small>地图与出行</small></h1><button id="geoInfo">图层说明</button></div>
  <div id="layout">
  <section class="mapBox">
  <div id="mealTrip" hidden><button id="backMeal">‹ 吃什么</button><strong id="mealStop"></strong><button id="mealStart">改起点</button></div>
@@ -100,7 +88,7 @@
   <div id="findList" hidden></div>
  </div>
  <div id="findDock">
-  <div class="fdRow"><div><strong id="findTitle">武汉大学</strong><small id="findStatus" role="status"></small></div><button id="findOrigin">选起点</button></div>
+  <div class="fdRow"><div><strong id="findTitle">武汉大学</strong><small id="findStatus" role="status"></small></div><button id="cfEntry">未来预览</button><button id="findOrigin">选起点</button></div>
   <button id="allowSteps" hidden>查看包含台阶的路线</button>
   <div id="routeTray" hidden>
    <button id="routeGrip" aria-label="展开路线详情" aria-expanded="false" aria-controls="routeDetails"><span></span></button>
@@ -109,7 +97,7 @@
   </div>
   <div id="routeDetails" aria-label="路线规划详情" role="region" inert>
    <div id="routeContent">
-    <section><h3>步行偏好</h3><div id="walkSettings"></div><p id="optionWarning" role="status"></p></section>
+    <section><h3>步行偏好</h3><div id="walkSettings"></div><button id="cfTrip">在珞境预览这条路线的建筑投影</button><p id="optionWarning" role="status"></p></section>
     <section><h3>出发时间</h3><div id="walkTiming"></div></section>
     <section><h3>沿途路况</h3><div id="walkTerrain"></div></section>
     <section><h3>步行指引</h3><ol id="walkTurns"></ol></section>
@@ -121,7 +109,7 @@
  </div>
  <div id="mapPanel">
  <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
- <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button></div>
+ <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button><button data-l="4">未来</button></div>
  <div id="navOrientation">
   <button id="navCompass" aria-label="切换到正北朝上">
    <svg id="northDial" width="42" height="42" viewBox="0 0 44 44" aria-hidden="true">
@@ -176,6 +164,19 @@
   </div>
  </div>
 </div>
+ <section id="campForecast" hidden>
+  <div class="cfRow"><strong id="cfTime"></strong><button id="cfNow">现在</button><button id="cfLater">＋2 小时</button></div>
+  <input id="cfSlider" aria-label="北京时间，全天时间轴" type="range" min="0" max="1439" step="1">
+  <div class="cfRow"><input type="date" id="cfDate" min="2000-01-01" max="2099-12-30" aria-label="预览日期"><select id="cfModel" aria-label="建筑高度依据"><option value="levels">楼高＋层数估算</option><option value="tags">仅标注高度</option><option value="whatif">缺失按 15 米模拟</option></select><button id="cfTilt" aria-pressed="false">2.5D</button></div>
+  <div id="cfSky"></div>
+  <div class="cfEnds"><select id="cfA" aria-label="预览起点"></select><button id="cfSwap" aria-label="交换起终点">⇄</button><select id="cfB" aria-label="预览目的地"></select></div>
+  <div id="cfRoutes"></div>
+  <div id="cfHint" role="status"></div>
+  <details><summary>建筑来源与估算范围</summary><p id="cfSource"></p>
+  <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，灰色为高度未知，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
+  <p>北京时间，晴空平地估算。地图显示所选时刻，路线按步速逐段推进，每约 4 米取样，投影截至 120 米。未计云、树冠、地形和门禁。未命中投影的路段仍可能有阴影。这里只比较现有路线，时间轴不改变日程。</p>
+  <button id="cfDemo">打开示范花园 · 合成实验</button></details>
+ </section>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>
  <div hidden id="solarStrip"><b id="sunOutput"></b><input type="range" min="5" max="20" step="1" value="9" id="solarHour" aria-label="模拟北京时间"><small>按到达日期模拟晴空地表，滑动更改时刻。含树冠和屋顶，不能代表行人实际日照。</small></div><div class="plot"><div><b>沿途地表高程</b><small id="plotTitle"></small><button id="play">沿线预览</button></div><canvas id="profile" aria-label="沿途地表高程曲线"></canvas><small id="probe">拖动剖面，查看沿线位置</small></div>
  </section>

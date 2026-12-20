@@ -1,10 +1,16 @@
-# WHUHome
+# whuhome
 
-## 珞序 P1 · 竞赛报名资料
+[2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.8.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.8.0)
+## 2.0.0 · 校园服务首页
 
-本版在 WHUHome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.0.0) · [下载 whuhome 2.0.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.0.0)
+
+顶部可直接打开校园地图、珞境未来预览或珞智助手。六组服务提供日程、学习、活动、竞赛、选餐和路线入口。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 12。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+
+## 功能与本地构建
+
+本版在 whuhome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
 
 - 珞竞默认进入赛事库。点「近期截止」查看已知报名节点，点详情核对官网、通知和 2025 年认定记录。参见 [P1 数据覆盖与限制](P1-REPORT.md)。按级别、推荐单位或名称查找，点详情查看页码、原表备注。只记录历史认定。切换「自建」查看标注的模拟届次或本机导入的数据。复制 example.md 中的表格到「导入」，预览后勾选保存。可选用 PyMuPDF 1.26.5 执行 python recognition.py "原表.pdf" 从指定的 2025 年附件重建 recognition.json。源码包只含结构化数据，不含用户 PDF。赛事库会额外读取公开的 `contest-feed/live.json`（.github/workflows/contests.yml 定时生成），把官网/通知页自动提取的日期节点显示在详情「自动检查节点」中；网页版直接请求，安卓走现有的 Campus.request 桥。同步失败时优先读取本机缓存，再使用随包资料。关注后在前台检查变更，点「提醒」核对记录。也可点「提取通知日期」粘贴通知，在本地解析或使用已配置的 AI 代理复核，再确认加入珞知。
 - 珞娱「空档」可手选起点，路网随包提供，无需地图密钥。进入珞境地图会请求一次定位。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
@@ -21,9 +27,9 @@
 
 **珞知** 集中查看校园通知、智慧珞珈入口与个人日程。**珞境** 结合校园路网和遥感数据，帮你在课间找食堂、比较步行路线，并把出发时间加入珞知日历。
 
-**[在线使用 WHUHome](https://wojiamao14.github.io/WHUHome/)** · [下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
+**[在线使用 whuhome](https://wojiamao14.github.io/WHUHome/)** · [下载单文件网页版](https://github.com/wojiamao14/WHUHome/raw/refs/heads/main/release/WHUHome.html) · [设计与数据说明](WHUHome.md) · [自动化测试数据](report.json)
 
-<img src="docs/lobby.png" alt="WHUHome 首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
+<img src="docs/lobby.png" alt="whuhome 首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
 打开珞境自动请求一次前台定位。点搜索结果或「路线」先比较步行方案。只有一个匹配结果时，键盘搜索也只预览。相同路线会合并。可切换路线，点「模拟」试走，返回保留所选方案。只有点「开始导航」才启动实时导航。导航地图支持切换朝向，接近转弯或终点时放大，长直路上缩小。权限不足、精度不足或超出范围时可手选起点。上滑路线卡片或点「上滑看详情」，调整步速和台阶偏好、安排到达时间、加入珞知日历并查看路况和转向。下滑或返回收起。面板底部保留更多出行工具。点「模拟」可免定位试走，暂停、拖动进度或跳到下一步。实走时蓝箭头指向手机屏幕顶部朝向，绿色路线上的白箭头指示前进方向。点左上角指南针切换正北朝上和行进朝上。行进模式优先参考可靠的 GPS 移动方向，低速时沿路线朝上。无有效传感器数据时显示蓝点，可点朝向提示重试。模拟试走仅演示路线方向。拖动地图后点「回到位置」恢复跟随。设备支持时可开启语音。离开导航或到达终点附近后停止定位。详见[定位与隐私说明](WHUHome.md#我的位置)。
 
@@ -74,7 +80,7 @@ GitHub Pages 发布 main 分支的 docs 目录。更新前运行 python bundle.p
 
 ## 珞习 · 学习计划
 
-任务包含名称、预计分钟数和可选的北京时间截止时刻。点击任务可编辑，圆圈切换完成状态。推荐从尚未完成的任务里选择当前空档能做完且截止时间较早的一项。日程进行中不推荐任务，下一项开始前留 5 分钟。只读取 WHUHome 内的珞知日程，不改动原日历。
+任务包含名称、预计分钟数和可选的北京时间截止时刻。点击任务可编辑，圆圈切换完成状态。推荐从尚未完成的任务里选择当前空档能做完且截止时间较早的一项。日程进行中不推荐任务，下一项开始前留 5 分钟。只读取 whuhome 内的珞知日程，不改动原日历。
 
 学习计时默认 25 分钟，可在设置中修改。切换页面或重新打开后，根据本机时间恢复进度，无后台闹铃。倒计时结束计入完整时长，任务仍需手动勾选。周报按北京时间显示今天及前六天的有效专注时长和当前已完成任务。数据保存在本机，清除应用或浏览器存储会清除记录。
 

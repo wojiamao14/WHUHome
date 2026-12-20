@@ -1,4 +1,4 @@
-# WHUHome 交接说明
+# whuhome 交接说明
 
 ## 1.8.0 导航设置
 
@@ -134,3 +134,6 @@ python deliver.py                # 源码包、离线复现、干净重建 APK�
 - `docs/index.html` 是 Pages 入口，改完模板要 `bundle.py` 再 `pages.py`，然后一起提交 `release/WHUHome.html` 和 `docs/index.html`。
 - 提交身份：本机 git 没配 user，要用 `git -c user.name=... -c user.email=... commit`；之前提交用的是 `whuhome <whuhome@local>` 或 `wojiamao14`。
 - 推送前先 `git status` 确认工作树干净；推送后可用 https://wojiamao14.github.io/WHUHome/ 访问，Pages 更新要等几十秒。
+
+
+2.0-dev 开发请先读 [里程碑进度](docs/WHUHOME_PROGRESS.md) 与 [验收](docs/ACCEPTANCE.md)。

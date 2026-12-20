@@ -223,9 +223,10 @@ function campusMap(m,data,onPoint){
   }else{
   if(!layer){ctx.fillStyle='#c8c9bacc';ctx.fill(buildings);ctx.lineWidth=.65/scale;ctx.strokeStyle='#b4bcb2';ctx.stroke(buildings)}
   ctx.strokeStyle=layer?'#ffffff85':'#aebdab';ctx.lineWidth=(layer?1:Math.min(7,1.6+scale*3))/scale;ctx.stroke(roadPath)
-  if(!layer){ctx.strokeStyle='#fffff8';ctx.lineWidth=Math.max(1,Math.min(6,scale*3+.5))/scale;ctx.stroke(roadPath)}
+  if(!layer||layer===4){ctx.strokeStyle='#fffff8';ctx.lineWidth=Math.max(1,Math.min(6,scale*3+.5))/scale;ctx.stroke(roadPath)}
   ctx.strokeStyle='#9e7953';ctx.lineWidth=1.7/scale;ctx.setLineDash([2/scale,3/scale]);ctx.stroke(stepsPath);ctx.setLineDash([])
   }
+  if(layer===4)futurePaint()
   ctx.restore()
   border()
   if(scope){
@@ -388,6 +389,7 @@ function campusMap(m,data,onPoint){
   }
   if(reset)fit()
   if(layer===3)solar()
+  if(layer===4)redrawFuture()
   request();profileDraw()
  }
  function scrub(e){
@@ -417,6 +419,7 @@ function campusMap(m,data,onPoint){
   fingers.delete(e.pointerId)
   if(first&&!guideActive){let best=18,hit=null
    if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
+   if(layer===4&&!hit&&inspectFuture(world(...first))){first=null;return}
    if(hit)onPoint(hit)
    else{
     const co=world(...first)
@@ -451,11 +454,129 @@ function campusMap(m,data,onPoint){
   background[3]=null;solarText();request()
  }
  $('solarHour').oninput=solar
+ const mask=document.createElement('canvas')
+ let forecast=null,instant=null,raised=false
+ function redrawFuture(){
+  if(layer!==4)return
+  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun)
+  for(const [local,main] of [['cfA','origin'],['cfB','target']]){
+   if($(local).innerHTML!==$(main).innerHTML)$(local).innerHTML=$(main).innerHTML
+   $(local).value=$(main).value
+  }
+  const day=$('cfDate').value,minutes=+$('cfSlider').value
+  const time=Date.parse(day+'T00:00:00+08:00')+minutes*60000,mode=$('cfModel').value
+  const cards=$('cfRoutes')
+  cards.replaceChildren()
+  instant=null
+  request()
+  $('mapPanel').classList.toggle('assumed',mode==='whatif')
+  if(!day||!$('cfDate').validity.valid||!Number.isFinite(time)){
+   $('cfTime').textContent='日期无效'
+   $('cfSky').textContent='请选择 2000 至 2099 年内的日期'
+   $('cfHint').textContent=''
+   return
+  }
+  instant=forecast.frame(time,mode)
+  const all=forecast.buildings,tagged=all.filter(b=>b.height).length,levels=all.filter(b=>!b.height&&b.levels).length
+  const active=all.filter(b=>forecast.elevation(b,mode)).length
+  $('cfSource').textContent=data.campus.retrieved+' 整理 · '+all.length+' 栋轮廓，'+tagged+' 栋标注高度，'+levels+' 栋仅层数，'+(all.length-tagged-levels)+' 栋未知。'
+  $('cfTime').textContent=(Math.abs(time-Date.now())<60000?'现在':time>Date.now()?'未来':'回看')+' · '+cn(time).slice(11)
+  $('cfSky').textContent=(mode==='whatif'?'假设模拟':'规则估算')+' · '+(instant.alt>0?'太阳高度 '+instant.alt.toFixed(1)+'° · 蓝紫为投影':'夜间，无直射阳光')+' · '+active+'/'+all.length+' 栋参与计算'
+  const speed=+$('speed').value
+  const tell=q=>q.shade===null?'无直射光':q.shade?'投影约 '+q.shade+'米':'未命中投影'
+  for(const r of routes){
+   const q=forecast.estimate(r.path,pts,time,speed,mode)
+   const el=document.createElement('button')
+   el.setAttribute('aria-pressed',String(r===selected))
+   el.innerHTML='<span>'+r.modes.map(i=>modes[i]).join('/')+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>'+tell(q)+'</span>'
+   el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
+   cards.append(el)
+  }
+  $('cfHint').textContent=selected?'所选时刻再晚 2 小时出发，'+tell(forecast.estimate(selected.path,pts,time+7200000,speed,mode))+'。仅统计已建模投影，非全程遮阴率。':'请选择连通且不同的起终点。'
+ }
+ function setFuture(ms){
+  const iso=cn(ms)
+  $('cfDate').value=iso.slice(0,10)
+  $('cfSlider').value=+iso.slice(11,13)*60+(+iso.slice(14))
+  redrawFuture()
+ }
+ $('cfNow').onclick=()=>setFuture(Date.now())
+ $('cfLater').onclick=()=>setFuture(Date.now()+7200000)
+ $('cfSlider').oninput=$('cfDate').onchange=$('cfModel').onchange=redrawFuture
+ $('cfTilt').onclick=()=>{
+  raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
+ }
+ $('cfSwap').onclick=()=>$('exchange').click()
+ $('cfDemo').onclick=()=>$('garden').click()
+ for(const [local,main] of [['cfA','origin'],['cfB','target']])$(local).onchange=()=>{
+  $(main).value=$(local).value;$(main).onchange()
+ }
+ function futurePaint(){
+  if(!instant)return
+  const visible=forecast.buildings.filter(b=>b.u+120>center[0]-width/2/scale&&b.x-120<center[0]+width/2/scale&&b.v+120>center[1]-height/2/scale&&b.y-120<center[1]+height/2/scale)
+  const colors=['#c5cece','#528e84','#93bfb8','#ddb881']
+  const polygon=(p,lift=0)=>{
+   ctx.beginPath()
+   for(const [x,y] of p)ctx.lineTo(x,y-lift)
+   ctx.closePath()
+  }
+  function sides(p,dx,dy){
+   for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const [x,y]=p[j],[a,b]=p[i]
+    polygon([[x,y],[a,b],[a+dx,b+dy],[x+dx,y+dy]]);ctx.fill()
+   }
+  }
+  ctx.save()
+  if(instant.alt>0){
+   // Draw the swept footprint as a union on a transparent offscreen layer.
+   const dest=ctx.getTransform()
+   if(mask.width!==cv.width||mask.height!==cv.height){mask.width=cv.width;mask.height=cv.height}
+   const shadow=mask.getContext('2d')
+   shadow.resetTransform();shadow.clearRect(0,0,mask.width,mask.height);shadow.setTransform(dest);shadow.fillStyle='#464f98'
+   for(const b of visible){
+    const [dx,dy]=instant.shift(b)
+    if(!dx&&!dy)continue
+    const p=b.ring
+    for(let i=0,j=p.length-1;i<p.length;j=i++){
+     const [x,y]=p[j],[a,c]=p[i]
+     shadow.beginPath();shadow.moveTo(x,y);shadow.lineTo(a,c);shadow.lineTo(a+dx,c+dy);shadow.lineTo(x+dx,y+dy);shadow.fill()
+    }
+   }
+   ctx.save();ctx.resetTransform();ctx.globalAlpha=.56;ctx.drawImage(mask,0,0);ctx.restore()
+  }
+  ctx.lineWidth=.6/scale
+  for(const b of visible.sort((a,b)=>a.v-b.v)){
+   const h=forecast.elevation(b,instant.mode)
+   const lift=raised?h*.55:0
+   if(lift){ctx.fillStyle='#62817f';sides(b.ring,0,-lift)}
+   polygon(b.ring,lift)
+   ctx.fillStyle=colors[!h?0:b.height?1:b.levels?2:3]
+   ctx.fill();ctx.strokeStyle='#6b868590';ctx.stroke()
+  }
+  ctx.restore()
+ }
+ function inspectFuture(p){
+  if(!instant)return false
+  const b=forecast.at(...p)
+  if(!b)return false
+  const h=forecast.elevation(b,instant.mode)
+  const [dx,dy]=instant.shift(b)
+  const basis=b.height?'OSM 标注 '+b.height+' 米':b.levels?'OSM 标注 '+b.levels+' 层'+(h?' · 估算 '+h.toFixed(1)+' 米':' · 未计入投影'):h?'假设高度 15 米':'高度未知 · 未计入投影'
+  openSheet(b.name||'校园建筑','<p>'+basis+'</p><p>'+(!h?'缺少高度依据':instant.alt<=0?'夜间无直射光':stamp(instant.time)+' · 平地投影长约 '+Math.hypot(dx,dy).toFixed(1)+' 米，最长计 120 米')+'</p><small>© OpenStreetMap contributors · way '+b.id+' · 未现场复核</small>')
+  return true
+ }
  function choose(k){
+  $('campForecast').hidden=k!==4
+  $('geo').classList.toggle('forecasting',k===4)
+  layer=k
+  if(k===4){
+   if(!$('cfDate').value)setFuture(Date.now())
+   else redrawFuture()
+  }
   $('solarStrip').hidden=k!==3
   if(k===3)solar()
-  layer=k;document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('chosen',+b.dataset.l===k);b.setAttribute('aria-pressed',String(+b.dataset.l===k))})
-  let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']]][k]
+  document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('chosen',+b.dataset.l===k);b.setAttribute('aria-pressed',String(+b.dataset.l===k))})
+  let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']],[]][k]
   document.querySelector('#legend').innerHTML=[['#006659','所选'],['#7663ac','备选'],...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>青线为校界示意</small>'
   request()
  }

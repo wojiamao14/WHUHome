@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
 const native=process.argv.includes('--native'),name=native?'native':'web'
 const folder=fs.mkdtempSync(path.join(require('os').tmpdir(),'whu-test-'))
-const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{windowsHide:true})
+const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--enable-precise-memory-info','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{windowsHide:true})
 const pause=n=>new Promise(r=>setTimeout(r,n))
 let ok=true
 async function main(){
@@ -24,7 +24,93 @@ await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
 await shot('lobby')
+await check('synthetic isolated', '$("garden").click();modal.open&&modal.innerText.includes("模拟")&&page==="lobby"&&goBack()')
+await check('garden paths','$("garden").click();$("gResult").innerText.includes("200 米")')
+await check('garden map choice','document.querySelector("#gMap [data-place=d]").dispatchEvent(new MouseEvent("click",{bubbles:true}));$("gTo").value==="d"')
+await check('garden empty','$("gList").closest("details").open=true;$("gText").value="无此地";$("gText").oninput();$("gList").innerText.includes("没有")')
+await run('goBack()')
+await check('winter shade','$("garden").click();$("gNoon").click();$("gResult").innerText.includes("250 米")')
+await check('timeline changes','window.beforeMap=$("gMap").innerHTML;$("gTime").value=120;$("gTime").oninput();beforeMap!==$("gMap").innerHTML')
+await run('goBack()')
+await check('garden 2.5D state','$("garden").click();$("gNoon").click();$("gTime").value=60;$("gTime").oninput();window.oldSummary=$("gResult").innerText;$("gTilt").click();$("gShade").click();$("gShade").click();$("gTime").value==="60"&&$("gResult").innerText===oldSummary&&$("gAngle").innerText.includes("2.5D")')
+await shot('garden')
+await check('garden flat fallback','$("gTilt").click();$("gAngle").innerText.includes("二维")&&goBack()')
+await check('assistant offline','(async()=>{$("garden").click();$("gChat").open=true;await $("gModel").onclick();return $("gAnswer").textContent.includes("本地规则")})()')
+await check('apply suggestion','$("gApply").click();$("gTo").value==="e"&&$("gPref").value==="cool"&&goBack()')
+if(process.argv.includes('--bench')){
+ const os=require('os')
+ console.log('host',os.platform(),os.release(),os.cpus()[0].model,(await send('Browser.getVersion')).product)
+ const timings=[]
+ for(let i=0;i<8;i++){
+  await send('Page.reload')
+  await pause(850)
+  timings.push(await run('performance.getEntriesByName("first-contentful-paint")[0]?.startTime'))
+ }
+ console.log('FCP ms',timings)
+ for(const [w,h] of [[375,812],[430,932],[768,1024],[1366,900]]){
+  await size(w,h)
+  await check('brand '+w,'document.title.startsWith("whuhome")&&$("brand").innerText.trim()==="whuhome"&&document.body.scrollWidth<=innerWidth')
+  await run('$("garden").click();$("gNoon").click();$("gChat").open=true;true')
+  await pause(450)
+  console.log('widths',await run('[modal.clientWidth,modal.scrollWidth,$("lab").clientWidth,$("lab").scrollWidth,...Array.from($("lab").querySelectorAll("*")).filter(el=>el.getBoundingClientRect().right>$("lab").getBoundingClientRect().right+1).map(el=>el.id||el.tagName).slice(0,8)]'))
+  await check('viewport '+w,'modal.scrollWidth<=modal.clientWidth+1&&$("lab").scrollWidth<=$("lab").clientWidth+1')
+  await shot('garden-'+w)
+  await run('goBack()')
+ }
+ await size(390,884)
+ await run('$("garden").click();$("gNoon").click();true')
+ await shot('comparison')
+ await run('$("gChat").open=true;$("gAsk").click();$("gChat").scrollIntoView();true')
+ await shot('assistant')
+ await run('$("gChat").open=false;modal.scrollTop=0;true')
+ const stats=await run(`(async()=>{
+ const graph=Twin.graph(Twin.demo),t=Date.parse('2026-12-21T12:24:00+08:00')
+ const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+ const routes=[],timeline=[],map=[]
+ for(let i=0;i<40;i++){
+  let now=performance.now()
+  for(let j=0;j<100;j++)Twin.compare(graph,'a','c',t+j*60000)
+  routes.push((performance.now()-now)/100)
+  now=performance.now()
+  $('gTime').value=i%9*15;$('gTime').oninput();await frame();await frame()
+  timeline.push(performance.now()-now)
+  now=performance.now()
+  $('gTilt').click();await frame();await frame()
+  map.push(performance.now()-now)
+ }
+ const p=a=>[a.sort((x,y)=>x-y)[19],a[37]]
+ return {routes:p(routes),timeline:p(timeline),map:p(map),heap:performance.memory?.usedJSHeapSize}
+ })()`)
+ console.log('bench',JSON.stringify(stats))
+ await check('cross midnight','$("gDate").value="2026-12-31T23:45";$("gTime").value=30;$("gTime").oninput();$("gStamp").innerText.includes("01-01 00:15")&&$("gResult").innerText.includes("夜间")')
+ await check('rapid latest','for(let i=0;i<80;i++){$("gTime").value=i%9*15;$("gTime").oninput()}$("gStamp").innerText.includes("+105")')
+ await send('Browser.close');return
+}
+await run('window.previousRoute=JSON.stringify(read("home.route",null));true')
+await check('real data entry','$("openFuture").click();!$("campForecast").hidden&&page==="geo"&&DATA.campus.rows.length>=200&&!modal.open')
+await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
+await pause(400)
+await shot('campus-future')
+await check('future whatif','$("cfModel").value="whatif";$("cfModel").onchange();$("cfTilt").click();$("cfSky").innerText.includes("假设模拟")&&$("cfTime").textContent.includes("15:00")')
+await check('future endpoints','$("cfA").value="武汉大学牌楼";$("cfA").onchange();$("cfB").value="工学部图书馆";$("cfB").onchange();$("cfRoutes").lastElementChild.click();selected===routes.at(-1)&&$("cfB").value===$("target").value')
+await check('night fallback','$("cfSlider").value=0;$("cfSlider").oninput();$("cfSky").textContent.includes("夜间")&&$("cfRoutes").textContent.includes("无直射光")')
+await check('layer restore','$("cfModel").value="levels";$("cfTilt").click();$("cfNow").click();mapUI.choose(0);$("campForecast").hidden&&goBack()')
+await check('no forecast history','JSON.stringify(read("home.route",null))===previousRoute')
+if(process.argv.includes('--future')){
+ for(const w of [320,375,430,768,1366]){
+  await size(w,w<500?760:950)
+  await check('campus width '+w,'$("openFuture").click();$("cfModel").value="whatif";$("cfModel").onchange();$("cfSlider").value=540;$("cfSlider").oninput();$("cfTilt").click();document.body.scrollWidth<=innerWidth&&$("campForecast").scrollWidth<=$("campForecast").clientWidth')
+  await shot('campus-'+w)
+  await run('goBack()')
+ }
+}
+await check('no forecast history','JSON.stringify(read("home.route",null))===previousRoute')
+if(process.argv.includes('--future')){await send('Browser.close');return}
+if(process.argv.includes('--garden')){await send('Browser.close');return}
 await size(320,700)
+await check('homepage modules','document.querySelectorAll("#destinations .dest").length===6&&$("sense").getClientRects().length===1')
+await check('assistant routes','$("askHub").click();$("routeChat").click();page==="geo"&&document.activeElement===$("ask")&&goBack()')
+await check('race filter','$("lx-plan").click();$("taskFilter").value==="race"&&goBack()&&$("studyList").click()===undefined&&$("taskFilter").value==="all"&&goBack()')
 await check('four groups visible','document.body.scrollWidth<=320&&$("studyList").getBoundingClientRect().bottom<=700')
 await size(1366,900);await shot('desktop-home')
 await size(390,884)
@@ -96,6 +182,7 @@ await shot('campus')
 await run('$("fit").click();true')
 await check('denied', 'home();$("mySpot").click();gNo({code:1});$("fixInfo").textContent.includes("权限")&&$("fixStart").hidden')
 await check('outside', '$("locate").click();gYes({coords:{latitude:31,longitude:114,accuracy:20}});$("fixInfo").textContent.includes("超出")&&$("fixStart").hidden')
+await check('expired GPS','$("locate").click();gYes({...testCoords(10),timestamp:Date.now()-90000});!fixPoint&&$("fixInfo").textContent.includes("过旧")')
 await check('coarse position', '$("locate").click();gYes(testCoords(150));$("fixStart").hidden&&$("fixInfo").textContent.includes("精度较低")')
 await check('cancel stale fix', '$("locate").click();$("fixClear").click();gYes(testCoords(10));$("fixPanel").hidden&&!fixPoint')
 await check('auto start','home();$("sense").click();gYes(testCoords(12));finder.start.id===900&&$("origin").value==="路点 900"&&$("findList").hidden')
@@ -157,6 +244,7 @@ await check('stale fix refresh','finder.at=0;$("findGo").click();gYes(testCoords
 await check('trial chosen',' $("findTrial").click();nav.demo&&goBack()')
 await check('denied prevents launch','home();$("sense").click();chooseDestination(places[0]);gNo({code:1});!guideActive&&!finder.start&&$("findStatus").textContent.includes("权限")')
 await check('manual fallback','manualStart(places[1]);$("findGo").click();guideActive&&selected.path[0]===places[1].id&&goBack()')
+await check('preview from route','home();$("sense").click();manualStart(places[0]);chooseDestination(places[1]);$("routeGrip").click();$("cfTrip").click();!finder&&!$("campForecast").hidden&&$("cfA").value===places[0].n&&$("cfB").value===places[1].n')
 await check('explicit planner','home();$("sense").click();window.lateFix=gYes;manualStart(places[0]);chooseDestination(places[1]);$("routeGrip").click();$("walkTools").click();lateFix(testCoords(15));!finder&&!fixPoint&&document.activeElement===$("ask")')
 await check('pin', '$("locate").click();gYes(testCoords(12));!$("fixStart").hidden&&fixPoint.offset<=2&&fixPoint.xy[0]===engine.pts[fixPoint.id][0]')
 await shot('location')
@@ -165,6 +253,7 @@ await check('clear pin', '$("fixClear").click();!fixPoint&&$("fixPanel").hidden'
 await run('window.coordAt=(i,accuracy,dx=0)=>{let {mx,my,west,north}=DATA.raster,[x,y]=engine.pts[i];return {coords:{longitude:west+(x+dx)/mx/12000,latitude:north-y/my/12000,accuracy}}};true')
 await run('ask("从梅园食堂到万林艺术博物馆，树多些");true')
 await check('guide start','$("guideStart").click();guideActive&&typeof gWatch==="function"&&!$("guideBar").hidden&&$("guideStart").hidden')
+await check('expired watch','gWatch({...coordAt(selected.path[0],10),timestamp:Date.now()-30000});nav.stale&&$("navMain").innerText.includes("过期")')
 await check('guide progress','gWatch(coordAt(selected.path[0],10));$("guideInfo").textContent.includes("剩余")||$("guideInfo").textContent.includes("前方")')
 await run(`window.feedBearing=d=>{
  if(native)window.campusBearing(window.sensorSession,d)
@@ -195,6 +284,7 @@ await check('guide off','gWatch(coordAt(selected.path[0],10,60));guideBar.classL
 await check('guide replan','$("guideReplan").click();$("origin").value.startsWith("路点 ")&&guideActive&&selected&&$("guideInfo").textContent.includes("剩余")&&$("guideBar").classList.contains("off")===false')
 await check('guide stop','$("guideStop").click();!guideActive&&gCleared===7&&$("guideBar").hidden&&!$("guideStart").hidden')
 
+await check('withdraw permission','$("guideStart").click();gCleared=null;gWatchNo({code:1});let released=nav.ended&&gCleared===7&&guideWatch===null;$("guideStop").click();released')
 await check('sensor cleanup','campusBearing(oldToken,90);$("phoneArrow").hidden&&(!native||sensorSession===0)')
 await check('nav preview',' $("navTrial").click();$("navPause").click();nav.paused&&$("geo").classList.contains("walk")&&$("map").clientHeight>150')
 await pause(400)
@@ -340,7 +430,14 @@ await check('C cancelled','home();$("lx-events").click();document.querySelector(
 await check('C calendar','document.querySelector(".lxCard").click();document.querySelector(".schedule").click();$("lxCommit").click();nowPlans().some(p=>p.sourceId==="event:0")')
 await check('C dedup','document.querySelector(".lxCard").click();!document.querySelector(".schedule")&&!!document.querySelector(".prepare")')
 await check('C task','document.querySelector(".prepare").click();$("lxDraft").requestSubmit();studyBridge.load().tasks.some(x=>x.source.id==="event:0")')
+await check('linked POI','document.querySelector("#taskFilter").value="event";$("taskFilter").onchange();document.querySelectorAll(".studyRow").length===1&&studyBridge.load().tasks.find(x=>x.source.id==="event:0").source.placeId===nowPlans().find(x=>x.sourceId==="event:0").placeId')
+await check('event focus','document.querySelector(".studyRow button:nth-last-child(2)").click();document.querySelector("#studyActions button").click();studyBridge.load().timer?.taskId===studyBridge.load().tasks.find(x=>x.source.id==="event:0").id')
+await run('let evStudy=studyBridge.load();evStudy.timer.end=Date.now()-500;write("study.v1",evStudy)')
+await pause(1600)
+await send('Page.reload');await pause(1100)
+await check('event persisted','studyBridge.load().log.some(l=>l.taskId===studyBridge.load().tasks.find(x=>x.source.id==="event:0").id)&&nowPlans().some(x=>x.sourceId==="event:0")&&read("lx.fav",[]).some(k=>k.startsWith("place:"))')
 await check('C map',' $("lx-events").click();document.querySelector(".lxCard").click();document.querySelector(".route").click();$("target").value==="武汉大学牌楼"')
+await check('event round trip','goBack()&&page==="hub"&&modal.open&&!!modal.querySelector(".route")&&goBack()')
 await check('AI setup',`home();$("lx-races").click();$("hubTabs").children[1].click();$("lxAI").click();$("lxApi").value="https://test.invalid/v1/chat/completions";$("lxModel").value="mock";$("saveAI").click();document.querySelector(".lxCard").click();document.querySelector(".prepare").click();!!$("lxSuggest")`)
 await check('AI preview and fallback',`(async()=>{
  const reply=JSON.stringify({choices:[{message:{content:JSON.stringify([{name:'练习与复盘',cost:12}])}}]})

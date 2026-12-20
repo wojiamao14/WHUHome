@@ -5,6 +5,7 @@
 *.pem
 *.key
 .env*
+!.env.example
 local.properties
 *.apk
 *.idsig

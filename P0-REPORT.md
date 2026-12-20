@@ -1,6 +1,6 @@
-# 珞序 P0 验收记录
+# whuhome P0 验收记录
 
-基于 wojiamao14/WHUHome 的 b7e0f4c，在本地 feature/luoxu-p0 开发。保留 WHUHome 首页、珞知、珞境、吃什么与珞习。网页与独立预览 APK 通过 GitHub Pages 分发。预览包 cn.whuhome.preview 使用独立本地签名，与原安装并存，不迁移其私有数据。网页与 APK 也不互相同步。
+基于 wojiamao14/WHUHome 的 b7e0f4c，在本地 feature/luoxu-p0 开发。保留 whuhome 首页、珞知、珞境、吃什么与珞习。网页与独立预览 APK 通过 GitHub Pages 分发。预览包 cn.whuhome.preview 使用独立本地签名，与原安装并存，不迁移其私有数据。网页与 APK 也不互相同步。
 
 ## 路演顺序
 

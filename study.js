@@ -5,6 +5,7 @@
  const save=s=>write(key,s)||(toast('本机存储不可用，未保存。'),false)
  const today=t=>cn(t).slice(0,10)
  const pane=$('studyPane')
+ let taskFilter='all',taskOrder='due'
  let tab='tasks',lastMinute=-1
  function gap(now){
   const plans=nowPlans().filter(p=>endOf(p)>now)
@@ -94,7 +95,24 @@
   pane.innerHTML='<div class="studyHero"><small>现在适合做什么</small><h2>'+esc(pick?.name||(pending.length?'先留好下一项日程的时间':list.length?'任务都完成了':'今天想学点什么？'))+'</h2><p>'+esc(text)+'</p></div><h3>待办 '+pending.length+'　·　已完成 '+(list.length-pending.length)+'</h3>'
   if(pick)action('开始专注 · '+Math.min(interval,pick.cost)+' 分钟',()=>start(pick.id,Math.min(interval,pick.cost)),pane.firstChild,'solid')
   else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
-  for(const t of list){
+  const tools=document.createElement('div')
+  tools.className='taskFilters'
+  tools.innerHTML='<select id="taskFilter" aria-label="任务筛选"><option value="all">全部任务</option><option value="pending">未完成</option><option value="done">已完成</option><option value="event">活动</option><option value="race">备赛</option></select><select id="taskOrder" aria-label="排序"><option value="due">按截止时间</option><option value="cost">按用时</option><option value="priority">按优先级</option></select>'
+  pane.append(tools)
+  $('taskFilter').value=taskFilter
+  $('taskOrder').value=taskOrder
+  $('taskFilter').onchange=$('taskOrder').onchange=()=>{
+   taskFilter=$('taskFilter').value;taskOrder=$('taskOrder').value;render('tasks')
+  }
+  const shown=list.filter(t=>{
+   const event=t.source?.id?.startsWith('event:')
+   return taskFilter==='all'||(taskFilter==='pending'&&!t.done)||(taskFilter==='done'&&t.done)||
+    (taskFilter==='event'&&event)||(taskFilter==='race'&&t.source&&!event)
+  })
+  const rank=t=>({'高':0,'普通':1,'低':2})[t.priority]??1
+  if(taskOrder!=='due')shown.sort((a,b)=>taskOrder==='cost'?a.cost-b.cost:rank(a)-rank(b))
+  if(!shown.length)tools.insertAdjacentHTML('afterend','<p>此筛选下暂无任务</p>')
+  for(const t of shown){
    const row=document.createElement('div');row.className='studyRow'
    const toggle=action(t.done?'✓':'',()=>{
     const state=load(),a=state.tasks.find(x=>x.id===t.id)
@@ -117,7 +135,7 @@
   load,enter,
   add(items){
    const s=load()
-   if(items.some(i=>s.tasks.some(t=>t.source?.key===i.source.key)))return false
+   if(!items.length||new Set(items.map(i=>i.source?.key)).size!==items.length||items.some(i=>!i.source?.key||s.tasks.some(t=>t.source?.key===i.source.key)))return false
    const now=Date.now()
    s.tasks.push(...items.map((i,k)=>({...i,id:now*100+k,createdAt:now,done:0})))
    return save(s)
@@ -201,7 +219,7 @@
   if(tab==='focus'&&t)clock(t)
   if(tab!=='focus'&&!modal.open&&Math.floor(now/minute)!==lastMinute)render()
  }
- function enter(next){proceed('study');tick();render(next)}
+ function enter(next,filter='all'){taskFilter=filter;proceed('study');tick();render(next)}
  $('studyEnter').onclick=$('studyList').onclick=()=>enter('tasks')
  $('studyTimer').onclick=()=>enter('focus')
  $('studyLibrary').onclick=()=>enter('library')

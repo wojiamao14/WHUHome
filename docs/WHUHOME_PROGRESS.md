@@ -1,0 +1,43 @@
+# whuhome 开发进度
+## M00 · DONE
+基线与能力见 [盘点](PRODUCT_SCOPE.md) 和 [架构](ARCHITECTURE.md)。本阶段仅新增这三份文档。无迁移、外部请求需求或依赖变更。
+常规门禁 G 为 python bundle.py、python pages.py、node test.cjs、node domain.test.cjs、node guide.test.cjs、python scan.test.py、python build.py。UI 为 node qa.cjs 与 node qa.cjs --native（Edge 桥模拟，非真机）。本机日志 delivery/m00*.log。G 和 UI 均退出 0，基线 APK 717393 字节。回归覆盖通知、选餐、地图、指南针、竞赛及任务。无实地验证。
+下一步 M01。M02–M08 TODO，M09–M11 DEFERRED，资源条件见盘点。
+
+## M01 · DONE
+home.html、app.js、home.css、split_luo.py、构建脚本、说明文档与 competition/PRODUCT.md 完成改名、快捷入口、概念材料和兼容说明。无数据迁移。G 通过，首轮 UI 的 four groups visible 在 320×700 失败，调整矮屏布局后 G + UI 全通过（delivery/m01b*.log）。release/web-lobby.png。下一步 M02。
+
+## M02 · DONE
+twin.js、garden.js、twin.test.cjs、DATA_SOURCES.md 及构建、首页、QA 接入独立模拟数据。G、node twin.test.cjs（1 组合法、10 组拒绝）和 node qa.cjs --garden 通过，日志 delivery/m02*.log。无外部数据或新增依赖。下一步 M03。
+
+## M03 · DONE
+twin.js 以相同节点 ID 做查询和 Dijkstra，garden.js 与 home.css 提供模拟地图、地点和列表。G、twin.test.cjs（手算 200 米、同点、限制、单向断路、半径和时段），qa.cjs --garden 通过。首测未展开详情读取隐藏文字失败，改为先展开再检验，见 delivery/m03b*.log。无高程，不提供无障碍保证。下一步 M04。
+
+## M04 · DONE
+core.js 提取可注入参考经纬度的原太阳位置函数。twin.js、garden.js、qa.cjs、twin.test.cjs 实现平面投影与逐段时刻搜索。仅小型固定图，枚举无等待、无环简单路径；无缓存或异步竞态。G、node twin.test.cjs、node qa.cjs --garden 通过，见 delivery/m04*.log。模拟冬至 12:24 高度角 36.58°，最快 200 米、低暴晒 250 米遮阴 64%，夏季样例两者均选 200 米。覆盖夜间、低角、缺高、时间范围、到达时刻、重复性和时间轴变化。非实地精度。下一步 M05。
+
+## M05 · DONE
+garden.js、home.css、qa.cjs 加入同源 2D 与压缩高度 2.5D、图层开关和起始时刻对比。默认二维，无瓦片、GPU 或网络依赖。G、node twin.test.cjs、node qa.cjs --garden 通过，图层切换保留时刻和路线。证据 release/web-garden.png、delivery/m05*.log。仅示范街区，下一步 M06。
+
+## M06 · DONE
+twin.js、garden.js、hub.js、home.css、qa.cjs、twin.test.cjs 增加只读空间问题、空档往返与手动打开建议。可选代理沿用既有网关，仅接受 fast/cool。无写权限、真实位置或课表读取。G、node twin.test.cjs、node qa.cjs --garden 通过，含非法输入、代理缺失和切换路线。首轮旧测试选择到新加的折叠面板，按目标列表定位后通过（delivery/m06b*.log）。真实代理未接入，下一步 M07。
+
+## M07 · DONE
+hub.js、study.js、home.css、qa.cjs 保留活动与竞赛草稿流程，补充地点 ID、证据类型、可选公开要求、重复拦截及任务筛选排序。G + UI 全通过，delivery/m07*.log。A 在模拟花园从提问到时间轴，B 以示例活动验证日历、任务、专注与收藏刷新，C 以示例比赛验证取消、确认、重复、计时恢复和历史来源。专注结束使用测试时钟。旧数据无迁移，保留单机游客边界。校园地点开放仍待核实，未知仅展示可达性参考；未验证真实代理与正式报名。下一步 M08。
+
+## M08 · DONE
+完成本地开发版验收。qa.cjs、twin.js、home.css、garden.js、deliver.py、README、竞赛材料与演示脚本更新。G + T + UI + P 均退出 0，首次视口检查发现滑块越界，修复并复测。见 [20 项验收和性能数据](ACCEPTANCE.md)、[演示脚本](DEMO_SCRIPT.md)、[运行截图](competition/PRODUCT.md)。没有生产发布，未迁移存储。完整验证命令见 README，构建物 release/WHUHome.html、release/WHUHome-2.0.0-dev.apk。
+
+## M09 · 初始阻塞记录（后续进度见下文）
+缺少真实模式逐层许可与现场金标准，无法验收。下一步按 DATA_SOURCES.md 确认使用范围，实测一段起终点和道路，核验定位撤权、精度与路线，审查赛事历史变更。M10 与 M11 DEFERRED。禁止用样例代替现场结论。
+
+补充验证（M08）　WHU_REBUILD=1，WHU_PUBLISH_APK=0，python deliver.py delivery/v2 返回 Clean APK rebuild passed 和 Offline reproduction passed。日志 delivery/rebuild8.log。临时签名与正式预览签名不同，仅比较包内关键文件。
+
+
+## M09 · IN_PROGRESS · 珞境校园图层已接入
+新增 campus_buildings.py、campus-buildings.json、campus.js、campus.test.cjs。更新 home.html、home.css、map.js、app.js、bundle.py、build.py、deliver.py、qa.cjs 和说明。无新依赖或迁移。数据许可见 DATA_SOURCES.md。聚合接口超时后改用 OSM 快照和南段 API。首次回归发现预览覆盖历史，已修复并加断言。证据见 ACCEPTANCE.md。
+仍需实地核验出入口、台阶、楼高、路网与定位误差，真机撤权和偏航测试，以及公告人工审核和版本追溯。M10–M11 暂缓。
+独立重建通过。WHU_REBUILD=1、WHU_PUBLISH_APK=0，python deliver.py delivery/m09 返回 Clean APK rebuild passed 与 Offline reproduction passed，日志 delivery/rebuild09.log。未上线。
+
+## 2.0.0 · 首页与导航整理 · DONE
+暂停 M09 新功能。首页原地图入口重复、未来入口和示范花园并列、助手固定跳珞知、备赛跳全部任务、活动地图返回丢上下文。home.html、home.css、app.js、hub.js、study.js 统一第一层入口与六组服务，保留上次路线、下一项日程和滚动位置。助手按意图分流，活动或竞赛关联的地图、任务可回到原详情。沿用原包名、存储与访问路径。bundle.py、build.py、deliver.py 更新版本，qa.cjs 新增模块、助手、备赛筛选、活动往返测试。G、UI 均通过，日志 delivery/v20*.log。真机和 M09 数据核验范围不变。

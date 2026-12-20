@@ -7,14 +7,14 @@ for dir in ['assets','classes','dex','res/drawable','src','original','release']:
 if P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
-data={k:json.loads(read(f+'.json')) for k,f in [('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup')]}
+data={k:json.loads(read(f+'.json')) for k,f in [('campus','campus-buildings'),('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup')]}
 assert len(data['signup']['rows'])==len(data['recognition']['rows'])==237
 for a,b in zip(data['signup']['rows'],data['recognition']['rows']):
  assert a['id']==f"whu:2025:{b['page']}:{b['row']}" and a['name']==b['name']
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('map.js')),('APP',read('app.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -22,11 +22,11 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="9"').replace('versionName="4.5.0"','versionName="1.8.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="12"').replace('versionName="4.5.0"','versionName="2.0.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
-s=s.replace('android:label="WHUHome"','android:label="珞序预览"')
+s=s.replace('android:label="WHUHome"','android:label="whuhome"')
 write('AndroidManifest.xml',s)
 for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder'))
 s=transform(read('original/Main.java'))

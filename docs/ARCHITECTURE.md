@@ -1,0 +1,11 @@
+# whuhome · 架构与恢复
+home.html + home.css + app.js 是单页壳，core.js / map.js / guide.js 分离路网、画布和导航。domain.js / hub.js 维护探索、竞赛与可选代理，study.js / meal.js 负责学习和选餐。split_luo.py 从 original 生成珞知。bundle.py 校验竞赛对应关系并内嵌脚本与 JSON，生成 release/WHUHome.html 及 assets，pages.py 单独生成 docs/index.html。build.py 生成 Android WebView 包，src/Home.java 提供传感器接口。无前端安装步骤。竞赛增量来自 contests.yml 和 contest-feed 分支。
+保留 GitHub Pages /WHUHome/、Luoxu-P1.apk、whuhome-preview://reminder、cn.whuhome.preview、签名、原有桥、localStorage 的 whu. 与 Pages 的 whuhome.web. 前缀。替换域名、签名或键会使历史记录不可见。无用户数据迁移。回滚可在独立目录检出 05b4b88 后重新构建，避免覆盖当前改动。不得把签名文件或代理凭据加入源码包。
+地图权限按现有前台定位流程处理。新实验不请求定位，不把样例传入真实导航。既有 OSM、ESA、Copernicus 等资料的出处见 WHUHome.md，新增使用或分发前另审授权。
+
+## 2.0-dev 增量
+twin.js 以固定样例为输入并验证来源，graph 返回筛选和静态最短路。slice 调用 core.js 的太阳位置函数，平地阴影由矩形沿反太阳方向扫掠得到，反向线段求交供路段采样。compare 穷举小图无环路径，逐段推进时刻，返回用时及遮阴比例。禁止直接扩到全校园。garden.js 复用现有 dialog 和 SVG，状态仅本次弹窗有效。ask 只读，代理是可选偏好分类器。hub.js 和 study.js 共用本机任务来源，新增字段为可选，无跨设备账户。开发版本 deliver.py 默认不改公开 APK，发布另行操作。
+
+
+## M09 校园图层
+bundle.py 封装 DATA.campus。campus.js 以 60 米网格索引 120 米范围候选建筑。map.js 图层 4 复用原画布、Twin.sun、步行路网和路线选择。在平面沿背光方向投影，2.5D 压缩高度仅作示意。地图取出发时刻，路线按速度推进至每段开始时刻，每约 4 米反向检测建筑投影。夜间与建筑内部不累计。独立于地表光照图层 3、日程和历史。

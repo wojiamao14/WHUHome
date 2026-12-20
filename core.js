@@ -1,4 +1,17 @@
 'use strict'
+// NOAA fractional-year solar position. East, north and up in a local tangent plane.
+function sunPosition(date,hour,lon=114.359,latitude=30.538){
+ const start=Date.parse(date+'T00:00:00Z'),y=Number(date.slice(0,4)),yearStart=Date.UTC(y,0,1)
+ const gamma=2*Math.PI*((start-yearStart)/86400000+(hour-12)/24)/((Date.UTC(y+1,0,1)-yearStart)/86400000)
+ const co=n=>Math.cos(n*gamma),si=n=>Math.sin(n*gamma)
+ const eq=229.18*(.000075+.001868*co(1)-.032077*si(1)-.014615*co(2)-.040849*si(2))
+ const dec=.006918-.399912*co(1)+.070257*si(1)-.006758*co(2)+.000907*si(2)-.002697*co(3)+.00148*si(3)
+ const rad=Math.PI/180,lat=latitude*rad,angle=((hour*60+eq+4*lon-480)/4-180)*rad
+ const up=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(angle)
+ const east=-Math.cos(dec)*Math.sin(angle),north=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(angle)
+ return {alt:Math.asin(Math.min(1,Math.max(-1,up)))/rad,az:(Math.atan2(east,north)/rad+360)%360}
+}
+createSense.sunPosition=sunPosition
 function createSense(data){
  const {pts,lines,names}=data.net,{mx,my,w,h}=data.raster,places=data.places
  const decode=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0))
@@ -169,18 +182,6 @@ function parseClock(s,now=Date.now()){
   return {matches:matches.map(m=>m.p),mode,avoid,kind,similarity}
  }
  function estimate(route,speed){return Math.max(1,Math.ceil(route.length/speed))}
-// NOAA fractional-year solar position. East, north and up in a local tangent plane.
-function sunPosition(date,hour){
- const start=Date.parse(date+'T00:00:00Z'),y=Number(date.slice(0,4)),yearStart=Date.UTC(y,0,1)
- const gamma=2*Math.PI*((start-yearStart)/86400000+(hour-12)/24)/((Date.UTC(y+1,0,1)-yearStart)/86400000)
- const co=n=>Math.cos(n*gamma),si=n=>Math.sin(n*gamma)
- const eq=229.18*(.000075+.001868*co(1)-.032077*si(1)-.014615*co(2)-.040849*si(2))
- const dec=.006918-.399912*co(1)+.070257*si(1)-.006758*co(2)+.000907*si(2)-.002697*co(3)+.00148*si(3)
- const rad=Math.PI/180,lat=30.538*rad,angle=((hour*60+eq+4*114.359-480)/4-180)*rad
- const up=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(angle)
- const east=-Math.cos(dec)*Math.sin(angle),north=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(angle)
- return {alt:Math.asin(Math.min(1,Math.max(-1,up)))/rad,az:(Math.atan2(east,north)/rad+360)%360}
-}
 function sunMask(date,hour){
  let {alt,az}=sunPosition(date,hour),sky=new Uint8Array(w*h),rad=Math.PI/180
  if(alt<=0)return {sky,alt,az}

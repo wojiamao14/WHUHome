@@ -467,7 +467,7 @@ function chat(initial){
  }
  async function submit(q){
  if(!q||historyQA.some(x=>x.busy))return
- if(/吃什么|去哪吃|去哪儿吃|推荐食堂|珞珈饭点|吃啥/.test(q)){modal('吃什么','<p>选餐和美食足迹已移到 WHUHome 首页的「吃什么」。</p>');return}
+ if(/吃什么|去哪吃|去哪儿吃|推荐食堂|珞珈饭点|吃啥/.test(q)){modal('吃什么','<p>选餐和美食足迹已移到 whuhome 首页的「吃什么」。</p>');return}
  input.value='';let planned=callLocal(q)||scheduleAnswer(q),refs=planned||retrieve(q),turn={q,refs,answer:'正在整理资料…',busy:true}
  historyQA.push(turn);historyQA=historyQA.slice(-8);paint()
  let local=refs.length?refs.slice(0,planned?7:2).map(({i,snippet},j)=>'['+(j+1)+'] '+i.t+'\n'+snippet).join('\n\n'):'没有找到匹配的校园通知。试试更具体的关键词，或先同步数据。'

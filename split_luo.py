@@ -13,7 +13,7 @@ def embedded(name):
     ]:
         assert s.count(old)==1,old
         s=s.replace(old,'')
-    s=s.replace('mealTab44();return', '''modal('吃什么','<p>选餐和美食足迹已移到 WHUHome 首页的「吃什么」。</p>');return''')
+    s=s.replace('mealTab44();return', '''modal('吃什么','<p>选餐和美食足迹已移到 whuhome 首页的「吃什么」。</p>');return''')
     assert 'mealTab44' not in s and 'logs44.length' not in s
     return s.encode('utf8')
 

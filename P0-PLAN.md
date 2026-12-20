@@ -1,7 +1,7 @@
-# 珞序 P0 实施计划
+# whuhome P0 实施计划
 
 ## M0 盘点
-2026-12-19，当前目录初始为空。使用本机 wojiamao14/WHUHome 克隆，GitHub HEAD 与本机 b7e0f4c 一致。未发现另一个珞序源码仓库，不从其他 APK 取代码。保留 WHUHome 产品名称和旧仓库。在 feature/luoxu-p0 分支开发，验收后合入 main。
+2026-12-19，当前目录初始为空。使用本机 wojiamao14/WHUHome 克隆，GitHub HEAD 与本机 b7e0f4c 一致。未发现另一个whuhome源码仓库，不从其他 APK 取代码。保留 whuhome 产品名称和旧仓库。在 feature/luoxu-p0 分支开发，验收后合入 main。
 
 - 单文件网页由 bundle.py 将 HTML、CSS、JS 与 JSON 内联，pages.py 隔离网页存储前缀。安卓由 Java WebView、Reader、Updates 和本机 JDK/SDK 构建。没有 npm 框架、后端、登录或 lint/typecheck 脚本。
 - app.js 的 home、proceed、goBack 与弹窗承担页面切换。whu.plans 是珞知日历，study.v1 为珞习任务和专注，均是设备本地数据。珞知内嵌页面的模型密钥只存在其会话，不能跨页读取。复用 HTTPS 聊天协议与安卓请求桥，新增入口默认本地规则，可选无客户端密钥的模型代理。
