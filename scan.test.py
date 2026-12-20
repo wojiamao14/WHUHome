@@ -47,6 +47,9 @@ def main():
     # Publication date is not a contest node.
     assert not kinds('2026年12月1日 发布竞赛通知'), kinds('2026年12月1日 发布竞赛通知')
 
+    assert not any(d=='2027-01-31' for d,_,_ in kinds('2027年1月15日，网络报名截止。2027年1月31日，研究综述和实验设计上传截止'))
+    assert not any(d=='2027-04-30' for d,_,_ in kinds('2027年4月15日：大赛官网报名截止 2027年4月30日前：各高校完成校赛'))
+    assert not kinds('初赛时间 2027年1月20日 报名要求另查')
     print('scan.test.py OK')
 
 

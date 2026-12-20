@@ -50,6 +50,10 @@ def candidates(text,today):
   stop=re.search('[。；;！？\n]',text[m.end():hi])
   if stop:hi=m.end()+stop.start()
   quote=text[lo:hi].strip()
+  # Dates in adjacent sentences must not borrow the preceding label.
+  if not re.search('至|到|[-~—]',left[-4:]):
+   quote=left[-36:]+m[0]+right
+  if re.search(r'\d{7,}',quote):continue
   focus=left[-21:]+m[0]+right[:12]
   if re.search('延期|延长至|推迟至',focus):kind='延期截止'
   elif re.search('作品提交|提交作品|交稿|submission',focus,re.I):kind='作品提交'
@@ -135,6 +139,10 @@ def classify(item):
  l,r=q[:m.start()],q[m.end():]
  if re.search('发布|来源|公示|发文|更新时间|招标',l[-8:]+r[:6]):return ''
  if NOISE.search(l[-24:]+r[:24]):return ''
+ if re.match(r'\s*(前|日)?[：:， ]*(各高校完成|研究综述|参赛作品查重|缴费)',r):return ''
+ if re.search(r'(初赛|复赛|决赛|笔试|比赛)时间\s*[:：]?\s*$',l):return ''
+ if re.search('作品提交',l[-16:]) and re.match(r'\s*(至|到|[-~—])',r):
+  return '报名开始' if '报名' in l[-16:] else ''
  if DATE.search(l) and re.search('至|到|[-~—]',l[-4:]) and '报名' in l+r:return '报名截止'
  if re.search('报名时间|报名日期',l) and re.match(r'\s*(至|到|[-~—])',r):return '报名开始'
  if item['kind']=='校内截止':return '校内截止'
@@ -153,6 +161,7 @@ def main():
   for ref in row['sites']+row['notices']:
    url=ref['url'].split('#')[0]
    host=parse.urlsplit(url).hostname
+   if ref.get('monitor') is False:continue
    if not public(url,host) or '转载' in ref['scope'] or '其他高校' in ref['scope']:continue
    groups.setdefault(host,set()).add(url)
    targets.setdefault(url,[]).append(row['id'])
@@ -165,6 +174,12 @@ def main():
    if url in previous:result[url]=dict(previous[url],ids=ids,stale=True)
    continue
   nodes=[]
+  notices=[]
+  for title,path in data[url][url].links:
+   dest=parse.urljoin(url,path).split('#')[0]
+   if dest!=url and len(dest)<=300 and public(dest,parse.urlsplit(url).hostname) and 8<=len(title)<=80 and re.search('报名|延期|竞赛通知|大赛通知|参赛通知',title) and not re.search(r'\d{7,}|登录|报名系统|报名入口|培训|缴费',title):
+    if not any(n['url']==dest for n in notices):notices.append(dict(title=title,url=dest))
+    if len(notices)==4:break
   for link,p in data[url].items():
    for item in candidates(' '.join(p.parts),stamp.date()):
     label=classify(item)
@@ -172,9 +187,9 @@ def main():
     nmodel+=1
     item.update(kind=label or item['kind'],method='模型辅助',url=link)
     if not any(x['kind']==item['kind'] and x['day']==item['day'] for x in nodes):nodes.append(item)
-  result[url]={'ids':ids,'checked':stamp.date().isoformat(),'nodes':nodes[:8]}
+  result[url]={'ids':ids,'checked':stamp.date().isoformat(),'nodes':nodes[:8],'links':notices}
  if not data:raise RuntimeError('No usable public pages, retaining last feed')
- payload={'version':1,'at':stamp.isoformat(timespec='seconds'),'checked':len(data),'total':len(targets),'rows':result}
+ payload={'version':1,'catalogue':source['rows'],'asOf':source['asOf'],'at':stamp.isoformat(timespec='seconds'),'checked':len(data),'total':len(targets),'rows':result}
  Path('live.json').write_text(json.dumps(payload,ensure_ascii=False,sort_keys=True,separators=(',',':')),encoding='utf8')
  print('Pages',len(data),'of',len(targets),'model predictions',nmodel)
 if __name__=='__main__':main()

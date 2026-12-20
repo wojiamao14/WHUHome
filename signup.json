@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-19",
+ "asOf": "2026-12-20",
  "rows": [
   {
    "name": "中学西渐杯全国汉语国际教育综合技能大赛",
@@ -11,7 +11,14 @@
      "scope": "赛事入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "“中学西渐杯”全国汉语国际教育综合技能大赛-创新创业学院",
+     "url": "https://scb.xauat.edu.cn/info/1508/11783.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "武汉大学中学西渐杯汉语国际教育综合技能大赛",
@@ -345,11 +352,18 @@
    ],
    "notices": [
     {
+     "title": "花旗杯 · 线上注册报名与提交材料",
+     "url": "https://citicup.scu.edu.cn/",
+     "scope": "赛事平台"
+    },
+    {
      "title": "2025-2026第二十一届“花旗杯”金融创新应用大赛在东北财经大学正式启动 ",
      "url": "https://www.dufe.edu.cn/content_95523.html",
      "scope": "高校发布 · 仅供参考"
     }
-   ]
+   ],
+   "until": "2027-01-04",
+   "info": "线上注册报名须在 2027 年 1 月 4 日中午 12 点前完成。请另核对校内要求和材料提交时间。"
   },
   {
    "name": "全国大学生物流设计大赛",
@@ -597,7 +611,14 @@
      "scope": "相关总赛或分项入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "关于举办2027年全国高校商业精英挑战赛品牌策划赛的通知-教务处",
+     "url": "https://www.csust.edu.cn/jwc/info/1173/8479.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "“学创杯”全国大学生创业综合模拟大赛湖北省选拔赛",
@@ -641,7 +662,14 @@
      "scope": "相关总赛或分项入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "关于举办“数智融税，勤创致远——2026德勤税务精英挑战赛”的通知-管理学院管理在线",
+     "url": "https://glzx.sdu.edu.cn/info/1005/5926.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "武汉大学大学生市场调查与分析大赛",
@@ -1073,7 +1101,14 @@
      "scope": "赛事入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "中国统计教育学会文件",
+     "url": "https://www.cqie.edu.cn/upfiles/2026/03/2026032614411349524.pdf#page=1",
+     "scope": "学会文件 · 高校转载",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "全国大学生统计建模大赛湖北赛区选拔赛",
@@ -1090,7 +1125,14 @@
      "scope": "相关总赛或分项入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "2026年(第十二届)全国大学生统计建模大赛——湖北赛区武科大“校级选拔”通知-创新创业学院",
+     "url": "https://cxcy.wust.edu.cn/info/1371/12222.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "全国大学生物理实验竞赛",
@@ -1120,7 +1162,14 @@
      "scope": "赛事入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "关于举办合肥工业大学宣城校区第八届大学生物理学术竞赛暨2027年中国大学生物理学术竞赛选拔赛的通知",
+     "url": "https://xc.hfut.edu.cn/a5/63/c1955a42339/page.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "湖北省大学生物理实验创新设计竞赛",
@@ -1308,7 +1357,14 @@
   {
    "name": "“星湖杯”全国地图设计大赛",
    "id": "whu:2025:3:1",
-   "sites": [],
+   "sites": [
+    {
+     "title": "中国测绘学会",
+     "url": "https://www.csgpc.org/",
+     "scope": "学会参考",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "第三届星湖杯地图设计大赛通知",
@@ -1376,7 +1432,14 @@
   {
    "name": "全国大学生自然资源科技作品大赛",
    "id": "whu:2025:3:6",
-   "sites": [],
+   "sites": [
+    {
+     "title": "中国自然资源学会",
+     "url": "https://www.csnr.org.cn/",
+     "scope": "学会参考",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办中国自然资源学会 “国地杯”第八届全国大学生自然资源科技作品大赛的通知（第1号）",
@@ -1390,7 +1453,14 @@
   {
    "name": "全国大学生房地产策划大赛",
    "id": "whu:2025:3:7",
-   "sites": [],
+   "sites": [
+    {
+     "title": "中国建设教育协会",
+     "url": "https://www.ccen.com.cn/",
+     "scope": "协会参考",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办第十八届全国大学生房地产与城市更新策划大赛暨第三届全国大学生物业管理职业技能大赛的通知-中国建设教育协会",
@@ -1402,7 +1472,13 @@
   {
    "name": "SuperMap杯全国高校GIS大赛（湖北赛区）",
    "id": "whu:2025:3:8",
-   "sites": [],
+   "sites": [
+    {
+     "title": "SuperMap杯全国高校GIS大赛",
+     "url": "https://www.giscontest.com/cn/",
+     "scope": "总赛参考"
+    }
+   ],
    "notices": [
     {
      "title": "第24届 SuperMap 赛程",
@@ -1451,7 +1527,13 @@
   {
    "name": "全国大学生节能减排社会实践与科技竞赛",
    "id": "whu:2025:3:11",
-   "sites": [],
+   "sites": [
+    {
+     "title": "节能减排大赛",
+     "url": "https://www.jienengjianpai.org/",
+     "scope": "赛事入口"
+    }
+   ],
    "notices": [
     {
      "title": "关于第十九届全国大学生节能减排社会实践与科技竞赛参赛事宜的集中答疑公告",
@@ -1509,7 +1591,14 @@
      "scope": "赛事入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "〖本科〗徕卡杯第十六届全国大学生金相技能大赛院内选拔报名通知-材料科学与工程学院",
+     "url": "https://cl.fzu.edu.cn/info/1072/19921.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "全国大学生机器人大赛（区域赛）",
@@ -1642,8 +1731,19 @@
   {
    "name": "“中国电机工程学会杯”全国大学生电工数学建模竞赛",
    "id": "whu:2025:3:23",
-   "sites": [],
+   "sites": [
+    {
+     "title": "电工数学建模竞赛通知",
+     "url": "https://shumo.neepu.edu.cn/tzgg.htm",
+     "scope": "赛事入口"
+    }
+   ],
    "notices": [
+    {
+     "title": "2026 年电工数学建模竞赛",
+     "url": "https://www.saikr.com/vse/EECMCM2026",
+     "scope": "报名平台"
+    },
     {
      "title": "第十八届“中国电机工程学会杯”全国大学生电工数学建模竞赛报名通知（最后一轮）-电气工程学院",
      "url": "https://ee.neepu.edu.cn/info/1146/41307.htm",
@@ -1811,7 +1911,13 @@
   {
    "name": "全国周培源大学生力学竞赛",
    "id": "whu:2025:3:33",
-   "sites": [],
+   "sites": [
+    {
+     "title": "周培源力学竞赛",
+     "url": "http://zpy.cstam.org.cn/index.aspx",
+     "scope": "赛事入口 · HTTP"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办第十一届盐城工学院基础力学竞赛暨第十六届全国周培源大学生力学竞赛选拔赛的通知-盐城工学院创新创业实践教育中心",
@@ -1878,7 +1984,13 @@
   {
    "name": "全国高等院校学生“斯维尔杯”BIM-CIM 创新大赛",
    "id": "whu:2025:3:38",
-   "sites": [],
+   "sites": [
+    {
+     "title": "斯维尔杯",
+     "url": "http://ds.pmsjy.com/",
+     "scope": "赛事入口 · HTTP"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办第十八届全国高等院校学生“斯维尔杯”数字城市创新技术与应用大赛的通知-中国建设教育协会",
@@ -2043,7 +2155,13 @@
   {
    "name": "全国高校AIGC数智建筑与文创产品设计大赛",
    "id": "whu:2025:4:8",
-   "sites": [],
+   "sites": [
+    {
+     "title": "大赛报名平台",
+     "url": "http://www.keeyii.cn/baoming",
+     "scope": "赛事入口 · HTTP"
+    }
+   ],
    "notices": [
     {
      "title": "〖赛事通知〗|2026（第三届）全国高校AIGC数智建筑与文创产品设计大赛邀你来战",
@@ -2080,7 +2198,13 @@
   {
    "name": "全国大学生声景设计竞赛",
    "id": "whu:2025:4:11",
-   "sites": [],
+   "sites": [
+    {
+     "title": "中国声学学会竞赛平台",
+     "url": "https://www.aschina.org.cn/asccontest/index.html#/indexcontest_id=06e5bbaed1a50c2f5c2f7b38947c6794",
+     "scope": "赛事入口"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办第五届“全国大学生声景设计竞赛”的通知_重庆市声学学会",
@@ -2099,7 +2223,14 @@
      "scope": "相关资料"
     }
    ],
-   "notices": [],
+   "notices": [
+    {
+     "title": "第六届绿色建筑技能大赛 2023",
+     "url": "https://www.ccen.com.cn/info/1150/5221.htm",
+     "scope": "往届通知",
+     "monitor": false
+    }
+   ],
    "info": "历史资料，尚未核实新一届报名安排。"
   },
   {
@@ -2296,7 +2427,13 @@
   {
    "name": "全国大学生电子设计竞赛——信息科技前沿专题邀请赛",
    "id": "whu:2025:4:24",
-   "sites": [],
+   "sites": [
+    {
+     "title": "全国大学生电子设计竞赛",
+     "url": "http://nuedc.xjtu.edu.cn",
+     "scope": "总赛参考 · HTTP"
+    }
+   ],
    "notices": [
     {
      "title": "关于组织2026年全国大学生电子设计竞赛信息科技前沿专题赛的通知-信息发布-全国大学生电子设计竞赛培训网",
@@ -2468,7 +2605,14 @@
      "scope": "相关总赛或分项入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "2026 年嵌入式芯片与系统设计竞赛",
+     "url": "https://xiyou.edu.cn/info/2104/87092.htm",
+     "scope": "其他高校参考 · 非武大报名",
+     "monitor": false
+    }
+   ]
   },
   {
    "name": "全国大学生新一代信息通信技术大赛（省赛）",
@@ -2784,7 +2928,13 @@
      "scope": "相关总赛或分项入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "赛事报名 | 2026年ICPC国际大学生程序设计竞赛全国邀请赛（深圳）报名正式启动！ | 香港中文大学（深圳）数据科学学院",
+     "url": "https://sds.cuhk.edu.cn/event/2358",
+     "scope": "深圳站通知"
+    }
+   ]
   },
   {
    "name": "中国大学生服务外包创新创业大赛",
@@ -2955,7 +3105,13 @@
   {
    "name": "全国大学生测绘学科创新创业智能大赛—测绘技能竞赛",
    "id": "whu:2025:5:18",
-   "sites": [],
+   "sites": [
+    {
+     "title": "武汉大学测绘学科竞赛专栏",
+     "url": "https://smt.whu.edu.cn/sshd/dxscxcyznds.htm",
+     "scope": "总赛参考"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办2026年全国大学生测绘学科创新创业智能大赛的一号通知",
@@ -2969,7 +3125,13 @@
   {
    "name": "全国大学生测绘学科创新创业智能大赛—开发设计竞赛",
    "id": "whu:2025:5:19",
-   "sites": [],
+   "sites": [
+    {
+     "title": "武汉大学测绘学科竞赛专栏",
+     "url": "https://smt.whu.edu.cn/sshd/dxscxcyznds.htm",
+     "scope": "总赛参考"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办2026年全国大学生测绘学科创新创业智能大赛的一号通知",
@@ -2983,7 +3145,13 @@
   {
    "name": "全国大学生测绘学科创新创业智能大赛—科技论文竞赛",
    "id": "whu:2025:5:20",
-   "sites": [],
+   "sites": [
+    {
+     "title": "武汉大学测绘学科竞赛专栏",
+     "url": "https://smt.whu.edu.cn/sshd/dxscxcyznds.htm",
+     "scope": "总赛参考"
+    }
+   ],
    "notices": [
     {
      "title": "关于举办2026年全国大学生测绘学科创新创业智能大赛的一号通知",
@@ -2997,7 +3165,14 @@
   {
    "name": "湖北省大学生测绘学科创新创业智能大赛—测绘技能竞赛",
    "id": "whu:2025:5:21",
-   "sites": [],
+   "sites": [
+    {
+     "title": "湖北测绘竞赛2024",
+     "url": "http://ch3.whu.edu.cn/whdx_2024/",
+     "scope": "往届入口 · HTTP",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办《2024年“南方测绘杯”湖北省大学生测绘学科创新创业智能大赛》 的通知-武汉大学测绘学院",
@@ -3010,7 +3185,14 @@
   {
    "name": "湖北省大学生测绘学科创新创业智能大赛—开发设计竞赛",
    "id": "whu:2025:5:22",
-   "sites": [],
+   "sites": [
+    {
+     "title": "湖北测绘竞赛2024",
+     "url": "http://ch3.whu.edu.cn/whdx_2024/",
+     "scope": "往届入口 · HTTP",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办《2024年“南方测绘杯”湖北省大学生测绘学科创新创业智能大赛》 的通知-武汉大学测绘学院",
@@ -3023,7 +3205,14 @@
   {
    "name": "湖北省大学生测绘学科创新创业智能大赛—科技论文竞赛",
    "id": "whu:2025:5:23",
-   "sites": [],
+   "sites": [
+    {
+     "title": "湖北测绘竞赛2024",
+     "url": "http://ch3.whu.edu.cn/whdx_2024/",
+     "scope": "往届入口 · HTTP",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办《2024年“南方测绘杯”湖北省大学生测绘学科创新创业智能大赛》 的通知-武汉大学测绘学院",
@@ -3036,7 +3225,14 @@
   {
    "name": "武汉大学大学生测绘学科创新创业智能大赛—地球物理技能竞赛",
    "id": "whu:2025:5:24",
-   "sites": [],
+   "sites": [
+    {
+     "title": "武汉大学测绘学院通知",
+     "url": "https://www.sgg.whu.edu.cn/ztwz/xxgk/tzgg.htm",
+     "scope": "学院参考",
+     "monitor": false
+    }
+   ],
    "notices": [
     {
      "title": "关于举办2024年武汉大学大学生测绘学科创新创业智能大赛的通知-武汉大学测绘学院",
@@ -3124,14 +3320,28 @@
      "scope": "分项入口"
     }
    ],
-   "notices": [],
+   "notices": [
+    {
+     "title": "2026年“黄鹤杯”网络安全人才创新大赛Q&A问答 | 通知公告 | 武汉市网络安全协会",
+     "url": "https://www.whcsa.org.cn/portal/article/index/id/916/cid/18.html",
+     "scope": "地方赛事参考 · 认定待核实",
+     "monitor": false
+    }
+   ],
    "info": "黄鹤杯为武汉市 CTF 相关赛事示例，具体认定须向学院核实。"
   },
   {
    "name": "全国大学生网络安全辩论赛",
    "id": "whu:2025:5:30",
    "sites": [],
-   "notices": [],
+   "notices": [
+    {
+     "title": "太湖印记 · 网络安全辩论赛 2023",
+     "url": "https://edudigital123.com/article/24959/",
+     "scope": "往届转载",
+     "monitor": false
+    }
+   ],
    "background": {
     "title": "武汉大学·2017年比赛报道",
     "url": "https://news.whu.edu.cn/info/1002/49505.htm",
@@ -3259,7 +3469,8 @@
     {
      "title": "Shine+学科竞赛 | 国家级学科竞赛报名参赛预通知-药学院",
      "url": "https://cop.sztu.edu.cn/info/1117/2558.htm",
-     "scope": "高校发布 · 仅供参考"
+     "scope": "高校发布 · 仅供参考",
+     "monitor": false
     }
    ]
   },
@@ -3680,7 +3891,13 @@
   {
    "name": "中国青年创青春大赛",
    "id": "whu:2025:6:29",
-   "sites": [],
+   "sites": [
+    {
+     "title": "创青春",
+     "url": "http://cqc.yeeol.com",
+     "scope": "赛事入口 · HTTP"
+    }
+   ],
    "notices": [
     {
      "title": "创青春报名说明",
@@ -3898,7 +4115,13 @@
      "scope": "赛事入口"
     }
    ],
-   "notices": []
+   "notices": [
+    {
+     "title": "第七届国际中文教育微课大赛 · 个人系列赛由学校推荐获取参赛码",
+     "url": "https://tmc.tangce.net/user/about.action",
+     "scope": "赛事说明"
+    }
+   ]
   },
   {
    "name": "全国大学生数字贸易综合技能大赛--来华留学生赛道",
