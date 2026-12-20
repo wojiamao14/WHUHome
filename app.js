@@ -50,6 +50,7 @@ function goBack(){
  if(modal.open){modal.close();return true}
  if(page==='geo'&&guideActive){guideStop(false);return true}
  if(page==='geo'&&finder){
+  if(sheetOpen){revealDetails(false);$('routeGrip').focus({preventScroll:true});return true}
   if(!$('findList').hidden){
    $('findList').hidden=true;$('findWhere').blur();$('findWhere').value=finder.goal?.n||'';$('findClear').hidden=!finder.goal
    if(finder.goal&&finder.start)chooseDestination(finder.goal)
@@ -333,8 +334,20 @@ function ask(q){
 $('askForm').onsubmit=e=>{e.preventDefault();let q=$('ask').value.trim();if(q)ask(q);$('ask').blur()}
 document.querySelectorAll('#examples button').forEach(b=>b.onclick=()=>{$('ask').value=b.textContent;ask(b.textContent)})
 $('exchange').onclick=()=>{toggleTime(false);let a=$('origin').value;$('origin').value=$('target').value;$('target').value=a;answer('');recalc()}
-for(let id of ['origin','target','avoid'])$(id).onchange=()=>{answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
-$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else renderRoutes(false)}
+for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
+ if(finder&&id==='avoid'&&finder.start&&finder.goal){
+  const avoid=$('avoid')
+  $('optionWarning').textContent=''
+  if(avoid.checked&&!engine.route(finder.start,finder.goal,0,true)){
+   avoid.checked=false
+   $('optionWarning').textContent='避开台阶后没有连通路线，已保留原方案。'
+   return
+  }
+  chooseDestination(finder.goal)
+  return
+ }
+ answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
+$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else renderRoutes(false);if(finder&&selected)drawChoices()}
 $('buffer').onchange=()=>timing();$('arrival').oninput=()=>{timing();mapUI.updateSun()}
 function recalc(){
  endExplore()
@@ -490,9 +503,116 @@ $('fixStart').onclick=()=>{
 }
 
 // Destination-first map. Keep transient fixes separate from manually saved trips.
+// The planner and map share the actual controls, so selections and calendar checks stay in sync.
+const routeDock=$('findDock'),routeTray=$('routeTray'),routeDetails=$('routeDetails')
+const plannerParts=['.settings','#notice','#schedule','#leave','#add','#why','.plot'].map((selector,i)=>{
+ const el=document.querySelector(selector),anchor=document.createComment(selector)
+ el.before(anchor)
+ return {el,anchor,slot:$(i===0?'walkSettings':i<5?'walkTiming':'walkTerrain')}
+})
+function movePlanner(inside){
+ for(const {el,anchor,slot} of plannerParts){
+  if(inside)slot.append(el)
+  else anchor.after(el)
+ }
+}
+function detailTurns(){
+ const list=$('walkTurns')
+ list.replaceChildren()
+ const add=(sign,name,tip)=>{
+  const item=document.createElement('li')
+  item.innerHTML='<i>'+sign+'</i><div><b>'+esc(name)+'</b><small>'+esc(tip)+'</small></div>'
+  list.append(item)
+ }
+ add('●',finder.manual?finder.start.n:'我的位置','起点')
+ let at=0
+ for(const step of guideOf().steps(selected)){
+  const end=step.kind==='end'
+  const title=end?finder.goal.n:navTurnName[step.kind]+(step.road?'进入'+step.road:'')
+  add(end?'◆':step.kind==='left'?'↰':'↱',title,'步行 '+navMeters(step.at-at)+(end?' 后到达':''))
+  at=step.at
+ }
+}
+let sheetOpen=false,drag=null,ignoreClick=0
+function sheetLimit(){
+ const box=routeDock.parentElement.getBoundingClientRect()
+ const fixed=routeDock.offsetHeight-routeDetails.offsetHeight
+ const side=window.matchMedia('(max-height:560px) and (orientation:landscape)').matches
+ const head=side?0:$('findPanel').getBoundingClientRect().bottom-box.top+14
+ const gap=Math.max(0,box.bottom-routeDock.getBoundingClientRect().bottom)
+ return Math.max(85,Math.floor(box.height-head-gap-fixed))
+}
+function slideDetails(px){
+ routeDetails.style.height=px+'px'
+ // Cancel the extra flex height so the map stays still underneath the sheet.
+ routeDock.style.marginTop=-px+'px'
+}
+function revealDetails(open,instant=false){
+ sheetOpen=!!(open&&finder&&selected&&!routeTray.hidden&&!guideActive)
+ drag=null
+ routeDock.classList.toggle('dragging',instant)
+ routeDock.classList.toggle('expanded',sheetOpen)
+ for(const el of [$('routeGrip'),$('routeMore')])el.setAttribute('aria-expanded',String(sheetOpen))
+ $('routeGrip').setAttribute('aria-label',sheetOpen?'收起路线详情':'展开路线详情')
+ $('routeMoreText').textContent=sheetOpen?'收起详情 ⌄':'上滑看详情 ⌃'
+ routeDetails.toggleAttribute('inert',!sheetOpen)
+ routeDetails.setAttribute('aria-hidden',String(!sheetOpen))
+ if(!sheetOpen){routeDetails.scrollTop=0;mapUI?.stopRun()}else $('optionWarning').textContent=''
+ slideDetails(sheetOpen?sheetLimit():0)
+ if(instant){void routeDock.offsetHeight;routeDock.classList.remove('dragging')}
+ if(sheetOpen)mapUI.profileDraw()
+}
+function toggleDetails(){revealDetails(!sheetOpen)}
+$('play').addEventListener('click',()=>{if(sheetOpen)revealDetails(false)},true)
+$('findKinds').insertAdjacentHTML('beforeend','<button id="geoTools">更多工具</button>')
+$('geoTools').onclick=()=>$('walkTools').click()
+$('routeGrip').onclick=$('routeMore').onclick=toggleDetails
+routeTray.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||!finder)return
+ ignoreClick=0
+ drag={id:e.pointerId,y:e.clientY,initial:routeDetails.offsetHeight,limit:sheetLimit(),time:performance.now()}
+})
+routeTray.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const dy=drag.y-e.clientY
+ if(!drag.moved){
+  if(Math.abs(dy)<6)return
+  drag.moved=true
+  routeTray.setPointerCapture(e.pointerId)
+  routeDock.classList.add('dragging')
+ }
+ slideDetails(Math.max(0,Math.min(drag.limit,drag.initial+dy)))
+})
+function finishDrag(e){
+ if(!drag||drag.id!==e.pointerId)return
+ const d=drag
+ drag=null
+ if(!d.moved)return
+ ignoreClick=performance.now()+350
+ const dy=d.y-e.clientY,fast=Math.abs(dy)>18&&Math.abs(dy)/(performance.now()-d.time+1)>.32
+ revealDetails(e.type==='pointercancel'?sheetOpen:fast||Math.abs(dy)>55?dy>0:d.initial+dy>d.limit/2)
+}
+routeTray.onpointerup=routeTray.onpointercancel=finishDrag
+routeTray.addEventListener('click',e=>{
+ if(e.detail&&performance.now()<ignoreClick){e.preventDefault();e.stopPropagation()}
+},true)
+let pullY=null
+routeDetails.addEventListener('touchstart',e=>{
+ pullY=routeDetails.scrollTop<=0&&e.touches.length===1&&!e.target.closest('select,input,button,canvas')?e.touches[0].clientY:null
+},{passive:true})
+routeDetails.addEventListener('touchmove',e=>{
+ if(pullY===null)return
+ const dy=e.touches[0].clientY-pullY
+ if(dy<0||routeDetails.scrollTop>0){pullY=null;return}
+ if(dy>5&&e.cancelable)e.preventDefault()
+ if(dy>60){pullY=null;revealDetails(false)}
+},{passive:false})
+window.addEventListener('resize',()=>{if(sheetOpen)revealDetails(true,true)})
+$('fromPoi').onclick=()=>$('findOrigin').click()
 let finder=null
 function exitFinder(){
  if(!finder)return
+ revealDetails(false,true);movePlanner(false)
  finder=null
  $('geo').classList.remove('finding','hasRoutes')
  $('findWhere').value='';$('findList').hidden=true
@@ -501,6 +621,7 @@ function exitFinder(){
 function enterFinder(goal=null,focus=false){
  openGeo()
  finder={goal,start:null,pending:false,at:0,manual:false}
+ movePlanner(true)
  $('geo').classList.add('finding')
  if(goal){appendRoutePoint(goal);$('target').value=goal.n}
  $('findWhere').value=goal?.n||''
@@ -516,6 +637,8 @@ function finderStatus(message){
  if(!finder)return
  const {goal,start,pending}=finder
  const ready=!!(goal&&start&&selected&&!pending)
+ if(!ready)revealDetails(false,true)
+ $('fromPoi').textContent=manualName()
  $('findTitle').textContent=goal?.n||'武汉大学'
  $('findStatus').textContent=message
  $('findOrigin').textContent=start?'改起点':'选起点'
@@ -528,8 +651,10 @@ function finderStatus(message){
  $('geo').classList.toggle('hasRoutes',ready)
  $('routeTray').hidden=!ready
  $('routeChoices').replaceChildren()
+ $('allowSteps').hidden=!(start&&goal&&start.id!==goal.id&&!selected&&$('avoid').checked)
  if(ready)drawChoices()
 }
+function manualName(){return finder?.manual&&finder.start?finder.start.n:'我的位置'}
 function drawChoices(){
  const box=$('routeChoices')
  box.replaceChildren()
@@ -547,6 +672,7 @@ function drawChoices(){
   }
   box.append(el)
  }
+ detailTurns()
  const stairs=selected.stairs?'台阶路段 '+Math.ceil(selected.stairs)+' 米':'无已标台阶'
  $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+'树木 '+selected.trees+'% · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
 }
@@ -579,7 +705,7 @@ function finderFix(msg,xy,accuracy){
 function chooseDestination(p){
  const f=finder
  if(!f||guideActive)return
- if(f.goal?.id!==p.id)currentMode=0
+ if(f.goal?.id!==p.id){currentMode=0;revealDetails(false,true);$('optionWarning').textContent=''}
  f.goal=p
  $('findList').hidden=true;$('findWhere').value=p.n;$('findWhere').blur();$('findClear').hidden=false
  appendRoutePoint(p);$('target').value=p.n
@@ -593,13 +719,18 @@ function chooseDestination(p){
  openingMap=true
  try{recalc()}finally{openingMap=false}
  if(!selected){
-  finderStatus(p.id===f.start.id?'你已在目的地附近':'暂无可用路线，请在规划中调整偏好')
+  if(p.id!==f.start.id&&$('avoid').checked){
+   finderStatus('避开已标台阶后没有连通路线。')
+   return
+  }
+  finderStatus(p.id===f.start.id?'你已在目的地附近':'暂无可用路线，请更换起点或终点')
   return
  }
  finderStatus('从'+(f.manual?f.start.n:'我的位置')+'出发 · '+(routes.length>1?routes.length+' 条路线可选':'1 条路线'))
 }
 function searchCampus(){
  if(!finder)return
+ if(sheetOpen)revealDetails(false)
  const q=$('findWhere').value.trim(),list=$('findList')
  $('findClear').hidden=!q;list.replaceChildren();list.hidden=false
  const aliases=q?engine.parse(q).matches:[]
@@ -641,11 +772,16 @@ function startChoice(demo){
   return
  }
  if(!selected||selected.path[0]!==f.start.id||selected.path.at(-1)!==f.goal.id)return
+ revealDetails(false,true)
  beginNav(demo)
+}
+$('allowSteps').onclick=()=>{
+ $('avoid').checked=false
+ chooseDestination(finder.goal)
 }
 $('findGo').onclick=()=>startChoice(false)
 $('findTrial').onclick=()=>startChoice(true)
-$('findPlan').onclick=()=>{
+$('walkTools').onclick=()=>{
  const {start,goal}=finder
  exitFinder()
  if(start)$('origin').value=start.n
@@ -676,7 +812,7 @@ for(const [label,key] of [['食堂','bowl'],['图书馆','book'],['教学楼','c
  const b=document.createElement('button')
  b.innerHTML=icon(key)+label
  b.onclick=()=>{$('findWhere').value=label;searchCampus()}
- $('findKinds').append(b)
+ $('geoTools').before(b)
 }
 let guideEngine=null,nav=null
 function guideOf(){return guideEngine||(guideEngine=createGuide(DATA.net))}
@@ -893,7 +1029,7 @@ function guideStop(silent){
   $('findTrial').focus({preventScroll:true})
  }else if(finder&&!silent){
   selected=null;routes=[];routePlan=null
-  finder.start=null
+  finder.start=null;finder.manual=false
   mapUI.set(null,finder.goal,[],null,false)
   $('wide').click()
   finderStatus('导航已结束 · 再次出发时重新定位')

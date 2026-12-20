@@ -313,7 +313,7 @@ body.walking{overflow:hidden}
 #findPanel #findWhere{padding:0 8px;height:44px;font-size:16px;background:transparent;min-width:0;border:none;box-shadow:none;outline:none;margin:0;flex:1}
 #findWhere::-webkit-search-cancel-button{display:none}
 #findPanel svg{width:20px;height:20px;flex:none;vertical-align:middle}
-#findPanel #findPlan{display:grid;justify-items:center;align-content:center;gap:1px;font-size:11px}
+#findDock #allowSteps{margin-top:8px;color:#845015;background:#fff3dd;border-radius:12px;width:100%}
 #findPanel #findClear{font-size:22px}
 #findList{margin-top:9px;padding:6px 12px;overflow:auto;max-height:min(52dvh,430px);overscroll-behavior:contain}
 #findList p{margin:10px 3px;font-size:13px;color:#617571}
@@ -378,3 +378,56 @@ body.walking{overflow:hidden}
 #phoneArrow svg{display:block;width:48px;height:48px}
 @media(max-height:600px){.walk #navOrientation{flex-direction:row;align-items:center;top:6px;left:6px;gap:4px}#navOrientation #phoneStatus{padding:5px 7px;font-size:11px}#navCompass{padding-right:7px;font-size:11px}}
 #navOrientation #phoneStatus[hidden]{display:none}
+
+/* Route preview with a pinned action row and a sliding detail area. */
+#findPair{flex:1;min-width:0}
+#findPanel #fromPoi{display:none}
+.finding.hasRoutes #findPanel #fromPoi{display:block;width:100%;text-align:left;padding:0 32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:38px;font-size:15px}
+.finding.hasRoutes .findTop{padding:5px 10px 5px 3px}
+.finding.hasRoutes #findForm{background:white;border-top:1px solid #e9efeb;border-radius:0;padding-left:0}
+.finding.hasRoutes #findForm .ico{display:none}
+.finding.hasRoutes #findForm:before,.finding.hasRoutes #fromPoi:before{content:"";width:9px;height:9px;border-radius:50%;background:#e45f4a;margin-left:10px;flex:none}
+.finding.hasRoutes #fromPoi:before{display:inline-block;background:#00a376;margin:0 13px 1px -22px}
+.finding.hasRoutes #findPanel #findWhere{padding-left:13px;font-weight:600;font-size:15px;height:38px}
+.finding.hasRoutes:not(.walk) #zooms{top:calc(113px + env(safe-area-inset-top))}
+.finding:not(.walk) #findDock.hasRoutes{padding-top:0;flex:none;min-width:0;transition:margin-top .29s cubic-bezier(.22,.78,.24,1);box-shadow:0 -5px 24px #15392e21}
+#findDock.hasRoutes .fdRow{display:none}
+#findDock #routeTray{touch-action:none;user-select:none;cursor:grab;padding:0;margin:0}
+#findDock #routeGrip{display:flex;align-items:center;justify-content:center;width:100%;min-height:25px;cursor:grab}
+#routeGrip span{display:block;width:42px;height:5px;background:#c9d4d0;border-radius:6px}
+#findDock #routeMore{width:100%;padding:0;display:flex;align-items:center;justify-content:space-between;min-height:41px;gap:6px}
+#findDock #routeMeta{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left;font-weight:500;margin:0}
+#routeMoreText{color:#00755e;font-size:12px;white-space:nowrap}
+#findDock #routeActions{background:white;padding-top:5px}
+#findDock #routeDetails{height:0;overflow:hidden;overscroll-behavior:contain;transition:height .29s cubic-bezier(.22,.78,.24,1);scrollbar-width:thin;min-height:0}
+#findDock.expanded #routeDetails{overflow-y:auto;border-radius:15px}
+#findDock.expanded #routeActions{box-shadow:0 -5px 15px #16372d0c}
+.finding:not(.walk) #findDock.dragging,#findDock.dragging #routeDetails{transition:none}
+#findDock.dragging #routeGrip span{background:#008572}
+#routeContent{display:grid;gap:10px;padding-bottom:12px}
+#routeContent section{background:#f3f7f5;padding:14px;border-radius:16px;min-width:0}
+#routeContent h3{color:#153e37;font-size:15px;margin:0 0 9px}
+#routeContent .settings{margin:0}
+#routeContent select,#routeContent input{background:#fff}
+#routeContent #schedule{border:0;padding:0}
+#routeContent #add{display:block;width:100%;background:#dcefe8;color:#006453;border-radius:13px}
+#routeContent #add:disabled{opacity:.6}
+#routeContent #optionWarning{font-size:13px;color:#9a420e;margin-bottom:0}
+#routeContent #optionWarning:empty{display:none}
+.finding:not(.walk) #walkTerrain .plot{display:block!important;padding:9px 0 0}
+#findDock #play{padding:0 4px;font-size:12px}
+#routeContent #why small{display:block}
+#walkTurns{margin:0;padding:0;list-style:none}
+#walkTurns li{position:relative;display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 0}
+#walkTurns i{color:#08765e;background:white;display:grid;place-items:center;font-size:17px;font-style:normal;width:30px;height:30px;border-radius:50%}
+#walkTurns li:last-child i{color:#d85137}
+#findDock #walkTools{border-radius:13px;background:#eef4f2}
+@media(max-width:360px){#routeContent section{padding:10px}#findDock #routeChoices button{padding:7px}}
+@media(max-height:560px) and (orientation:landscape){
+ .finding:not(.walk) #findDock.hasRoutes{top:auto;overflow:visible;bottom:0}
+ #findDock #routeGrip{min-height:20px}
+ #findDock #routeChoices button{padding:5px 8px}
+ #findDock #routeChoices b{font-size:17px}
+ #findDock #routeMore{min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){.finding:not(.walk) #findDock.hasRoutes,#findDock #routeDetails{transition:none}}

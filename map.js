@@ -337,7 +337,7 @@ function campusMap(m,data,onPoint){
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
   const preview=finder&&finder.goal&&selected&&!walking
   const left=preview&&width>=820?430:0
-  const top=preview?95:0
+  const top=preview?130:0
   zoom=clamp(Math.min((width-left-124)/Math.max(hiX-lowX,100),(Math.max(45,height-top-100))/Math.max(hiY-lowY,100)),.045,2.1)
   center=[(hiX+lowX)/2+(14-left/2)/zoom,(hiY+lowY)/2-(15+top*.35)/zoom];scale=zoom;request()
  }
@@ -452,7 +452,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {profileDraw,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

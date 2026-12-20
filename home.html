@@ -94,14 +94,28 @@
  <div id="findPanel">
   <div class="findTop">
    <button id="findBack" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
-   <form id="findForm" role="search"><i data-i="lookup"></i><input type="search" enterkeyhint="search" autocomplete="off" maxlength="60" id="findWhere" placeholder="你要去哪儿？" aria-label="搜索武大目的地"><button type="button" id="findClear" hidden aria-label="清空搜索">×</button></form>
-   <button id="findPlan"><i data-i="pathway"></i>规划</button>
+   <div id="findPair"><button id="fromPoi" aria-label="更改起点"></button><form id="findForm" role="search"><i data-i="lookup"></i><input type="search" enterkeyhint="search" autocomplete="off" maxlength="60" id="findWhere" placeholder="你要去哪儿？" aria-label="搜索武大目的地"><button type="button" id="findClear" hidden aria-label="清空搜索">×</button></form>
+   </div>
   </div>
   <div id="findList" hidden></div>
  </div>
  <div id="findDock">
   <div class="fdRow"><div><strong id="findTitle">武汉大学</strong><small id="findStatus" role="status"></small></div><button id="findOrigin">选起点</button></div>
-  <div id="routeTray" hidden><div id="routeChoices" role="group" aria-label="步行路线选择"></div><p id="routeMeta" aria-live="polite"></p></div>
+  <button id="allowSteps" hidden>查看包含台阶的路线</button>
+  <div id="routeTray" hidden>
+   <button id="routeGrip" aria-label="展开路线详情" aria-expanded="false" aria-controls="routeDetails"><span></span></button>
+   <div id="routeChoices" role="group" aria-label="步行路线选择"></div>
+   <button id="routeMore" aria-controls="routeDetails" aria-expanded="false"><span id="routeMeta"></span><b id="routeMoreText">上滑看详情 ⌃</b></button>
+  </div>
+  <div id="routeDetails" aria-label="路线规划详情" role="region" inert>
+   <div id="routeContent">
+    <section><h3>步行偏好</h3><div id="walkSettings"></div><p id="optionWarning" role="status"></p></section>
+    <section><h3>出发时间</h3><div id="walkTiming"></div></section>
+    <section><h3>沿途路况</h3><div id="walkTerrain"></div></section>
+    <section><h3>步行指引</h3><ol id="walkTurns"></ol></section>
+    <button id="walkTools">更多出行工具 · 空档往返、光照与问路 ›</button>
+   </div>
+  </div>
   <div id="routeActions" hidden><button id="findTrial" hidden>模拟</button><button id="findGo" hidden>开始导航</button></div>
   <div id="findKinds"></div>
  </div>
