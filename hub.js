@@ -222,6 +222,7 @@ return {f,...LX.contestDates(f,live)}
   $('lxFilters').oninput=view;view()
  }
  function route(p,start){
+  if(!start){enterFinder(p);$('target').value=p.n;return}
   openGeo()
   if(start){$('origin').value=start;$('speed').value='72';$('buffer').value='5'}
   $('target').value=p.n;currentMode=0;recalc()

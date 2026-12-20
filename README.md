@@ -2,12 +2,12 @@
 
 ## 珞序 P1 · 竞赛报名资料
 
-[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.3.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.3.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.4.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.4.0)
 
 本版在 WHUHome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
 
 - 珞竞默认进入赛事库。点「近期截止」查看已知报名节点，点详情核对官网、通知和 2025 年认定记录。参见 [P1 数据覆盖与限制](P1-REPORT.md)。按级别、推荐单位或名称查找，点详情查看页码、原表备注。只记录历史认定。切换「自建」查看标注的模拟届次或本机导入的数据。复制 example.md 中的表格到「导入」，预览后勾选保存。可选用 PyMuPDF 1.26.5 执行 python recognition.py "原表.pdf" 从指定的 2025 年附件重建 recognition.json。源码包只含结构化数据，不含用户 PDF。赛事库会额外读取公开的 `contest-feed/live.json`（.github/workflows/contests.yml 定时生成），把官网/通知页自动提取的日期节点显示在详情「自动检查节点」中；网页版直接请求，安卓走现有的 Campus.request 桥。同步失败时优先读取本机缓存，再使用随包资料。关注后在前台检查变更，点「提醒」核对记录。也可点「提取通知日期」粘贴通知，在本地解析或使用已配置的 AI 代理复核，再确认加入珞知。
-- 珞娱「空档」可手选起点，路网随包提供，无需地图密钥。地图定位仅在主动请求时使用。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
+- 珞娱「空档」可手选起点，路网随包提供，无需地图密钥。进入珞境地图会请求一次定位。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
 - 珞竞或珞娱右上角「AI 设置」可填可信 HTTPS 聊天补全代理完整 URL 与模型。服务端管理密钥、限制调用和允许的来源。浏览器需允许跨域访问，建议从本机 HTTP 预览。网页不持久化代理设置。响应 choices[0].message.content 为 JSON 数组字符串，拆解返回 1 至 5 个含 name 和 cost 的对象，排序返回至多 5 个候选数字 ID。未配置、超时或格式错误时保留本地方案。
 - 使用 Python 3.9+ 和 Node 22+。依次运行 python bundle.py、node test.cjs、node domain.test.cjs、node guide.test.cjs、python scan.test.py、node qa.cjs、node qa.cjs --native 和 python pages.py。后两组界面测试需 Windows 上的 Edge。安卓及源码包验证见下文。无新增运行时依赖。
 
@@ -25,7 +25,7 @@
 
 <img src="docs/lobby.png" alt="WHUHome 首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
-在珞境选好目的地，点地图下方「导航」进入步行导航。点「模拟」可免定位试走，暂停、拖动进度或跳到下一步。导航箭头代表规划路线方向，不代表手机朝向。拖动地图后点「回到位置」恢复跟随。设备支持时可开启语音。离开导航或到达终点附近后停止定位。详见[定位与隐私说明](WHUHome.md#我的位置)。
+打开珞境自动请求一次前台定位。搜索目的地后，点结果右侧的「导航」直接从当前位置出发，点名称先看路线。只有一个匹配结果时，也可按键盘搜索键出发。定位未完成时可取消自动出发。权限不足、精度不足或超出范围时可手选起点。右上角「规划」保留详细设置和模拟导航。点「模拟」可免定位试走，暂停、拖动进度或跳到下一步。导航箭头代表规划路线方向，不代表手机朝向。拖动地图后点「回到位置」恢复跟随。设备支持时可开启语音。离开导航或到达终点附近后停止定位。详见[定位与隐私说明](WHUHome.md#我的位置)。
 
 ## 试试这几句话
 

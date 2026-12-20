@@ -33,6 +33,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ exitFinder()
  resetMealTrip()
  $('hub').hidden=true;clearFix()
  mapUI?.stopRun()
@@ -48,6 +49,14 @@ function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
  if(page==='geo'&&guideActive){guideStop(false);return true}
+ if(page==='geo'&&finder){
+  if(!$('findList').hidden){
+   $('findList').hidden=true;$('findWhere').blur();$('findWhere').value=finder.goal?.n||'';$('findClear').hidden=!finder.goal
+   if(finder.goal&&finder.start)chooseDestination(finder.goal,false)
+   return true
+  }
+  if(finder.goal&&!mealReturn){resetBrowse();return true}
+ }
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(page!=='lobby'){home();return true}
  return false
@@ -87,11 +96,11 @@ function paintLobby(){
  }
  showWeather()
 }
-$('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>{openGeo();$('wide').click()}
+$('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>enterFinder()
 for(const [id,action] of Object.entries({findNews:'quickSearch',myPlans:'planner',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
-$('mySpot').onclick=()=>{openGeo();$('locate').click()}
+$('mySpot').onclick=()=>enterFinder()
 function reveal(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
-$('planWalk').onclick=()=>{openGeo();reveal($('ask'))}
+$('planWalk').onclick=()=>enterFinder(null,true)
 $('freeTime').onclick=()=>{openGeo();toggleTime(true);reveal($('kind'))}
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
 window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing()}
@@ -153,6 +162,7 @@ function setSelect(el){
 }
 let openingMap=false
 function openGeo(plan){
+ exitFinder()
  answer('')
  toggleTime(false)
  proceed('geo')
@@ -188,6 +198,13 @@ function openGeo(plan){
  try{recalc()}finally{openingMap=false}
 }
 function showPoint(p){
+ if(finder){
+  $('findList').hidden=true;$('findWhere').blur()
+  openSheet(p.n,'<p>校园道路接入点 · 偏差约 '+p.offset+' 米</p><button class="primary" id="useTo">导航到这里</button><button class="alt" id="useFrom">设为起点</button>')
+  $('useTo').onclick=()=>{modal.close();chooseDestination(p,true)}
+  $('useFrom').onclick=()=>{modal.close();manualStart(p)}
+  return
+ }
  openSheet(p.n,'<p>'+p.kind+' · 地点参考点距路网节点约 '+p.offset+' 米。</p><p>接入处地表高程约 '+Math.round(engine.elevation(...engine.pts[p.id]))+' 米。请核对实际出入口。</p><button class="primary" id="useTo">设为终点</button><button class="alt" id="useFrom">设为起点</button>')
  for(let [id,field] of [['useTo','target'],['useFrom','origin']])$(id).onclick=()=>{modal.close();toggleTime(false);appendRoutePoint(p);$(field).value=p.n;answer('');recalc()}
 }
@@ -258,6 +275,7 @@ $('useNext').onclick=()=>{
  windowQuery();toast('距「'+n.name+'」还有 '+mins+' 分钟'+(mins>240?'，按 240 分钟估算':''))
 }
 function ask(q){
+ exitFinder()
  toggleTime(false)
  let {matches,mode,avoid,kind,similarity}=engine.parse(q)
  let requested=engine.parseClock(q)
@@ -349,7 +367,7 @@ function renderRoutes(reset){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
   timing();return
  }
- if(!openingMap)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ if(!openingMap&&!finder)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  let extra=Math.round(selected.length-routes[0].length),gain=selected.trees-routes[0].trees
  let note=routes.length===1?'三种偏好得到同一条路径。':selected===routes[0]?'当前是距离最短的走法。':'相较最短路，多走 '+extra+' 米，树木比例'+(gain===0?'相近':(gain>0?'高 ':'低 ')+Math.abs(gain)+' 个百分点')+'。'
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'
@@ -422,13 +440,20 @@ function clearFix(){
 $('fixClear').onclick=clearFix
 $('locate').onclick=()=>{
  clearFix()
+ if(finder){
+  selected=null;routes=[];routePlan=null
+  finder.start=null;finder.manual=false;finder.pending=true
+  mapUI.set(null,finder.goal,[],null,false)
+  finderStatus(finder.auto?'正在定位，成功后将自动开始导航':'正在获取你的位置…')
+ }
  const id=fixId
  $('fixPanel').hidden=false;$('fixInfo').textContent='正在获取一次位置，不会持续跟踪。'
  $('locate').disabled=true;$('locate').querySelector('span').textContent='定位中…'
- function finish(msg){
+ function finish(msg,xy,accuracy){
   clearTimeout(fixTimer);fixId++
   $('fixInfo').textContent=msg
   $('locate').disabled=false;$('locate').querySelector('span').textContent='重新定位'
+  finderFix(msg,xy,accuracy)
  }
  function fail(e){
   if(id!==fixId)return
@@ -450,7 +475,7 @@ $('locate').onclick=()=>{
   if(offset>45)return finish(info+'附近 45 米内没有路网节点，请手动选点。')
   fixPoint={id:index,n:'路点 '+index,offset:Math.round(offset),kind:'地图选点',xy:engine.pts[index].slice()}
   $('fixStart').hidden=false
-  finish(info+'距路网约 '+fixPoint.offset+' 米。设为起点后会在本机记住路点。')
+  finish(info+'距路网约 '+fixPoint.offset+' 米。设为起点后会在本机记住路点。',[x,y],c.accuracy)
  }
  if(!window.isSecureContext||!navigator.geolocation)return finish('请使用 HTTPS 网页或支持定位的设备，也可在地图上点选起点。')
  fixTimer=setTimeout(()=>fail({code:3}),25000)
@@ -464,6 +489,163 @@ $('fixStart').onclick=()=>{
  $('fixInfo').textContent='已将附近路点设为起点。蓝点仅表示上次定位，清除蓝点会保留路线。'
 }
 
+// Destination-first map. Keep transient fixes separate from manually saved trips.
+let finder=null
+function exitFinder(){
+ if(!finder)return
+ finder=null
+ $('geo').classList.remove('finding')
+ $('findWhere').value='';$('findList').hidden=true
+ clearFix()
+}
+function enterFinder(goal=null,focus=false){
+ openGeo()
+ finder={goal,start:null,pending:false,at:0,manual:false,auto:false}
+ $('geo').classList.add('finding')
+ if(goal){appendRoutePoint(goal);$('target').value=goal.n}
+ $('findWhere').value=goal?.n||''
+ $('findClear').hidden=!goal
+ $('findList').hidden=true
+ currentMode=0
+ mapUI.set(null,goal,[],null,false)
+ $('wide').click()
+ $('locate').click()
+ if(focus){$('findWhere').focus({preventScroll:true});searchCampus()}
+}
+function finderStatus(message){
+ if(!finder)return
+ const {goal,start,pending,manual}=finder
+ $('findTitle').textContent=goal?.n||'武汉大学'
+ $('findStatus').textContent=message
+ $('findOrigin').textContent=start?'改起点':'选起点'
+ $('findGo').hidden=!goal
+ $('findGo').textContent=finder.auto&&pending?'取消':'导航'
+ $('findKinds').hidden=!!goal
+}
+function resetBrowse(){
+ if(!finder)return
+ const f=finder
+ selected=null;routes=[];routePlan=null
+ f.goal=null;f.auto=false
+ $('findWhere').value='';$('findClear').hidden=true;$('findList').hidden=true
+ mapUI.set(null,null,[],null,false)
+ if(f.start)mapUI.locate({xy:f.manual?f.start.xy:f.xy,accuracy:f.manual?0:f.acc})
+ finderStatus(f.start?f.label:f.pending?'正在获取你的位置…':'请重新定位或选择起点')
+}
+function finderFix(msg,xy,accuracy){
+ const f=finder
+ if(!f||guideActive)return
+ f.pending=false
+ if(!fixPoint||accuracy>40){
+  f.auto=false
+  finderStatus(fixPoint?'定位精度不足，请重新定位或选择起点':msg.replace('，已保留原路线',''))
+  return
+ }
+ f.start=fixPoint;f.xy=xy;f.acc=accuracy;f.at=Date.now()
+ f.label='我的位置 · 精度约 '+Math.ceil(accuracy)+' 米'
+ appendRoutePoint(f.start)
+ $('origin').value=f.start.n
+ finderStatus(f.label)
+ if(f.goal&&$('findList').hidden)chooseDestination(f.goal,f.auto)
+ else if(!$('findList').hidden)searchCampus()
+}
+function chooseDestination(p,go){
+ const f=finder
+ if(!f||guideActive)return
+ f.goal=p;f.auto=go
+ $('findList').hidden=true;$('findWhere').value=p.n;$('findWhere').blur();$('findClear').hidden=false
+ appendRoutePoint(p);$('target').value=p.n
+ if(!f.start||!f.manual&&Date.now()-f.at>60000){
+  mapUI.set(null,p,[],null,false)
+  if(!f.pending&&go){$('locate').click();return}
+  finderStatus(f.pending?(go?'正在定位，成功后将自动开始导航':'正在获取你的位置…'):'请重新定位或选择起点')
+  return
+ }
+ f.auto=false
+ $('origin').value=f.start.n
+ openingMap=true
+ try{recalc()}finally{openingMap=false}
+ if(!selected){
+  finderStatus(p.id===f.start.id?'你已在目的地附近':'暂无可用路线，请在规划中调整偏好')
+  return
+ }
+ finderStatus((f.manual?f.start.n:'我的位置')+' 出发 · '+engine.estimate(selected,+$('speed').value)+' 分钟 · '+navMeters(selected.length))
+ if(go)beginNav(false)
+}
+function searchCampus(){
+ if(!finder)return
+ const q=$('findWhere').value.trim(),list=$('findList')
+ finder.auto=false
+ $('findGo').textContent='导航'
+ $('findClear').hidden=!q;list.replaceChildren();list.hidden=false
+ const aliases=q?engine.parse(q).matches:[]
+ const source=finder.start?.xy
+ const distance=p=>source?Math.hypot(p.xy[0]-source[0],p.xy[1]-source[1]):Infinity
+ const hits=places.filter(p=>!q||p.n.includes(q)||p.kind===q||aliases.includes(p))
+ hits.sort((a,b)=>Number(b.n===q)-Number(a.n===q)||distance(a)-distance(b))
+ const hint=document.createElement('p')
+ hint.textContent=!hits.length?'未找到地点，可返回地图点选目的地':q?'点地点看路线，点导航直接出发':source?'附近地点 · 直线距离':'校园地点'
+ list.append(hint)
+ for(const p of hits){
+  const row=document.createElement('div'),name=document.createElement('button'),go=document.createElement('button')
+  row.className='findResult'
+  name.innerHTML=esc(p.n)+'<small>'+esc(p.kind)+(source?' · 直线 '+navMeters(distance(p)):'')+'</small>'
+  name.onclick=()=>chooseDestination(p,false)
+  go.textContent='导航';go.setAttribute('aria-label','导航到'+p.n);go.onclick=()=>chooseDestination(p,true)
+  row.append(name,go);list.append(row)
+ }
+ list.scrollTop=0
+}
+$('findWhere').oninput=searchCampus
+$('findWhere').onfocus=searchCampus
+$('findWhere').onclick=()=>{if($('findList').hidden)searchCampus()}
+$('findForm').onsubmit=e=>{
+ e.preventDefault()
+ if(e.isComposing)return
+ searchCampus()
+ const items=$('findList').querySelectorAll('.findResult')
+ if(items.length===1&&$('findWhere').value.trim())items[0].lastElementChild.click()
+ else $('findWhere').blur()
+}
+$('findClear').onclick=()=>{resetBrowse();$('findWhere').focus()}
+$('findBack').onclick=goBack
+$('findGo').onclick=()=>{
+ if(finder.auto&&finder.pending){finder.auto=false;finderStatus('正在获取你的位置…');return}
+ chooseDestination(finder.goal,true)
+}
+$('findPlan').onclick=()=>{
+ const {start,goal}=finder
+ exitFinder()
+ if(start)$('origin').value=start.n
+ if(goal)$('target').value=goal.n
+ openingMap=true
+ try{recalc()}finally{openingMap=false}
+ if(!start)answer('当前没有可用定位，请核对规划起点。')
+ reveal($('ask'))
+}
+function manualStart(p){
+ const f=finder
+ clearFix()
+ f.pending=false;f.auto=false;f.manual=true;f.start=p;f.label='从 '+p.n+' 出发'
+ appendRoutePoint(p);$('origin').value=p.n
+ $('findList').hidden=true
+ mapUI.set(null,f.goal,[],null,false)
+ mapUI.locate({xy:p.xy,accuracy:0})
+ finderStatus(f.label)
+ if(f.goal)chooseDestination(f.goal,false)
+}
+$('findOrigin').onclick=()=>{
+ openSheet('选择起点','<div class="lx"><button id="usePosition">重新定位</button><label>校园地点<select id="manualSpot"><option value="">请选择起点</option></select></label><p>也可关闭此面板，在地图上点选路口。</p></div>')
+ setSelect($('manualSpot'))
+ $('manualSpot').onchange=e=>{const p=byName(e.target.value);if(p){modal.close();manualStart(p)}}
+ $('usePosition').onclick=()=>{modal.close();$('locate').click()}
+}
+for(const [label,key] of [['食堂','bowl'],['图书馆','book'],['教学楼','cap'],['体育馆','terrain'],['地标','loc']]){
+ const b=document.createElement('button')
+ b.innerHTML=icon(key)+label
+ b.onclick=()=>{$('findWhere').value=label;searchCampus()}
+ $('findKinds').append(b)
+}
 let guideEngine=null,nav=null
 function guideOf(){return guideEngine||(guideEngine=createGuide(DATA.net))}
 const navMeters=d=>d>=1000?(d/1000).toFixed(1)+' 公里':Math.round(d)+' 米'
@@ -557,7 +739,14 @@ function guideStop(silent){
  document.body.classList.remove('walking');$('geo').classList.remove('walk')
  $('guideBar').hidden=true;$('guideStart').hidden=false
  mapUI.navigate(null);mapUI.fit()
- if(!silent){$('navGo').focus({preventScroll:true});$('navGo').scrollIntoView({block:'center'})}
+ if(finder&&!silent){
+  selected=null;routes=[];routePlan=null
+  finder.start=null;finder.auto=false
+  mapUI.set(null,finder.goal,[],null,false)
+  $('wide').click()
+  finderStatus('导航已结束 · 再次出发时重新定位')
+  $('findGo').focus({preventScroll:true})
+ }else if(!silent){$('navGo').focus({preventScroll:true});$('navGo').scrollIntoView({block:'center'})}
 }
 function navReplan(){
  if(!nav||nav.demo||!guideLastXY||nav.stale||nav.ended)return

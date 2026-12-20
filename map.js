@@ -9,7 +9,7 @@ function campusMap(m,data,onPoint){
   fix=point
   if(fix){
    stopRun();center=fix.xy.slice()
-   zoom=scale=clamp(Math.min(cv.clientWidth,cv.clientHeight)/Math.max(220,fix.accuracy*3),.1,2)
+   zoom=scale=clamp(Math.min(cv.clientWidth,cv.clientHeight)/Math.max(finder?460:220,fix.accuracy*3),.1,2)
   }
   request()
  }
@@ -258,7 +258,7 @@ function campusMap(m,data,onPoint){
    if(!p||walking&&p===A)continue
    let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
    if(overview){circle(x,y,4.6,color,'#fff',2);continue}
-   circle(x,y,7,color,'#fff',3);badge(x,y,txt+' · '+p.n,color,true)
+   circle(x,y,7,color,'#fff',3);badge(x,y,p===A&&finder&&!finder.manual?'我的位置':txt+' · '+p.n,color,true)
   }
   if(walking){const [u,v]=screen(walking.xy);labels.push([u-26,v-24,u+26,v+25])}
   if(!overview)for(let p of m.places){
@@ -267,6 +267,22 @@ function campusMap(m,data,onPoint){
    if(labels.some(([l,t,r,b])=>x>l-5&&x<r+5&&y>t-6&&y<b+6))continue
    circle(x,y,3.5,'#537467','#fff',1.6)
    if(scale>.32||['地标','自习','展览'].includes(p.kind))badge(x,y,p.n,'#ffffffda',false)
+  }
+  if(finder&&!walking&&scale>.32){
+   const shown=new Set()
+   ctx.font='600 11px system-ui';ctx.textBaseline='middle';ctx.textAlign='center'
+   for(const [a,b,,id] of lines){
+    if(!id||shown.has(id))continue
+    const label=data.net.names[id]
+    if(!label||label.length>9)continue
+    const [u,v]=screen(pts[a]),[x,y]=screen(pts[b]),cx=(u+x)/2,cy=(v+y)/2
+    if(cx<45||cy<100||cy>height-65||cx>width-52||Math.hypot(x-u,y-v)<label.length*8)continue
+    if(labels.some(([l,t,r,b])=>cx>l-38&&cx<r+38&&cy>t-22&&cy<b+22))continue
+    if(fix){const [fx,fy]=screen(fix.xy);if(Math.hypot(cx-fx,cy-fy)<55)continue}
+    shown.add(id);labels.push([cx-38,cy-18,cx+38,cy+18])
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.atan2(y-v,x-u)+(x<u?Math.PI:0))
+    ctx.lineWidth=3;ctx.strokeStyle='#fffffa';ctx.strokeText(label,0,0);ctx.fillStyle='#647369';ctx.fillText(label,0,0);ctx.restore()
+   }
   }
   if(fix){
    const [x,y]=screen(fix.xy)
@@ -289,10 +305,11 @@ function campusMap(m,data,onPoint){
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
   ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
   ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
-  ctx.fillStyle='#133b32';ctx.save();ctx.translate(26,66);ctx.rotate(rotation);ctx.fillText('↑ N',-10,0);ctx.restore()
+  ctx.fillStyle='#133b32';ctx.save();ctx.translate(26,finder&&!walking?110:66);ctx.rotate(rotation);ctx.fillText('↑ N',-10,0);ctx.restore()
  }
  function fit(){
   if(!cv.clientWidth)return
+  if(!A){if(fix)locate(fix);else $('wide').click();return}
   width=cv.clientWidth;height=cv.clientHeight
   let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
@@ -421,7 +438,7 @@ function campusMap(m,data,onPoint){
  }
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
- new ResizeObserver(()=>{if(A&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
+ new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
  return {navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){

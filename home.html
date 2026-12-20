@@ -91,6 +91,18 @@
  <div id="layout">
  <section class="mapBox">
  <div id="mealTrip" hidden><button id="backMeal">‹ 吃什么</button><strong id="mealStop"></strong><button id="mealStart">改起点</button></div>
+ <div id="findPanel">
+  <div class="findTop">
+   <button id="findBack" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <form id="findForm" role="search"><i data-i="lookup"></i><input type="search" enterkeyhint="search" autocomplete="off" maxlength="60" id="findWhere" placeholder="你要去哪儿？" aria-label="搜索武大目的地"><button type="button" id="findClear" hidden aria-label="清空搜索">×</button></form>
+   <button id="findPlan"><i data-i="pathway"></i>规划</button>
+  </div>
+  <div id="findList" hidden></div>
+ </div>
+ <div id="findDock">
+  <div class="fdRow"><div><strong id="findTitle">武汉大学</strong><small id="findStatus" role="status"></small></div><button id="findOrigin">选起点</button><button id="findGo" hidden>导航</button></div>
+  <div id="findKinds"></div>
+ </div>
  <div id="mapPanel">
  <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
  <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button></div>

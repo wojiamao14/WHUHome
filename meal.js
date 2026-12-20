@@ -12,24 +12,20 @@ function btn(text,run,selected=false,parent=$('#content')){
 }
 function showDiningMap(p,button){
  const top=window.scrollY
- openGeo()
+ enterFinder(p)
  mealReturn={top,button}
  $('#mealTrip').hidden=false
  document.getElementById('target').value=p.n
- currentMode=0
- openingMap=true
- try{recalc()}finally{openingMap=false}
- const from=document.getElementById('origin').value
- answer(from===p.n?'起点和目的地相同，请另选起点。':'从'+from+'去'+p.n+'。可修改起点或点“我的位置”重新定位。')
+
  scrollTo(0,0)
 }
 $('#backMeal').onclick=()=>{
  if(!mealReturn)return
  const {top,button}=mealReturn
- clearFix();mapUI.stopRun();resetMealTrip();proceed('meals')
+ exitFinder();clearFix();mapUI.stopRun();resetMealTrip();proceed('meals')
  scrollTo(0,top);button.focus({preventScroll:true})
 }
-$('#mealStart').onclick=()=>reveal($('#origin'))
+$('#mealStart').onclick=()=>finder?$('#findOrigin').click():reveal($('#origin'))
 function placeLink(name){
  const label=String(name||'').trim()
  const aliases=new Map([['湖滨学生食堂','湖滨食堂'],['枫园学生食堂','枫园食堂']])
