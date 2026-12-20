@@ -23,7 +23,7 @@ modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.
 let timer
 function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',3000)}
 let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=null,requestPlan=null
-let guideActive=false,guideWatch=null,guideLastXY=null,guideLastAcc=0,guideRoute=null,guideLastStatus=null
+let guideActive=false,guideWatch=null,guideLastXY=null,guideLastAcc=0,guideRoute=null
 const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
 let lastEntry='luo'
@@ -47,6 +47,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
+ if(page==='geo'&&guideActive){guideStop(false);return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(page!=='lobby'){home();return true}
  return false
@@ -209,7 +210,7 @@ function windowQuery(){
  endExplore()
  const duration=Number($('free').value),stay=Number($('stayFor').value),kind=$('kind').value
  if(!$('free').value||!$('stayFor').value||!$('free').checkValidity()||!$('stayFor').checkValidity()){
-  selected=null;routes=[];timing();$('options').replaceChildren();$('why').textContent='请修改空档条件。';const start=byName($('origin').value);mapUI.set(start,start,[],null)
+  selected=null;routes=[];$('navQuick').hidden=$('guideStart').disabled=$('navDemo').disabled=true;timing();$('options').replaceChildren();$('why').textContent='请修改空档条件。';const start=byName($('origin').value);mapUI.set(start,start,[],null)
   $('result').textContent='空档须为 5–240 分钟，停留为 0–180 分钟。';return
  }
  const a=byName($('origin').value),speed=Number($('speed').value),avoid=$('avoid').checked
@@ -236,7 +237,7 @@ function windowQuery(){
  }
  if(reach.fit.length)pick(reach.fit[0])
  else{
-  routes=[];selected=null
+  routes=[];selected=null;$('navQuick').hidden=$('guideStart').disabled=$('navDemo').disabled=true
   mapUI.set(a,a,[],null)
   $('options').replaceChildren();$('why').textContent='本次空档没有可行方案。修改条件或退出空档模式可恢复普通路线。';timing()
  }
@@ -337,8 +338,12 @@ function renderRoutes(reset){
   options.append(el)
  }
  mapUI.set(a,b,routes,selected,reset)
- $('guideStart').disabled=!selected
- if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY)guidePaint(guideLastXY,guideLastAcc);else if(!guideRoute)guideStop()}
+ $('navQuick').hidden=$('navDemo').disabled=$('guideStart').disabled=!selected
+ if(selected){
+  $('navGoal').textContent='去 '+b.n
+  $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+modes[currentMode]
+ }
+ if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
  $('notice').textContent=''
  if(!selected){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
@@ -459,78 +464,190 @@ $('fixStart').onclick=()=>{
  $('fixInfo').textContent='已将附近路点设为起点。蓝点仅表示上次定位，清除蓝点会保留路线。'
 }
 
-let guideEngine=null,guideJustReplanned=false
-function guideOf(){if(!guideEngine)guideEngine=createGuide(DATA.net);return guideEngine}
-function guideSay(msg,off){$('guideInfo').textContent=msg;$('guideBar').classList.toggle('off',!!off)}
+let guideEngine=null,nav=null
+function guideOf(){return guideEngine||(guideEngine=createGuide(DATA.net))}
+const navMeters=d=>d>=1000?(d/1000).toFixed(1)+' 公里':Math.round(d)+' 米'
+const navTurnName={left:'左转',right:'右转',end:'到达终点'}
+function navHeader(kind,title,detail,warn=false){
+ const arrows={left:'M46 54V29Q46 21 38 21H10M23 8L10 21L23 34',right:'M18 54V29Q18 21 26 21H54M41 8L54 21L41 34',straight:'M32 55V9M14 27L32 9L50 27',end:'M14 56V10H51L43 23L51 36H14',alert:'M32 10L57 53H7ZM32 25V34M32 44V44.1'}
+ $('navPath').setAttribute('d',arrows[kind])
+ $('navMain').textContent=title
+ $('guideInfo').textContent=detail
+ $('guideBar').classList.toggle('off',warn)
+}
+function navSpeak(key,msg){
+ if(!nav.voice||nav.spoken===key)return
+ nav.spoken=key
+ try{
+  speechSynthesis.cancel()
+  const u=new SpeechSynthesisUtterance(msg)
+  u.lang='zh-CN'
+  speechSynthesis.speak(u)
+ }catch{toast('设备不支持语音播报')}
+}
+function navRelease(){
+ if(guideWatch!==null){navigator.geolocation?.clearWatch(guideWatch);guideWatch=null}
+ clearInterval(nav.timer);clearInterval(nav.clock)
+}
+function navSummary(d,ratio){
+ const min=Math.ceil(d/+$('speed').value)
+ $('navEta').textContent=min+' 分钟'
+ $('navDistance').textContent=navMeters(d)
+ $('navDestination').textContent=cn(Date.now()+min*60000).slice(11,16)+' 预计到达 · '+$('target').value
+ $('navProgress').firstElementChild.style.width=100*ratio+'%'
+}
+function navProblem(title,msg){
+ nav.count=0;nav.stale=true
+ $('guideReplan').hidden=true
+ navHeader('alert',title,msg,true)
+ $('navEta').textContent='等待定位'
+ $('navDistance').textContent=''
+ $('navDestination').textContent='前往 '+$('target').value
+}
 function guidePaint(xy,acc){
- if(!guideActive||!selected)return
- const g=guideOf().progress(selected,xy,{limit:40})
+ if(!nav||!selected)return
+ const g=guideOf().progress(selected,xy)
  if(!g)return
- const turn=g.next
- let msg
- if(!g.on){
-  if(guideJustReplanned)msg='已按当前位置重新规划，距新路线约 '+Math.round(g.off)+' 米，请向路线靠拢。剩余 '+Math.round(g.remain)+' 米。'
-  else msg='已偏离路线约 '+Math.round(g.off)+' 米。剩余约 '+Math.round(g.remain)+' 米，可点“从当前位置重新规划”。'
-  $('guideReplan').hidden=!guideJustReplanned?false:true
-  guideSay(msg+(acc>80?' 定位精度约 '+Math.ceil(acc)+' 米，仅供参考。':''),true)
- }else{
-  $('guideReplan').hidden=true
-  const dir=turn.kind==='left'?'左转':turn.kind==='right'?'右转':'到达终点'
-  const road=turn.road?'，进入 '+turn.road:''
-  msg=g.remain<25?'接近终点，剩余约 '+Math.round(g.remain)+' 米。'
-    :turn.kind==='end'?'沿当前道路前往终点，剩余约 '+Math.round(g.remain)+' 米。'
-    :'前方约 '+Math.round(turn.away)+' 米'+dir+road+'。剩余约 '+Math.round(g.remain)+' 米。'
-  guideSay(msg+(acc>80?' 定位精度约 '+Math.ceil(acc)+' 米，仅供参考。':''),false)
- }
- guideJustReplanned=false
-}
-function guideStop(silent){
- const was=guideActive
- guideActive=false
- if(guideWatch!==null){try{navigator.geolocation?.clearWatch(guideWatch)}catch{}guideWatch=null}
- guideLastXY=null;guideLastAcc=0;guideRoute=null;guideJustReplanned=false
- $('guideBar').hidden=true;$('guideBar').classList.remove('off');$('guideInfo').textContent=''
- $('guideStart').hidden=false;$('guideReplan').hidden=true
- if(!silent&&was)toast('已停止行进。')
-}
-$('guideStop').onclick=()=>guideStop(false)
-$('guideStart').onclick=()=>{
- if(guideActive||!selected)return
- if(!window.isSecureContext||!navigator.geolocation||typeof navigator.geolocation.watchPosition!=='function'){
-  $('guideBar').hidden=false;$('guideReplan').hidden=true
-  guideSay('当前环境不支持持续定位。请使用 HTTPS 网页或支持定位的设备，也可停止后手动选点。',true)
+ const verdict=guideOf().assess(g,acc,nav.count)
+ nav.count=verdict.count
+ nav.last=Date.now()
+ nav.stale=false
+ $('navMode').textContent=nav.demo?'模拟导航 · 8 倍速':'步行导航 · 精度 ±'+Math.ceil(acc)+' 米'
+ if(verdict.state==='weak')return navProblem('定位信号弱','精度不足，已暂停路线判断')
+ nav.g=g
+ const p=guideOf().pointAt(nav.m,g.dist),n=g.next
+ const arrived=verdict.state==='arrived'&&(!nav.demo||nav.s>=nav.m.total)
+ const off=!g.on
+ const ahead=guideOf().pointAt(nav.m,g.dist+9).xy
+ if(g.remain>9)p.angle=Math.atan2(ahead[0]-p.xy[0],p.xy[1]-ahead[1])
+ $('guideReplan').hidden=!off||nav.demo
+ mapUI.navigate({xy:g.off<12?p.xy:xy,accuracy:acc,angle:g.off<12?p.angle:null,dist:g.dist,measure:nav.m,follow:nav.follow})
+ navSummary(arrived?0:g.remain,arrived?1:g.dist/g.total)
+ if(arrived){
+  nav.ended=true;navRelease()
+  $('guideStop').textContent='完成'
+  $('navMode').textContent=nav.demo?'模拟结束':'已停止定位'
+  $('navEta').textContent='已到达'
+  $('navDestination').textContent=$('target').value
+  navHeader('end','到达终点附近','请按现场标识寻找入口')
+  $('navPause').textContent='重播'
+  navSpeak('end','已到达终点附近')
   return
  }
- guideActive=true;guideWatch=null
- guideLastXY=null;guideLastAcc=0;guideRoute=selected;guideJustReplanned=false
- $('guideStart').hidden=true;$('guideReplan').hidden=true;$('guideBar').hidden=false;$('guideBar').classList.remove('off')
- guideSay('正在获取位置，开启后会持续定位直到点“停止行进”或离开此页。',false)
- try{
-  guideWatch=navigator.geolocation.watchPosition(pos=>{
-   if(!guideActive)return
-   const {west,north,mx,my,w,h}=DATA.raster,c=pos&&pos.coords
-   if(!c||![c.longitude,c.latitude,c.accuracy].every(Number.isFinite)||c.accuracy<0)return
-   const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
-   if(x<0||y<0||x>=w*mx||y>=h*my){guideSay('定位结果超出武大地图范围，继续尝试或手动选点。',true);return}
-   guideLastXY=[x,y];guideLastAcc=c.accuracy
-   mapUI.track({xy:[x,y],accuracy:c.accuracy},true)
-   guidePaint(guideLastXY,guideLastAcc)
-  },e=>{
-   if(!guideActive)return
-   guideSay(e&&e.code===1?'未获得定位权限。可在系统或浏览器设置中允许定位，或停止行进后手动选点。':e&&e.code===3?'定位超时，正在继续尝试。可移至室外。':'无法获取位置，正在继续尝试。请检查系统定位服务。',true)
-  },{enableHighAccuracy:true,maximumAge:2000,timeout:15000})
- }catch{
-  guideActive=false;guideWatch=null;$('guideStart').hidden=false
-  guideSay('无法开始持续定位，请检查浏览器定位权限。',true)
+ if(off){
+  navHeader('alert','偏离路线 '+navMeters(g.off),'已偏离规划路线，请核对附近道路',true)
+  $('navEta').textContent='等待回到路线';$('navDistance').textContent=''
+  $('navDestination').textContent='前往 '+$('target').value
+  navSpeak('off','已偏离路线，请注意周围道路')
+  if(nav.count>=3&&Date.now()-nav.replanAt>25000)navReplan()
+  return
  }
+ const near=n.away<=80,action=navTurnName[n.kind]
+ const text=near?(n.away<7?'即将':navMeters(n.away)+'后')+action:'直行 '+navMeters(n.away)
+ const road=n.kind==='end'?$('target').value:n.road
+ navHeader(near?n.kind:'straight',text,(near?(n.kind==='end'?'前方 · ':'转入 ')+(road||'校园道路'):(p.road||'沿当前道路')+' · 前方'+action)+' · 剩余 '+navMeters(g.remain))
+ navSpeak(n.at+'-'+(n.away<12?0:near?1:2),text+(near&&road?'，'+road:''))
 }
-$('guideReplan').onclick=()=>{
- if(!guideActive||!guideLastXY)return
+function guideStop(silent){
+ if(!nav)return
+ navRelease()
+ if(nav.voice)window.speechSynthesis?.cancel()
+ guideActive=false;guideLastXY=null;guideRoute=null
+ nav=null
+ document.body.classList.remove('walking');$('geo').classList.remove('walk')
+ $('guideBar').hidden=true;$('guideStart').hidden=false
+ mapUI.navigate(null);mapUI.fit()
+ if(!silent){$('navGo').focus({preventScroll:true});$('navGo').scrollIntoView({block:'center'})}
+}
+function navReplan(){
+ if(!nav||nav.demo||!guideLastXY||nav.stale||nav.ended)return
+ nav.count=0;nav.replanAt=Date.now()
  const near=guideOf().nearest(guideLastXY,80)
- if(!near){toast('当前位置附近 80 米内没有路网节点，无法重新规划。');return}
- const point={id:near.id,n:'路点 '+near.id,offset:Math.round(near.dist),kind:'地图选点',xy:engine.pts[near.id].slice()}
+ const point=near&&{id:near.id,n:'路点 '+near.id,offset:Math.round(near.dist),kind:'地图选点',xy:engine.pts[near.id].slice()}
+ if(!point||!engine.alternatives(point,byName($('target').value),$('avoid').checked).length){
+  navHeader('alert','暂无可用路线','请靠近校园道路后重试',true);return
+ }
  appendRoutePoint(point)
- guideJustReplanned=true
+ nav.follow=true;nav.spoken=''
  $('origin').value=point.n
  $('origin').dispatchEvent(new Event('change'))
+ if(nav&&!nav.ended)$('navMode').textContent='已按当前位置重新规划'
 }
+function navDemoTick(){
+ const p=guideOf().pointAt(nav.m,nav.s)
+ $('navSeek').value=1000*nav.s/nav.m.total
+ guidePaint(p.xy,0)
+}
+function navPlay(){
+ clearInterval(nav.timer)
+ nav.paused=false;nav.ended=false
+ $('navPause').textContent='暂停';$('guideStop').textContent='结束'
+ navDemoTick()
+ if(!nav.ended)nav.timer=setInterval(()=>{
+  if(document.hidden||modal.open)return
+  nav.s=Math.min(nav.m.total,nav.s+(+$('speed').value)*8/60*.25)
+  navDemoTick()
+ },250)
+}
+function beginNav(demo){
+ if(nav||!selected)return
+ clearFix()
+ guideActive=true;guideRoute=selected
+ const session=nav={demo,follow:true,count:0,s:0,m:guideOf().measure(selected),replanAt:0,last:Date.now(),voice:false}
+ mapUI.reach(null);mapUI.stopRun();mapUI.choose(0)
+ $('guideStart').hidden=true;$('guideBar').hidden=false;$('guideReplan').hidden=true
+ $('geo').classList.add('walk');document.body.classList.add('walking')
+ $('navMode').textContent=demo?'模拟导航':'步行导航'
+ $('navSim').hidden=!demo;$('guideStop').textContent='结束'
+ $('navVoice').hidden=!window.speechSynthesis||!window.SpeechSynthesisUtterance
+ $('navVoice').textContent='静音'
+ $('navCenter').textContent='跟随'
+ $('guideStop').focus({preventScroll:true})
+ mapUI.fit()
+ navSummary(selected.length,0)
+ if(demo)return navPlay()
+ navProblem('正在定位','请允许位置权限，结束导航后停止定位')
+ if(!window.isSecureContext||!navigator.geolocation?.watchPosition)return navProblem('无法定位','请使用 HTTPS 或返回规划页模拟导航')
+ nav.clock=setInterval(()=>{
+  if(!nav.stale&&Date.now()-nav.last>20000)navProblem('定位信号中断','正在尝试恢复定位')
+  else if(!nav.stale&&nav.g?.on)navSummary(nav.g.remain,nav.g.dist/nav.g.total)
+ },5000)
+ try{
+  guideWatch=navigator.geolocation.watchPosition(pos=>{
+   if(nav!==session||nav.ended)return
+   const {west,north,mx,my,w,h}=DATA.raster,c=pos.coords
+   const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
+   if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0||x<0||y<0||x>=w*mx||y>=h*my)return navProblem('超出地图范围','当前仅支持武汉大学校园路网')
+   guideLastXY=[x,y];guideLastAcc=c.accuracy
+   guidePaint(guideLastXY,guideLastAcc)
+  },e=>{
+   if(nav!==session||nav.ended)return
+   navProblem(e.code===1?'未获得定位权限':'暂时无法定位',e.code===1?'请在系统或浏览器中允许定位后重新开始':'请移至室外，正在重试')
+  },{enableHighAccuracy:true,maximumAge:2000,timeout:15000})
+ }catch{navProblem('无法启动定位','请检查设备权限')}
+}
+$('navGo').onclick=$('guideStart').onclick=()=>beginNav(false)
+$('navTrial').onclick=$('navDemo').onclick=()=>beginNav(true)
+$('guideStop').onclick=()=>guideStop(false)
+$('guideReplan').onclick=navReplan
+$('navVoice').onclick=()=>{
+ nav.voice=!nav.voice;nav.spoken=''
+ $('navVoice').textContent=nav.voice?'播报':'静音'
+ if(nav.voice)navSpeak('test',$('navMain').textContent)
+ else speechSynthesis.cancel()
+}
+$('navPause').onclick=()=>{
+ if(nav.ended){nav.s=0;navPlay()}
+ else if(nav.paused)navPlay()
+ else{nav.paused=true;clearInterval(nav.timer);$('navPause').textContent='继续'}
+}
+$('navSeek').oninput=()=>{
+ if(nav.ended){nav.paused=true;nav.ended=false;$('navPause').textContent='继续';$('guideStop').textContent='结束'}
+ nav.s=nav.m.total*+$('navSeek').value/1000;navDemoTick()
+}
+$('navSkip').onclick=()=>{if(!nav.ended){nav.s=Math.min(nav.m.total,nav.g.next.at+1);navDemoTick()}}
+$('navSteps').onclick=()=>openSheet('步行路线','<div class="lx"><p>'+esc($('origin').value)+' → '+esc($('target').value)+'</p>'+guideOf().steps(selected).map(n=>'<p class="lxRef">'+(n.at<(nav.g?.dist||0)?'已过 · ':'')+'距起点 '+navMeters(n.at)+'　<b>'+navTurnName[n.kind]+'</b> '+esc(n.road)+'</p>').join('')+'</div>')
+function navFree(){if(nav){nav.follow=false;$('navCenter').textContent='回到位置'}}
+$('navOverview').onclick=()=>{navFree();mapUI.overview()}
+$('navCenter').onclick=()=>{nav.follow=true;$('navCenter').textContent='跟随';mapUI.resume()}
+window.addEventListener('pagehide',()=>guideStop(true))

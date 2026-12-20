@@ -232,3 +232,61 @@ body:has(#courseView[open]){overflow:hidden}
 .cwBar button,.lx .cwLine{border:0;background:white;color:#12604f;padding:10px;border-radius:11px}
 .lx .cwLine{width:100%;white-space:pre-line;text-align:left;overflow-wrap:anywhere;background:#edf7f4;margin:5px 0}
 #lx-races.unread:after{content:'●';color:#c84b30}
+
+.navLaunch{display:flex;gap:8px;margin:12px 0}
+.navLaunch button{min-height:48px;flex:1;font-size:15px;font-weight:700;border-radius:16px}
+#navDemo{color:#13594d;background:#e3f3ec}
+.navLaunch #guideStart{margin:0;background:#00755e;color:white;flex:1.6}
+body.walking{overflow:hidden}
+#geo.walk{position:fixed;inset:0;z-index:40;width:100%;max-width:none;margin:0;padding:0;height:100%;height:100dvh;background:#fff;overflow:hidden}
+.walk .headGeo,.walk .workspace,.walk .mapBox>*:not(#mapPanel):not(#guideBar),.walk #layers,.walk #locate,.walk #fit{display:none!important}
+.walk #layout,.walk .mapBox{position:static;display:block;width:100%;height:100%;border:0;border-radius:0;margin:0;padding:0}
+.walk .mapBox{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0}
+.walk #guideBar:not([hidden]){display:contents}
+.walk #mapPanel{grid-row:2;height:100%;min-height:0;min-width:0;overflow:hidden;border-radius:0}
+.walk #zooms{top:12px;right:12px}
+.walk #credit{max-width:65%;font-size:9px}
+#navTop{grid-row:1;background:#006753;color:#fff;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 5px 16px #002f3026;z-index:1}
+.off #navTop{background:#92420e}
+#navTop small{color:#c1f4e1;font-size:12px;letter-spacing:.6px}
+.off #navTop small{color:#ffe0c5}
+#navMain{display:block;font-size:clamp(21px,5.7vw,30px);line-height:1.35;color:white;letter-spacing:-.4px}
+#navTurn{width:100%;height:auto}
+#guideInfo{font-weight:500;font-size:13px;line-height:1.45}
+#guideBar #navVoice{padding:0 8px;background:#ffffff22;border:1px solid #ffffff4a;color:white;min-width:46px}
+#navFoot{grid-row:3;background:white;box-shadow:0 -4px 24px #1736311c;z-index:1;padding:0 16px calc(12px + env(safe-area-inset-bottom));min-width:0}
+#navProgress{height:5px;background:#d8e9e5;margin:0 -16px 12px}
+#navProgress i{display:block;height:100%;background:#00a878;transition:width .35s}
+#navSummary,#navSim:not([hidden]){display:flex;gap:12px;align-items:center;justify-content:space-between}
+#navSim input{width:40%;flex:1;min-width:0;accent-color:#00785b}
+#navSummary strong{font-size:25px;color:#073e36;font-variant-numeric:tabular-nums}
+#navDistance{margin-left:10px;color:#46625d;font-weight:600;font-size:15px}
+#navDestination{font-size:13px;color:#486762;margin:2px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#guideBar #guideStop{background:#fff0ec;color:#a12d12;border:0;min-width:66px;font-weight:bold}
+#guideActions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+#guideActions button,#navSim button{padding:0 4px;min-width:0;border:0;background:#eff5f2;color:#23544e;font-size:13px;font-weight:600}
+#navSim button{padding:0 12px}
+#guideActions #navCenter,#guideActions #guideReplan{background:#006753;color:white}
+#guideActions #guideReplan{background:#ac4f15}
+@media(min-width:740px){
+ #navTop,#navFoot{padding-inline:calc((100vw - 650px)/2)}
+ #navProgress{margin-inline:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .walk .mapBox{grid-template-columns:1fr min(43%,340px);grid-template-rows:auto 1fr}
+ .walk #mapPanel{grid-area:1/1/3/2}
+ #navTop,#navFoot{grid-column:2;padding:8px 12px}
+ #navTop{grid-template-columns:40px 1fr auto;gap:6px}
+ #navMain,#navSummary strong{font-size:18px}
+ #navFoot{grid-row:2;overflow:auto}
+ #navProgress{margin:0 0 4px}
+ #navDestination{margin-bottom:4px}
+}
+
+#navQuick:not([hidden]){display:flex;align-items:center;padding:10px 12px;gap:6px;border-bottom:1px solid #e6eee9}
+#navQuick div{flex:1;min-width:0}
+#navQuick strong,#navQuick small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#navQuick strong{font-size:15px}
+#navQuick small{font-size:12px;color:#527269;margin-top:4px}
+#navQuick button{padding:0 14px;border-radius:15px;min-height:44px;background:#e8f4ef;color:#006753;font-size:15px;font-weight:700}
+#navQuick #navGo{background:#00755e;color:white}

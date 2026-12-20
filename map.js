@@ -67,8 +67,54 @@ function campusMap(m,data,onPoint){
  const roadPath=new Path2D(),stepsPath=new Path2D(),buildings=new Path2D()
  for(let [i,j,st]of lines){let p=st?stepsPath:roadPath;p.moveTo(...pts[i]);p.lineTo(...pts[j])}
  for(let g of shapes){if(g.length<3)continue;buildings.moveTo(...g[0]);for(let p of g.slice(1))buildings.lineTo(...p);buildings.closePath()}
- const screen=([x,y])=>[(x-center[0])*scale+width/2,(y-center[1])*scale+height/2]
- const world=(x,y)=>[center[0]+(x-width/2)/scale,center[1]+(y-height/2)/scale]
+ let walking=null,rotation=0,anim=0
+ function camera(immediate=false){
+  cancelAnimationFrame(anim)
+  if(!walking?.follow)return
+  const from=center.slice(),turn=-(walking.angle||0),r0=rotation
+  const delta=Math.atan2(Math.sin(turn-r0),Math.cos(turn-r0))
+  const ahead=walking.angle==null?0:cv.clientHeight*.13/zoom
+  const target=[walking.xy[0]-ahead*Math.sin(turn),walking.xy[1]-ahead*Math.cos(turn)]
+  const start=performance.now()
+  function move(t){
+   const ratio=immediate?1:Math.min(1,Math.max(0,(t-start)/220))
+   rotation=r0+delta*ratio
+   center=from.map((v,i)=>v+(target[i]-v)*ratio)
+   request()
+   if(ratio<1)anim=requestAnimationFrame(move)
+  }
+  move(start)
+ }
+ function navigate(point){
+  const first=!walking
+  walking=point;probe=null;fix=null
+  if(!point){cancelAnimationFrame(anim);rotation=0;request();return}
+  if(point.follow&&(first||!rotation&&scale<.45))zoom=scale=2
+  if(point.follow)camera(first)
+  request()
+ }
+ function overview(){
+  cancelAnimationFrame(anim)
+  if(walking)walking.follow=false
+  rotation=0;fit()
+ }
+ function resume(){
+  if(!walking)return
+  walking.follow=true;zoom=scale=2;camera()
+ }
+ function freeCamera(){
+  if(!walking)return
+  navFree();walking.follow=false;cancelAnimationFrame(anim)
+ }
+ function rotate(x,y,r){return [x*Math.cos(r)-y*Math.sin(r),x*Math.sin(r)+y*Math.cos(r)]}
+ function screen([x,y]){
+  const [u,v]=rotate((x-center[0])*scale,(y-center[1])*scale,rotation)
+  return [u+width/2,v+height/2]
+ }
+ function world(x,y){
+  const [u,v]=rotate(x-width/2,y-height/2,-rotation)
+  return [center[0]+u/scale,center[1]+v/scale]
+ }
  function request(){if(!frame)frame=requestAnimationFrame(paint)}
  function circle(x,y,r,fill,stroke,sw=2){
   ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill()
@@ -137,7 +183,7 @@ function campusMap(m,data,onPoint){
  function paint(){
   frame=0;width=cv.clientWidth;height=cv.clientHeight;if(!width||!height)return
   scale=zoom;setup(cv);ctx.save()
-  ctx.translate(width/2,height/2);ctx.scale(scale,scale);ctx.translate(-center[0],-center[1])
+  ctx.translate(width/2,height/2);ctx.rotate(rotation);ctx.scale(scale,scale);ctx.translate(-center[0],-center[1])
   ctx.lineCap='round';ctx.lineJoin='round'
   surroundings()
   ctx.save();ctx.clip(outline,'evenodd')
@@ -172,8 +218,29 @@ function campusMap(m,data,onPoint){
    for(let k of r.path)ctx.lineTo(...pts[k])
    ctx.strokeStyle=color;ctx.lineWidth=size/scale;ctx.stroke()
   }
-  for(let r of routes)if(r!==selected)path(r,'#7663acb8',3.4)
-  if(selected){path(selected,'#ffffffee',8);path(selected,'#006659',4.7)}
+  if(walking&&selected){
+   path(selected,'#ffffff',12);path(selected,'#005446',9);path(selected,'#00ac83',6)
+   ctx.beginPath();ctx.moveTo(...pts[selected.path[0]])
+   for(const g of walking.measure.segments){
+    if(g.start>walking.dist)break
+    const t=Math.min(1,(walking.dist-g.start)/(g.d||1))
+    ctx.lineTo(g.ax+(g.bx-g.ax)*t,g.ay+(g.by-g.ay)*t)
+   }
+   ctx.strokeStyle='#879c9d';ctx.lineWidth=9/scale;ctx.stroke()
+   let mark=walking.dist+38/scale
+   for(const g of walking.measure.segments){
+    while(mark<=g.start+g.d&&g.d>0){
+     const t=(mark-g.start)/g.d
+     ctx.save();ctx.translate(g.ax+t*(g.bx-g.ax),g.ay+t*(g.by-g.ay))
+     ctx.rotate(Math.atan2(g.by-g.ay,g.bx-g.ax));ctx.scale(1/scale,1/scale)
+     ctx.beginPath();ctx.moveTo(-3,-2);ctx.lineTo(0,0);ctx.lineTo(-3,2);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();ctx.restore()
+     mark+=54/scale
+    }
+   }
+  }else{
+   for(let r of routes)if(r!==selected)path(r,'#7663acb8',3.4)
+   if(selected){path(selected,'#ffffffee',8);path(selected,'#006659',4.7)}
+  }
   ctx.restore();labels=[]
   if(overview){
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
@@ -188,11 +255,12 @@ function campusMap(m,data,onPoint){
    }
   }
   for(let [p,color,txt]of [[A,'#07564d',A===B&&mealReturn?'目的地':'起'],[B===A?null:B,'#ad4722','终']]){
-   if(!p)continue
+   if(!p||walking&&p===A)continue
    let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
    if(overview){circle(x,y,4.6,color,'#fff',2);continue}
    circle(x,y,7,color,'#fff',3);badge(x,y,txt+' · '+p.n,color,true)
   }
+  if(walking){const [u,v]=screen(walking.xy);labels.push([u-26,v-24,u+26,v+25])}
   if(!overview)for(let p of m.places){
    if(p===A||p===B)continue
    let [x,y]=screen(pts[p.id]);if(x<12||x>width-12||y<58||y>height-34||x>width-60&&y<160)continue
@@ -205,16 +273,28 @@ function campusMap(m,data,onPoint){
    circle(x,y,Math.max(9,fix.accuracy*scale),'#1978f01c','#186de462',1)
    circle(x,y,7,'#116bec','#fff',3)
   }
+  if(walking){
+   const [x,y]=screen(walking.xy)
+   ctx.save();ctx.translate(x,y)
+   circle(0,0,Math.max(24,walking.accuracy*scale),'#167afa24','#2264ce50',1)
+   if(walking.angle==null)circle(0,0,10,'#166cf5','#fff',3)
+   else{
+    ctx.rotate(rotation+walking.angle);ctx.beginPath()
+    ctx.moveTo(0,-19);ctx.lineTo(14,14);ctx.lineTo(0,8);ctx.lineTo(-14,14);ctx.closePath()
+    ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#1465ed';ctx.fill()
+   }
+   ctx.restore()
+  }
   if(probe){let [x,y]=screen(probe.p);circle(x,y,9,'#f8a23a','#fff',3)}
   let unit=[10,20,50,100,200,500,1000].filter(n=>n*scale<=78).pop()||10
   ctx.fillStyle='#ffffffe6';ctx.fillRect(8,height-42,unit*scale+14,33);ctx.fillStyle='#21473e';ctx.fillRect(15,height-18,unit*scale,2)
   ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unit+' m',15,height-28)
-  ctx.fillStyle='#133b32';ctx.fillText('↑ N',14,67)
+  ctx.fillStyle='#133b32';ctx.save();ctx.translate(26,66);ctx.rotate(rotation);ctx.fillText('↑ N',-10,0);ctx.restore()
  }
  function fit(){
   if(!cv.clientWidth)return
   width=cv.clientWidth;height=cv.clientHeight
-  let list=routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
+  let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
   zoom=clamp(Math.min((width-124)/Math.max(hiX-lowX,100),(height-135)/Math.max(hiY-lowY,100)),.06,2.1)
   center=[(hiX+lowX)/2+14/zoom,(hiY+lowY)/2-15/zoom];scale=zoom;request()
@@ -222,7 +302,8 @@ function campusMap(m,data,onPoint){
  function setZoom(k,x=width/2,y=height/2){
   let fixed=world(x,y)
   scale=zoom=clamp(zoom*k,Math.min((width-66)/2230,(height-100)/2350)*.9,4)
-  center=[fixed[0]-(x-width/2)/zoom,fixed[1]-(y-height/2)/zoom];bound();request()
+  const [u,v]=rotate(x-width/2,y-height/2,-rotation)
+  center=[fixed[0]-u/zoom,fixed[1]-v/zoom];bound();request()
  }
  function bound(){center=[clamp(center[0],0,worldW),clamp(center[1],0,worldH)]}
  function profileDraw(){
@@ -235,6 +316,18 @@ function campusMap(m,data,onPoint){
   g.beginPath();g.moveTo(0,y(profile[0]))
   for(let p of profile)g.lineTo(x(p),y(p))
   g.strokeStyle='#29836b';g.lineWidth=2;g.stroke();g.lineTo(ww,hh);g.lineTo(0,hh);g.closePath();g.fillStyle=grad;g.fill()
+  if(walking){
+   const [x,y]=screen(walking.xy)
+   ctx.save();ctx.translate(x,y)
+   circle(0,0,Math.max(24,walking.accuracy*scale),'#167afa24','#2264ce50',1)
+   if(walking.angle==null)circle(0,0,10,'#166cf5','#fff',3)
+   else{
+    ctx.rotate(rotation+walking.angle);ctx.beginPath()
+    ctx.moveTo(0,-19);ctx.lineTo(14,14);ctx.lineTo(0,8);ctx.lineTo(-14,14);ctx.closePath()
+    ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#1465ed';ctx.fill()
+   }
+   ctx.restore()
+  }
   if(probe){
    g.fillStyle='#e28c29';g.fillRect(x(probe),0,1.5,hh)
    document.querySelector('#probe').textContent='距起点 '+Math.round(probe.s)+' m · 地表约 '+Math.round(probe.z)+' m · 邻近树木 '+Math.round(probe.t*100)+'%'
@@ -272,15 +365,17 @@ function campusMap(m,data,onPoint){
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,touch(e));first=fingers.size===1?touch(e):null}
  cv.onpointermove=e=>{
   let old=fingers.get(e.pointerId);if(!old)return
+  freeCamera()
   let p=touch(e),n=fingers.size===2?pinch():0
   fingers.set(e.pointerId,p)
   if(n>0){setZoom(pinch()/n,p[0],p[1]);return}
   if(first&&Math.hypot(p[0]-first[0],p[1]-first[1])>6)first=null
-  center[0]-=(p[0]-old[0])/scale;center[1]-=(p[1]-old[1])/scale;bound();request()
+  const [du,dv]=rotate(p[0]-old[0],p[1]-old[1],-rotation)
+  center[0]-=du/scale;center[1]-=dv/scale;bound();request()
  }
  cv.onpointerup=e=>{
   fingers.delete(e.pointerId)
-  if(first){let best=18,hit=null
+  if(first&&!guideActive){let best=18,hit=null
    if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
    if(hit)onPoint(hit)
    else{
@@ -297,7 +392,7 @@ function campusMap(m,data,onPoint){
   }first=null
  }
  cv.onpointercancel=e=>{fingers.delete(e.pointerId);first=null}
- cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(e.deltaY<0?1.2:1/1.2,...touch(e))},{passive:false})
+ cv.addEventListener('wheel',e=>{e.preventDefault();freeCamera();setZoom(e.deltaY<0?1.2:1/1.2,...touch(e))},{passive:false})
  document.querySelector('#zi').onclick=()=>setZoom(1.45)
  document.querySelector('#zo').onclick=()=>setZoom(1/1.45)
  document.querySelector('#fit').onclick=fit
@@ -326,8 +421,8 @@ function campusMap(m,data,onPoint){
  }
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
- new ResizeObserver(()=>{if(A&&cv.clientWidth){fit();profileDraw()}}).observe(cv)
- return {locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ new ResizeObserver(()=>{if(A&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
+ return {navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

@@ -23,9 +23,11 @@ function createGuide(net){
   for(let i=0;i<seg.length;i++)if(s<m.cum[i+1]){ci=i;break}
   for(let k=ci+1;k<seg.length;k++){
    const p=seg[k-1],q=seg[k]
-   const d1=Math.atan2(p.by-p.ay,p.bx-p.ax),d2=Math.atan2(q.by-q.ay,q.bx-q.ax)
+   // Compare approach and exit bearings over several metres to suppress tiny bends.
+   const inbound=pointAt(m,m.cum[k]-9).xy,outbound=pointAt(m,m.cum[k]+9).xy
+   const d1=Math.atan2(p.by-inbound[1],p.bx-inbound[0]),d2=Math.atan2(outbound[1]-q.ay,outbound[0]-q.ax)
    const diff=Math.atan2(Math.sin(d2-d1),Math.cos(d2-d1))
-   if(Math.abs(diff)>0.45)return {kind:diff>0?'right':'left',at:m.cum[k],away:Math.max(0,m.cum[k]-s),road:roadOf(q.a,q.b)}
+   if(Math.abs(diff)>0.62&&m.total-m.cum[k]>5)return {kind:diff>0?'right':'left',at:m.cum[k],away:Math.max(0,m.cum[k]-s),road:roadOf(q.a,q.b)}
   }
   return {kind:'end',at:m.total,away:Math.max(0,m.total-s),road:''}
  }
@@ -53,6 +55,30 @@ function createGuide(net){
   }
   return id<0||best>limit?null:{id,dist:best}
  }
- return {progress,nearest,measure,roadOf}
+ function pointAt(m,s){
+  s=Math.max(0,Math.min(m.total,s))
+  const g=m.segments.find(g=>g.start+g.d>s)||m.segments.at(-1)
+  const t=g.d?(s-g.start)/g.d:0
+  return {xy:[g.ax+(g.bx-g.ax)*t,g.ay+(g.by-g.ay)*t],angle:Math.atan2(g.bx-g.ax,g.ay-g.by),road:roadOf(g.a,g.b)}
+ }
+ function steps(route){
+  const m=measure(route),list=[]
+  if(!m)return list
+  let s=0
+  while(s<m.total){
+   const n=nextTurn(m,s)
+   list.push(n)
+   if(n.at<=s)break
+   s=n.at
+  }
+  return list
+ }
+ function assess(g,accuracy,previous=0){
+  if(accuracy>40)return {state:'weak',count:0}
+  if(!g.on)return {state:'off',count:accuracy<=25?previous+1:0}
+  if(g.remain<=12&&g.off<=15&&accuracy<=20)return {state:'arrived',count:0}
+  return {state:'on',count:0}
+ }
+ return {progress,nearest,measure,roadOf,steps,pointAt,assess}
 }
 if(typeof module!=='undefined')module.exports=createGuide

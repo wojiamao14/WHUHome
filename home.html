@@ -98,8 +98,22 @@
  <button id="locate" aria-controls="fixPanel"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>我的位置</span></button>
  <button id="credit">© OpenStreetMap contributors · ESA · Copernicus</button>
  </div>
+ <div id="navQuick" hidden><div><strong id="navGoal"></strong><small id="navStats"></small></div><button id="navTrial">模拟</button><button id="navGo">导航</button></div>
  <div id="fixPanel" hidden><div role="status" id="fixInfo"></div><button id="fixStart" hidden>设为起点</button><button id="fixClear">清除</button></div>
- <div id="guideBar" hidden><div role="status" id="guideInfo"></div><div id="guideActions"><button id="guideReplan" hidden>从当前位置重新规划</button><button id="guideStop">停止行进</button></div></div>
+ <div id="guideBar" hidden>
+ <div id="navTop">
+  <svg id="navTurn" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path id="navPath"/></svg>
+  <div><small id="navMode"></small><strong id="navMain"></strong><div id="guideInfo" role="status"></div></div>
+  <button id="navVoice" aria-label="切换语音播报">静音</button>
+ </div>
+ <div id="navFoot">
+  <div id="navProgress"><i></i></div>
+  <div id="navSummary"><div><strong id="navEta"></strong><span id="navDistance"></span></div><button id="guideStop">结束</button></div>
+  <div id="navDestination"></div>
+  <div id="navSim" hidden><button id="navPause">暂停</button><input type="range" id="navSeek" min="0" max="1000" value="0" aria-label="模拟进度"><button id="navSkip">下一步</button></div>
+  <div id="guideActions"><button id="navOverview">全览</button><button id="navCenter">跟随</button><button id="navSteps">路线详情</button><button id="guideReplan" hidden>重新规划</button></div>
+ </div>
+</div>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>
  <div hidden id="solarStrip"><b id="sunOutput"></b><input type="range" min="5" max="20" step="1" value="9" id="solarHour" aria-label="模拟北京时间"><small>按到达日期模拟晴空地表，滑动更改时刻。含树冠和屋顶，不能代表行人实际日照。</small></div><div class="plot"><div><b>沿途地表高程</b><small id="plotTitle"></small><button id="play">沿线预览</button></div><canvas id="profile" aria-label="沿途地表高程曲线"></canvas><small id="probe">拖动剖面，查看沿线位置</small></div>
  </section>
@@ -115,6 +129,7 @@
  <div id="points"><div><label><em></em>从<select id="origin" aria-label="起点"></select></label><label><em></em>到<select id="target" aria-label="终点"></select></label></div><button id="exchange" aria-label="交换起终点"><i data-i="swap"></i></button></div>
  <div class="settings"><label>步速<select id="speed"><option value="55">慢走</option><option value="72" selected>正常</option><option value="90">快走</option></select></label><label><input id="avoid" type="checkbox">避开已标台阶</label></div>
  <div id="options"></div>
+ <div class="navLaunch"><button id="navDemo">模拟导航</button><button class="primary" id="guideStart">开始步行导航</button></div>
  <div id="why" aria-live="polite"></div><div id="notice"></div>
  <div id="schedule">
  <label>希望到达<input id="arrival" type="datetime-local" required></label>
@@ -122,8 +137,7 @@
  </div>
  <div id="leave" role="status"></div>
  <button class="primary" id="add">加入珞知日历</button>
- <button class="primary" id="guideStart">开始行进</button>
- <p class="note">仅供行前比较，非实时导航。入口、封路及台阶以现场为准。行进模式会持续定位直到停止。</p>
+ <p class="note">校园步行参考，入口、封路及台阶请以现场为准。实际导航持续定位，可自动重算。模拟导航无需定位。</p>
  </section>
  </div></div>
 </main>

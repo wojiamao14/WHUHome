@@ -1,6 +1,10 @@
 # WHUHome 交接说明
 
-## 1.2.0 最新交接 · 2026-12-20
+## 1.3.0 步行导航
+
+新版本为 WHUHome-1.3.0.apk，versionCode 4。导航由 app.js、guide.js 和 map.js 协作，地图下方可直接开始或模拟导航。详见 WHUHome.md。回归覆盖跟随、转向、偏航、模拟到达与退出。定位精度、语音和入口位置还需真机实地验证。
+
+## 1.2.0 历史交接 · 2026-12-20
 
 - 当前安卓预览包为 delivery/WHUHome-1.2.0.apk，versionCode 3。仅 docs/Luoxu-P1.apk 作为本期下载包更新。WHU_REBUILD=1 时 deliver.py 在干净重建验证后同步该路径。发布后比较 Pages 与 docs 文件哈希。
 - 保留行进模式，A09 与 README 验证步骤已同步。珞竞新增公开目录更新、缓存、本机关注变更提醒、粘贴日期及可选 AI 分类复核。来源覆盖和未验证项见 P1-REPORT.md。保留真机与实地验证待办。

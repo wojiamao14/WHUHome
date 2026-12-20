@@ -2,7 +2,7 @@
 
 ## 珞序 P1 · 竞赛报名资料
 
-[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.2.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.2.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/) · [下载珞序 1.3.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=1.3.0)
 
 本版在 WHUHome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
 
@@ -25,7 +25,7 @@
 
 <img src="docs/lobby.png" alt="WHUHome 首页" width="300"> <img src="docs/solar.png" alt="珞境光照实验" width="300">
 
-在珞境地图点 **我的位置**，可单次定位并将附近路点设为起点。点 **开始行进** 后持续定位，提示剩余距离、下一个转向和偏航，可“从当前位置重新规划”或停止；离开页面或停止即结束定位。详见[定位与隐私说明](WHUHome.md#我的位置)。
+在珞境选好目的地，点地图下方「导航」进入步行导航。点「模拟」可免定位试走，暂停、拖动进度或跳到下一步。导航箭头代表规划路线方向，不代表手机朝向。拖动地图后点「回到位置」恢复跟随。设备支持时可开启语音。离开导航或到达终点附近后停止定位。详见[定位与隐私说明](WHUHome.md#我的位置)。
 
 ## 试试这几句话
 
