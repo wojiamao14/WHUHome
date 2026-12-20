@@ -11,7 +11,7 @@
 - 珞竞或珞娱右上角「AI 设置」可填可信 HTTPS 聊天补全代理完整 URL 与模型。服务端管理密钥、限制调用和允许的来源。浏览器需允许跨域访问，建议从本机 HTTP 预览。网页不持久化代理设置。响应 choices[0].message.content 为 JSON 数组字符串，拆解返回 1 至 5 个含 name 和 cost 的对象，排序返回至多 5 个候选数字 ID。未配置、超时或格式错误时保留本地方案。
 - 使用 Python 3.9+ 和 Node 22+。依次运行 python bundle.py、node test.cjs、node domain.test.cjs、python scan.test.py、node qa.cjs、node qa.cjs --native 和 python pages.py。后两组界面测试需 Windows 上的 Edge。安卓及源码包验证见下文。无新增运行时依赖。
 
-详见 [实施计划](P0-PLAN.md) 与 [验收记录](P0-REPORT.md)。
+详见 [实施计划](P0-PLAN.md) 与 [验收记录](P0-REPORT.md)，接手请看 [交接说明](HANDOVER.md)。
 
 **珞习** 根据珞知日程和学习任务的截止时间，推荐当前空档能做完的事，提供专注计时与近七日学习周报。
 
