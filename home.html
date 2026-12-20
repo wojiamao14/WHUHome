@@ -99,6 +99,7 @@
  <button id="credit">© OpenStreetMap contributors · ESA · Copernicus</button>
  </div>
  <div id="fixPanel" hidden><div role="status" id="fixInfo"></div><button id="fixStart" hidden>设为起点</button><button id="fixClear">清除</button></div>
+ <div id="guideBar" hidden><div role="status" id="guideInfo"></div><div id="guideActions"><button id="guideReplan" hidden>从当前位置重新规划</button><button id="guideStop">停止行进</button></div></div>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>
  <div hidden id="solarStrip"><b id="sunOutput"></b><input type="range" min="5" max="20" step="1" value="9" id="solarHour" aria-label="模拟北京时间"><small>按到达日期模拟晴空地表，滑动更改时刻。含树冠和屋顶，不能代表行人实际日照。</small></div><div class="plot"><div><b>沿途地表高程</b><small id="plotTitle"></small><button id="play">沿线预览</button></div><canvas id="profile" aria-label="沿途地表高程曲线"></canvas><small id="probe">拖动剖面，查看沿线位置</small></div>
  </section>
@@ -121,11 +122,12 @@
  </div>
  <div id="leave" role="status"></div>
  <button class="primary" id="add">加入珞知日历</button>
- <p class="note">仅供行前比较，非实时导航。入口、封路及台阶以现场为准。</p>
+ <button class="primary" id="guideStart">开始行进</button>
+ <p class="note">仅供行前比较，非实时导航。入口、封路及台阶以现场为准。行进模式会持续定位直到停止。</p>
  </section>
  </div></div>
 </main>
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> 首页　/　珞知 · 通知与日程</button><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script></body></html>

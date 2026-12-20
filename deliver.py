@@ -16,7 +16,7 @@ with ZipFile('release/'+apk) as z:
  assert sha(P('original/luo.html').read_bytes())=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
 if (out/'LuoZhi-4.5.0.apk').exists():
  with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
-items="""signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js build.py bundle.py test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
+items="""signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js guide.js build.py bundle.py test.cjs guide.test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
 data=json.loads(read('data/data2.raw'))
 ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
 rows=[]
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
  with ZipFile(archive) as z:
   assert z.testzip() is None
   z.extractall(t)
- for cmd in ([sys.executable,'geo.py'],[sys.executable,'context.py'],[sys.executable,'bundle.py'],['node','test.cjs'],['node','domain.test.cjs'],[sys.executable,'scan.test.py']):
+ for cmd in ([sys.executable,'geo.py'],[sys.executable,'context.py'],[sys.executable,'bundle.py'],['node','test.cjs'],['node','domain.test.cjs'],['node','guide.test.cjs'],[sys.executable,'scan.test.py']):
   subprocess.run(cmd,cwd=t,check=True,stdout=subprocess.DEVNULL)
  for file in ('context.json','network.json','places.json','raster.json','assets/home.html','assets/index.html','release/'+web):
   assert (t/file).read_bytes()==P(file).read_bytes(),file
@@ -78,6 +78,7 @@ qa=f"""# WHUHome 1.1.0 验收记录
 - Edge 无界面测试覆盖网页版和模拟安卓接口的页面，包含窄屏、宽屏、地图选点、路线剖面、日程及重复冲突。网页还检查了珞知内删除日程后的联动。
 
 - 使用模拟坐标验证授权拒绝、校外、低精度、取消、蓝点、设为起点及清除。未经实地定位测试。
+- 行进模式（持续定位）用模拟 watchPosition 验证开始、进度文案、偏离提醒、从当前位置重新规划与停止注销；guide.test.cjs 离线回归通过。仅前台运行，不含语音、后台定位和自动打卡，未经实地行走测试。
 
 - 全区图核对 1 条闭合外环与 5 条内环，浏览器及安卓模拟页面验证边界与校外简图加载。
 

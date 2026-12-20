@@ -13,6 +13,11 @@ function campusMap(m,data,onPoint){
   }
   request()
  }
+ function track(point,follow=true){
+  fix=point
+  if(point&&follow){center=fix.xy.slice();bound()}
+  request()
+ }
  function stopRun(){
   cancelAnimationFrame(runFrame);runFrame=0
   $('play').textContent='沿线预览'
@@ -322,7 +327,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if(A&&cv.clientWidth){fit();profileDraw()}}).observe(cv)
- return {locate,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

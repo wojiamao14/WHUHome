@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict')
+const net=require('./network.json')
+const createGuide=require('./guide.js')(net)
+const m=createGuide
+const a=net.pts[900],b=net.pts[901]
+const route={path:[900,901]}
+const p0=m.progress(route,a)
+assert(p0&&p0.on&&p0.off===0&&p0.dist===0&&p0.remain>0,'start on route')
+const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+const p1=m.progress(route,mid)
+assert(p1.on&&p1.off<1e-6&&p1.dist>0&&p1.dist<p1.total,'mid')
+assert(p1.remain<p0.remain,'remain shrinks')
+const end=m.progress(route,b)
+assert(end.remain<1e-6&&end.dist>0)
+// off route
+const off=[(a[0]+b[0])/2+300,(a[1]+b[1])/2+300]
+const p2=m.progress(route,off,{limit:40})
+assert(!p2.on&&p2.off>40)
+// invalid
+assert.equal(m.progress(route,[NaN,0]),null)
+assert.equal(m.progress(route,null),null)
+assert.equal(m.progress({path:[1]},a),null)
+// nearest
+const near=m.nearest(a,45)
+assert(near&&near.id===900&&near.dist<1e-6)
+assert.equal(m.nearest([-99999,-99999],45),null)
+assert.equal(m.nearest(null),null)
+console.log('guide.test.cjs OK')
