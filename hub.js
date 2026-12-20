@@ -261,7 +261,7 @@ return {f,...LX.contestDates(f,live)}
   openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(changed?'<p>活动已变更，请核对原日程。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
   const acts=$('lxActs'),follow=x.edition?'关注':'收藏'
   button(acts,(saved(id)?'取消':'')+follow,()=>{
-   if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){followChange(id);detail(id);view?.()}else toast('存储不可用')
+   if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){followChange(id);detail(id);if(page==='hub')view?.()}else toast('存储不可用')
   },'bookmark')
   if(x.historical){
    button(acts,'提取通知日期',()=>extractNotice(x),'cwPaste')
@@ -521,6 +521,11 @@ return {f,...LX.contestDates(f,live)}
    calendar({id,name:x.name+' · '+n.kind,start,end:{at:at+M},place:{n:'个人提醒'},personal:true},false)
   }
  }
+ window.searchableContests=()=>catalogue.concat(comps().filter(x=>!x.demo)).map(x=>({
+  id:x.id,name:x.name,meta:x.historical?[x.level,x.unit].filter(Boolean).join(' · '):'本机导入',
+  keywords:[x.organizer,x.category,x.note,x.edition,x.skill].filter(Boolean).join(' '),
+  open(){detail(x.id);if(x.historical)loadFeed()}
+ }))
  window.homeContests=day=>{
   const ids=new Set(fav()),followed=catalogue.filter(x=>ids.has(x.id))
   const dates=[]

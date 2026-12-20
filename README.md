@@ -2,13 +2,15 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.2.0 · 今日速览
+## 2.3.0 · 今日速览
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.2.0) · [下载 whuhome 2.2.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.2.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.3.0) · [下载 whuhome 2.3.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.3.0)
 
 首页四项服务下方的「今日速览」默认各显示一条日程、重点通知和关注赛事截止提醒。点标题查看详情，展开可看更多及上次路线。重要通知按近两周的关键词和阅读状态筛选，截止日期请核对当届原文。
 
-首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 15。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+首页顶部新增「全局搜索」，在本机同时搜索校园通知（含本机缓存与关注列表）、学科竞赛资料和 48 个校园地点。输入关键词即出结果，可按全部、通知、竞赛、地点切换范围，命中的标题和正文片段会高亮。点通知打开珞知阅读器，返回后回到原来的搜索词和结果；点竞赛打开赛事详情；点地点进入地图并等待定位。所有筛选只在本机完成，不上传关键词，也不写入新的存储。见 [演示脚本](docs/DEMO_SCRIPT.md) 和 [开发进度](docs/WHUHOME_PROGRESS.md)。
+
+首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 16。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
 
 ## 功能与本地构建
 

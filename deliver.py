@@ -3,7 +3,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import shutil,sys,tempfile,subprocess,json,re,hashlib
 out=P(sys.argv[1] if len(sys.argv)>1 else 'delivery').resolve()
 out.mkdir(exist_ok=True,parents=True)
-apk='WHUHome-2.2.0.apk'
+apk='WHUHome-2.3.0.apk'
 web='WHUHome.html'
 source='WHUHome-Source.zip'
 def sha(data):return hashlib.sha256(data).hexdigest()
@@ -16,7 +16,7 @@ with ZipFile('release/'+apk) as z:
  assert sha(P('original/luo.html').read_bytes())=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
 if (out/'LuoZhi-4.5.0.apk').exists():
  with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
-items="""docs/competition/campus-future.png campus.js campus.test.cjs campus_buildings.py campus-buildings.json docs/ACCEPTANCE.md garden.js twin.js twin.test.cjs .env.example HANDOVER.md signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy docs/ARCHITECTURE.md docs/PRODUCT_SCOPE.md docs/DATA_SOURCES.md docs/DEMO_SCRIPT.md docs/WHUHOME_PROGRESS.md docs/competition/PRODUCT.md docs/competition/garden.png docs/competition/assistant.png docs/competition/comparison.png deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css reader.css section.css core.js today.js app.js map.js guide.js build.py bundle.py test.cjs guide.test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
+items="""docs/competition/campus-future.png campus.js campus.test.cjs campus_buildings.py campus-buildings.json docs/ACCEPTANCE.md garden.js twin.js twin.test.cjs .env.example HANDOVER.md signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy docs/ARCHITECTURE.md docs/PRODUCT_SCOPE.md docs/DATA_SOURCES.md docs/DEMO_SCRIPT.md docs/WHUHOME_PROGRESS.md docs/competition/PRODUCT.md docs/competition/garden.png docs/competition/assistant.png docs/competition/comparison.png deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css reader.css section.css core.js today.js search.js app.js map.js guide.js build.py bundle.py test.cjs guide.test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
 data=json.loads(read('data/data2.raw'))
 ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
 rows=[]
@@ -60,7 +60,7 @@ shutil.copyfile('WHUHome.md',out/'WHUHome.md')
 for name in ['campus-future','garden','assistant','comparison','deadlines','recognition','discovery','contest','explore','library','study','focus','meal','meal-map','lobby','desktop-home','large','trip','solar','gap','luo','location','campus']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
-qa=f"""# whuhome 2.2.0 验收记录
+qa=f"""# whuhome 2.3.0 验收记录
 
 作者 我家猫 · 2026-12-20 · Android 8.0 及以上，建议更新系统 WebView。
 
@@ -84,6 +84,8 @@ qa=f"""# whuhome 2.2.0 验收记录
 - 全区图核对 1 条闭合外环与 5 条内环，浏览器及安卓模拟页面验证边界与校外简图加载。
 
 - 选餐和足迹跳转珞境、原页面返回、校外链接生成与撤销移除，以及首页其他八个快捷入口、320 像素首屏、空历史和路线恢复已纳入回归。原生端仅验证模拟桥接参数和 APK 编译。
+
+- 全局搜索检查首页入口、四个范围页签、通知/竞赛/地点打开与返回后搜索词和结果恢复、清空、空结果、本机缓存命中、标题片段高亮和 320 像素小屏；搜索只在本机过滤，不上传关键词。网页版与模拟安卓接口均通过。
 
 - 珞习检查任务保存、空档筛选、冲突提示、暂停恢复、模拟到时和七日统计。
 

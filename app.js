@@ -28,13 +28,13 @@ const custom=new Map()
 const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
 let lastEntry='luo',lobbyScroll=0,hubReturn=null
 function linkHub(id,restore){
- hubReturn={id,restore,y:scrollY}
+ hubReturn={id,restore,y:scrollY,page}
 }
 function backToHub(){
  const link=hubReturn
  hubReturn=null
  exitFinder();clearFix();mapUI?.stopRun()
- proceed('hub');scrollTo(0,link.y);link.restore(link.id)
+ proceed(link.page);scrollTo(0,link.y);link.restore(link.id);hubReturn=null
 }
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(page==='lobby'&&b?.id&&b.getClientRects().length){lastEntry=b.id;lobbyScroll=scrollY}},true)
 // One browser history entry per excursion. Nested views unwind through goBack.
@@ -56,11 +56,13 @@ if(!native){
   if(page!=='lobby'||modal.open)armBack()
  })
 }
-let mealReturn=null
+let searchReturn=null,mealReturn=null
 function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ searchReturn=null
+ $('searchPage').hidden=true
  if(!native&&!popping&&!leaving&&history.state?.whuView){leaving=true;history.back()}
  profileReturn=false;calendarOrigin=null
  contestScroll=null
@@ -74,6 +76,7 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ $('searchPage').hidden=k!=='searchPage'
  armBack()
  if(k==='hub'||page==='lobby')hubReturn=null
  for(const btn of document.querySelectorAll('#study [data-home],#geo [data-home]')){
@@ -97,8 +100,9 @@ function goBack(){
    if(finder.goal&&finder.start)chooseDestination(finder.goal)
    return true
   }
-  if(finder.goal&&!mealReturn&&!hubReturn){resetBrowse();return true}
+  if(finder.goal&&!mealReturn&&!hubReturn&&!searchReturn){resetBrowse();return true}
  }
+ if(page==='geo'&&searchReturn==='place'){restoreSearch();return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(hubReturn&&['geo','study'].includes(page)){backToHub();return true}
  if(page==='hub'&&profileReturn){
@@ -127,7 +131,8 @@ window.readerAction=action=>{
   calendarOrigin=null
   frame?.remove();frame=null
   proceed('geo');scrollTo(0,origin.y);$('add').focus({preventScroll:true})
- }else if(action==='back')home()
+ }else if(action==='back'&&searchReturn==='notice')restoreSearch()
+ else if(action==='back')home()
 }
 $('myHome').onclick=()=>{
  lastEntry='myHome';lobbyScroll=scrollY;luo('profile')
@@ -173,7 +178,7 @@ function paintLobby(){
  showWeather()
 }
 $('brand').onclick=home;$('luo').onclick=()=>luo();$('sense').onclick=()=>enterFinder()
-for(const [id,action] of Object.entries({findNews:'quickSearch',myPlans:'planner',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
+for(const [id,action] of Object.entries({findNews:'quickSearch',helpAI:'chat',freshGuide:'openRights'}))$(id).onclick=()=>luo(action)
 const toolButtons=document.querySelectorAll('#destinations .expandTools')
 for(const toggle of toolButtons)toggle.onclick=()=>{
  const expand=toggle.getAttribute('aria-expanded')!=='true'

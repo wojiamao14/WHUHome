@@ -43,7 +43,7 @@
  <div class="intro"><div id="stamp"></div><h1 id="hello">你好，珞珈</h1><button id="weather"><i data-i="sun"></i><span>查看校园天气</span></button></div>
  </section>
  <nav id="priority" aria-label="校园快捷入口">
-  <button id="myPlans"><i data-i="diary"></i>我的日程</button>
+  <button id="openSearch"><i data-i="lookup"></i>全局搜索</button>
   <button id="openFuture"><i data-i="sun"></i>未来预览</button>
   <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
@@ -62,7 +62,13 @@
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer>whuhome　2.2.0　·　我家猫　/　非官方校园应用</footer>
+ <footer>whuhome　2.3.0　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="searchPage" hidden tabindex="-1" aria-label="全局搜索">
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>全局搜索</h1></div>
+ <div class="queryBar"><i data-i="lookup"></i><input id="globalQuery" type="search" autocomplete="off" enterkeyhint="search" aria-label="搜索通知、竞赛、校园地点" placeholder="搜通知、竞赛、校园地点" maxlength="100"><button id="clearQuery" aria-label="清空搜索" hidden><i data-i="cross"></i></button></div>
+ <nav id="searchTabs" class="newsSwitch" aria-label="搜索范围"></nav>
+ <div id="searchList"><div id="searchSummary" role="status"></div><div id="searchHits"></div></div>
 </main>
 <main id="hub" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1 id="hubTitle">校园地点</h1><button id="lxAI">AI 设置</button></div>
@@ -214,4 +220,4 @@
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script><script>/*SEARCH*/</script></body></html>

@@ -68,7 +68,7 @@ async function refreshHomeFeed(){
    if(!r.ok)return
    rows=await r.json()
   }
-  if(Array.isArray(rows)){homeFeed=rows.slice(0,600);if(page==='lobby')paintToday()}
+  if(Array.isArray(rows)){homeFeed=rows.slice(0,600);if(page==='lobby')paintToday();window.refreshSearchNotices?.()}
  }catch{/* Keep the last available notices when offline. */}
 }
 function initToday(){

@@ -1,5 +1,5 @@
 # whuhome · 架构与恢复
-home.html + home.css + app.js 是单页壳，core.js / map.js / guide.js 分离路网、画布和导航。domain.js / hub.js 维护探索、竞赛与可选代理，study.js / meal.js 负责学习和选餐。split_luo.py 从 original 生成珞知。bundle.py 校验竞赛对应关系并内嵌脚本与 JSON，生成 release/WHUHome.html 及 assets，pages.py 单独生成 docs/index.html。build.py 生成 Android WebView 包，src/Home.java 提供传感器接口。无前端安装步骤。竞赛增量来自 contests.yml 和 contest-feed 分支。
+home.html + home.css + app.js 是单页壳，core.js / map.js / guide.js 分离路网、画布和导航。domain.js / hub.js 维护探索、竞赛与可选代理，study.js / meal.js 负责学习和选餐。search.js 在独立搜索页内对通知、竞赛和地点做本机过滤，复用 app.js 的返回与 hub.js 的竞赛数据。split_luo.py 从 original 生成珞知。bundle.py 校验竞赛对应关系并内嵌脚本与 JSON，生成 release/WHUHome.html 及 assets，pages.py 单独生成 docs/index.html。build.py 生成 Android WebView 包，src/Home.java 提供传感器接口。无前端安装步骤。竞赛增量来自 contests.yml 和 contest-feed 分支。
 保留 GitHub Pages /WHUHome/、Luoxu-P1.apk、whuhome-preview://reminder、cn.whuhome.preview、签名、原有桥、localStorage 的 whu. 与 Pages 的 whuhome.web. 前缀。替换域名、签名或键会使历史记录不可见。无用户数据迁移。回滚可在独立目录检出 05b4b88 后重新构建，避免覆盖当前改动。不得把签名文件或代理凭据加入源码包。
 地图权限按现有前台定位流程处理。新实验不请求定位，不把样例传入真实导航。既有 OSM、ESA、Copernicus 等资料的出处见 WHUHome.md，新增使用或分发前另审授权。
 

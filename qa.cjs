@@ -276,7 +276,7 @@ if(!native){
  await check('no meal in Luo','!frame.contentDocument.getElementById("food44")&&!frame.contentDocument.body.innerText.includes("吃什么")')
  await run('home();true')
 }
-for(const [id,action,selector] of [['findNews','quickSearch','#fast4'],['myPlans','planner','dialog[open]'],['helpAI','chat','#qa'],['freshGuide','openRights','#qxmenu']]){
+for(const [id,action,selector] of [['findNews','quickSearch','#fast4'],['today-plan-0','planner','dialog[open]'],['helpAI','chat','#qa'],['freshGuide','openRights','#qxmenu']]){
  await run('$("'+id+'").click();true');if(!native)for(let i=0;i<50;i++){
   if(await run('!!frame?.contentDocument?.querySelector('+JSON.stringify(selector)+')'))break
   await pause(100)
@@ -483,6 +483,46 @@ if(!native){
  await run('home();true')
  await check('back to empty','!$("next").textContent.includes("出发 · ")')
 }
+// 2.3.0 global search: local notices feed, contests and places, plus restore state.
+await run(`home();homeFeed=[{t:'测试全局搜索通知',d:'2026-12-21',u:'https://example.org/search-fixture',s:'测试',c:'测试'}];true`)
+await check('search entry','$("openSearch").click();page==="searchPage"&&document.activeElement===$("globalQuery")&&$("searchTabs").children.length===4&&$("searchSummary").textContent.includes("所有筛选仅在本机完成")')
+await run('$("globalQuery").value="全局搜索通知";$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await check('search notice','$("searchSummary").textContent.includes("找到")&&$("searchHits").innerText.includes("测试全局搜索通知")&&!!$("searchHits").querySelector("mark")')
+await run('$("searchHits").querySelector(".searchHit").click();true')
+await check('search notice open',native?'searchReturn==="notice"&&launchState==="notice"':'searchReturn==="notice"&&page==="reader"&&!!frame')
+await run('readerAction("back");true')
+await check('search notice restore','page==="searchPage"&&$("globalQuery").value==="全局搜索通知"&&$("searchHits").innerText.includes("测试全局搜索通知")')
+await check('search clear','$("clearQuery").click();$("globalQuery").value===""&&$("searchHits").children.length===0&&$("searchSummary").textContent.includes("输入关键词")&&$("clearQuery").hidden')
+await run('window.__contest=searchableContests().find(x=>x.name.length>3);window.__cq=window.__contest.name.slice(0,4);window.__sf=window.fetch;window.fetch=(u,o)=>String(u).includes("contest-feed/live.json")?Promise.resolve({ok:true,text:()=>Promise.resolve("{}")}):window.__sf(u,o);$("globalQuery").value=window.__cq;$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await check('search contest tab','document.querySelector("[data-search-tab=contest]").click();$("searchTabs").querySelector("[aria-current]").dataset.searchTab==="contest"&&$("searchHits").innerText.includes(window.__contest.name)')
+await run('$("searchHits").querySelector(".searchHit").click();window.fetch=window.__sf;true')
+await check('search contest open','modal.open&&modal.innerText.includes(window.__cq)')
+await run('goBack();true')
+await check('search contest back','page==="searchPage"&&$("globalQuery").value===window.__cq')
+await run('$("clearQuery").click();$("globalQuery").value="万林";$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await check('search place tab','document.querySelector("[data-search-tab=place]").click();document.querySelector("[data-search-tab=place]").getAttribute("aria-current")==="page"&&$("searchHits").innerText.includes("万林")')
+await run('$("searchHits").querySelector(".searchHit").click();true')
+await pause(200)
+await check('search place open','page==="geo"&&!!finder&&finder.goal.n.includes("万林")&&finder.pending')
+await check('search place back','goBack();page==="searchPage"&&$("globalQuery").value==="万林"&&$("searchHits").innerText.includes("万林")')
+await run('$("globalQuery").value="无此关键词xyz";$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await check('search empty','$("searchSummary").textContent.includes("未找到")&&$("searchHits").children.length===0')
+await run('document.querySelector("[data-search-tab=notice]").click();write("whu.live",[{t:"测试直播节点通知",d:"2026-12-21",u:"https://example.org/live-search",s:"测试"}]);$("globalQuery").value="直播节点";$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await check('search live cache','$("searchHits").innerText.includes("测试直播节点通知")')
+await run('write("whu.live",[]);$("globalQuery").value="万林";$("globalQuery").dispatchEvent(new Event("input"));true')
+await pause(150)
+await size(320,700)
+await check('search small screen','page==="searchPage"&&document.body.scrollWidth<=320&&$("searchHits").querySelector(".searchHit").getBoundingClientRect().right<=320')
+await shot('search')
+await size(390,884)
+await run('home();homeFeed=[];paintToday();true')
+await check('search exit','page==="lobby"&&$("searchPage").hidden')
+await send('Page.reload');await pause(1100)
 if(process.argv.includes('--core')){await send('Browser.close');return}
 }
 // Isolated profile. Exercise all three handoff scenarios after original tests.

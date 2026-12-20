@@ -174,9 +174,33 @@ body.past45 #hub .tabs{background:var(--glass45);backdrop-filter:blur(15px);box-
 }
 @media(max-width:360px){.headGeo h1{font-size:16px}}
 
-:is(#study,#hub,#geo,#meals) .headGeo button.back{background:#e6efea;color:#105648}
-:is(#study,#hub,#geo,#meals) .headGeo h1{color:#123d35}
+:is(#study,#hub,#geo,#meals,#searchPage) .headGeo button.back{background:#e6efea;color:#105648}
+:is(#study,#hub,#geo,#meals,#searchPage) .headGeo h1{color:#123d35}
 #hub .headGeo button:not(.back),#meals #foodRecord,#study #addStudy,#geo #geoInfo{background:#105648;color:white;border-radius:14px;min-height:44px;padding:0 11px}
+
+/* Global search page: quiet local lookup, reusing the shared switch/back controls. */
+#searchPage{max-width:920px;padding-bottom:80px;outline:0}
+#searchPage .headGeo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#searchPage .headGeo h1{font-size:18px;font-weight:700;letter-spacing:0;margin:0;flex:1;white-space:nowrap}
+.queryBar{display:flex;align-items:center;gap:8px;background:white;border:1px solid #d3e1da;border-radius:18px;padding:5px 8px 5px 14px;box-shadow:0 3px 12px #1739290a;margin:0 0 10px}
+.queryBar>svg{width:20px;height:20px;flex:none;color:#3d7366}
+.queryBar input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;font-size:15px;outline:none}
+.queryBar input::-webkit-search-cancel-button{display:none}
+.queryBar #clearQuery{width:40px;height:40px;border-radius:12px;background:#e6efea;color:#105648;flex:none}
+#searchSummary{font-size:12px;color:#546b62;line-height:1.6;margin:0 0 8px;min-height:18px}
+#searchList{outline:0}
+#searchHits{display:flex;flex-direction:column;gap:8px}
+.searchGroup{font-size:14px;color:#123d35;margin:10px 0 2px}
+.searchGroup small{font-size:12px;color:#637c75;font-weight:500}
+.searchHit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 9px;text-align:left;background:white;border:1px solid #e2ebe5;border-radius:15px;padding:11px 13px;min-height:44px;width:100%}
+.searchHit>svg{width:16px;height:16px;color:#7e978e}
+.hitTag{font-size:11px;line-height:1.5;background:#eef5ef;color:#0f5c4f;border-radius:8px;padding:2px 6px;white-space:nowrap}
+.searchHit b{font-size:14px;font-weight:650;color:#173d37;overflow-wrap:anywhere}
+.hitMeta{grid-column:2/4;font-size:12px;color:#546b62;line-height:1.55;overflow-wrap:anywhere}
+.hitMeta mark,.searchHit b mark{background:#ffe9b8;color:inherit;border-radius:3px;padding:0 1px}
+.hitSnippet{display:block;margin-top:3px}
+@media(max-width:670px){#searchPage{padding-bottom:64px}.queryBar{margin-bottom:8px}}
+@media(max-width:360px){#searchPage .headGeo h1{font-size:16px}.queryBar{padding-left:10px}.searchHit{padding:10px}}
 body.landing #dock,body.landing .app-shell{display:none!important}
 body.landing{padding-bottom:16px}
 body.landing #hub .mast div{margin:0;gap:0}
