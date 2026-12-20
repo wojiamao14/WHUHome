@@ -1,5 +1,13 @@
 # WHUHome 交接说明
 
+## 1.2.0 最新交接 · 2026-12-20
+
+- 当前安卓预览包为 delivery/WHUHome-1.2.0.apk，versionCode 3。仅 docs/Luoxu-P1.apk 作为本期下载包更新。WHU_REBUILD=1 时 deliver.py 在干净重建验证后同步该路径。发布后比较 Pages 与 docs 文件哈希。
+- 保留行进模式，A09 与 README 验证步骤已同步。珞竞新增公开目录更新、缓存、本机关注变更提醒、粘贴日期及可选 AI 分类复核。来源覆盖和未验证项见 P1-REPORT.md。保留真机与实地验证待办。
+- 下方是 1.1.0 历史交接，旧提交号、旧校验值和功能状态仅供追溯。
+
+## 1.1.0 历史记录
+
 2026-12-20。写给下一位接手的 GPT：先看这一页，再按需读 README.md、P1-REPORT.md、WHUHome.md。
 
 ## 一分钟接手
@@ -91,11 +99,8 @@ python deliver.py                # 源码包、离线复现、干净重建 APK�
 
 ## 知道的问题 / 待办（按优先级）
 
-1. **`docs/Luoxu-P1.apk` 是旧的**：它还是 2026-12-19 21:42 的构建（SHA `1a4080d0…`），不含 live 数据源和行进模式；而 `README.md` 顶部的「下载珞序预览 APK」指向它。要么把新的 `delivery/WHUHome-1.1.0.apk` 复制过去并更新 README 链接（或改名为 `Luoxu-P2.apk` 并加进 README），要么撤掉这个下载链接。`docs/lobby.png`、`docs/solar.png`、`docs/large.png` 也还是 12-19 的旧截图（可选更新）。
 2. **真机与实地验证**：没有连接安卓设备。真机冷启动、物理返回键、系统通知、进程回收、第三方登录与各厂商 WebView 都未验证；行进模式只用模拟 `watchPosition` 测过，未经实地 GPS 行走测试；路网入口、封路、台阶、坡度和光照均为估算。
-3. **文档口径**：`P0-REPORT.md` 第 20 行 A09 仍写「持续跟踪与偏航重算留待 P1」，`P0-PLAN.md` 第 15 行把持续定位列在后续阶段——现在已实现（行进模式），可在下次改文档时更新这两处，避免前后矛盾。
 4. **P0-PLAN 尚余的后继项**：生产采集、跨设备账号、已审核活动库、当年认定表。这些是产品方向，不是 bug。
-5. `README.md` 第 12 行的验证命令顺序没列 `node guide.test.cjs`（`deliver.py` 的离线命令已列）；下次顺手补上。
 6. 赛事 feed 的质量：启发式提取仍可能误分类或漏掉节点（已过滤缴费/指导老师类误报，`scan.test.py` 有用例），依赖真实网页结构变化；改动 `contest_scan.py` 后应重跑 `scan.test.py` 并用真实 `delivery/live-check.json` 复核。
 
 ## 注意事项
@@ -105,7 +110,3 @@ python deliver.py                # 源码包、离线复现、干净重建 APK�
 - `docs/index.html` 是 Pages 入口，改完模板要 `bundle.py` 再 `pages.py`，然后一起提交 `release/WHUHome.html` 和 `docs/index.html`。
 - 提交身份：本机 git 没配 user，要用 `git -c user.name=... -c user.email=... commit`；之前提交用的是 `whuhome <whuhome@local>` 或 `wojiamao14`。
 - 推送前先 `git status` 确认工作树干净；推送后可用 https://wojiamao14.github.io/WHUHome/ 访问，Pages 更新要等几十秒。
-
-## 给下一位的开场提示
-
-> 项目在 `C:\Users\xiaoz\Documents\ChatGPT\whuhome`，先读 `HANDOVER.md`。main 最新是 `bcb0f81`（行进模式），已推送；`delivery/` 是 10:05 的完整构建。建议先处理 `docs/Luoxu-P1.apk` 仍是旧构建这件事，再按 HANDOVER 的待办往后做。

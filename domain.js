@@ -3,7 +3,7 @@ const LX=(()=>{
  const fmt=t=>new Date(t+480*minute).toISOString().slice(0,16)
  const LIVE_KINDS=['报名开始','报名截止','校内截止','作品提交','延期截止']
  function validNode(n){
-  return !!n&&/^\d{4}-\d\d-\d\d$/.test(n.day)&&LIVE_KINDS.includes(n.kind)&&typeof n.quote==='string'&&!!n.quote&&!!link(n.url)
+  return !!n&&/^\d{4}-\d\d-\d\d$/.test(n.day)&&date(n.day).value!==null&&LIVE_KINDS.includes(n.kind)&&typeof n.quote==='string'&&!!n.quote&&!!link(n.url)
  }
  function liveNodes(f,live){
   if(!f||!live||!live.rows)return []
@@ -11,13 +11,13 @@ const LX=(()=>{
   for(const ref of [...(f.notices||[]),...(f.sites||[])]){
    const raw=String(ref.url||'')
    const row=live.rows[raw.split('#')[0]]||live.rows[raw]
-   if(!row||!Array.isArray(row.nodes))continue
-   for(const n of row.nodes)if(validNode(n)&&!found.has(n.day+'|'+n.kind))found.set(n.day+'|'+n.kind,n)
+   if(!row||!Array.isArray(row.nodes)||!row.ids?.includes(f.id))continue
+   for(const n of row.nodes)if(validNode(n)&&new URL(n.url).origin===new URL(raw).origin&&!found.has(n.day+'|'+n.kind))found.set(n.day+'|'+n.kind,{...n,scope:ref.scope||'',stale:!!row.stale})
   }
   return [...found.values()].sort((a,b)=>a.day.localeCompare(b.day)||a.kind.localeCompare(b.kind))
  }
  function contestDates(f,live){
-  const ln=liveNodes(f,live)
+  const ln=liveNodes(f,live).filter(n=>!n.stale&&!/参考|转载|往届|其他高校/.test(n.scope))
   const untils=[f?.until,...((f?.tracks)||[]).map(t=>t.until),...ln.filter(n=>['报名截止','校内截止','延期截止'].includes(n.kind)).map(n=>n.day)].filter(Boolean).sort()
   return {untils,starts:[f?.from,...ln.filter(n=>n.kind==='报名开始').map(n=>n.day)].filter(Boolean).sort(),due:[...untils,...ln.filter(n=>n.kind==='作品提交').map(n=>n.day)].filter(Boolean).sort()}
  }
@@ -89,6 +89,50 @@ const LX=(()=>{
   }else if(data.some(x=>!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>50||!Number.isInteger(x.cost)||x.cost<1||x.cost>180))throw Error()
   return data
  }
- return {date,fmt,status,parse,link,finish,ranked,validate,liveNodes,contestDates,validNode,LIVE_KINDS}
+ function liveLinks(f,live){
+  const links=new Map()
+  for(const ref of [...f.sites,...f.notices]){
+   const row=live?.rows?.[ref.url.split('#')[0]]
+   if(!Array.isArray(row?.links)||!row.ids?.includes(f.id))continue
+   for(const l of row.links)if(link(l?.url)&&typeof l.title==='string'&&new URL(l.url).origin===new URL(ref.url).origin)
+    links.set(l.url,{...l,stale:row.stale})
+  }
+  return [...links.values()]
+ }
+ function digest(f,live){
+  const marks=[...liveNodes(f,live).map(n=>n.kind+' '+n.day),...liveLinks(f,live).map(l=>l.title+' '+l.url)]
+  const base=JSON.stringify([f.info,f.from,f.until,f.tracks,...[...f.sites,...f.notices].map(s=>[s.title,s.url]).sort()])
+  return {base,marks:[...new Set(marks)].sort(),synced:!!live}
+ }
+ function diffFeed(prev,next){
+  if(!prev)return ''
+  const changes=prev.base===next.base?[]:['报名资料已修订，请查阅来源']
+  if(next.synced){
+   for(const v of next.marks)if(!prev.marks.includes(v))changes.push('新增 '+v)
+   for(const v of prev.marks)if(!next.marks.includes(v))changes.push('本次未检出 '+v+'，请核实')
+  }
+  return changes.slice(0,5).join('\n')
+ }
+ function extractDates(text){
+  const items=[]
+  for(const quote of text.split(/[。；;\n]/)){
+   if(!/报名|注册|提交|校内|延期|截止/.test(quote))continue
+   const times=[...quote.matchAll(/(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})日?(?:\s*(\d{1,2})[:：](\d\d))?/g)]
+   for(const [i,m] of times.entries()){
+    const pad=v=>v.padStart(2,'0'),day=m[1]+'-'+pad(m[2])+'-'+pad(m[3]),time=m[4]?pad(m[4])+':'+m[5]:''
+    if(!date(day+(time?'T'+time:'')).value)continue
+    const range=times.length===2&&/^\s*(至|到|[-~—～])\s*$/.test(quote.slice(times[0].index+times[0][0].length,times[1].index))
+    const kind=range&&/报名|注册/.test(quote)?(i?'报名截止':'报名开始'):times.length>1?'待核实':/延期|延长/.test(quote)?'延期截止':/提交/.test(quote)?'作品提交':/截止|截至|之前/.test(quote)?(/校内/.test(quote)?'校内截止':'报名截止'):/开始|开放/.test(quote)?'报名开始':'待核实'
+    items.push({day,time,kind,quote:quote.slice(Math.max(0,m.index-48),m.index+60).trim()})
+    if(items.length===12)return items
+   }
+  }
+  return items
+ }
+ function labelDates(labels,items){
+  if(!Array.isArray(labels)||labels.length!==items.length||labels.some(v=>![...LIVE_KINDS,'待核实'].includes(v)))throw Error()
+  return items.map((n,i)=>({...n,kind:labels[i]}))
+ }
+ return {digest,diffFeed,liveLinks,extractDates,labelDates,date,fmt,status,parse,link,finish,ranked,validate,liveNodes,contestDates,validNode,LIVE_KINDS}
 })()
 if(typeof module!=='undefined')module.exports=LX

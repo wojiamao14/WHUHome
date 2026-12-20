@@ -164,7 +164,7 @@ def main():
    if ref.get('monitor') is False:continue
    if not public(url,host) or '转载' in ref['scope'] or '其他高校' in ref['scope']:continue
    groups.setdefault(host,set()).add(url)
-   targets.setdefault(url,[]).append(row['id'])
+   if row['id'] not in targets.setdefault(url,[]):targets[url].append(row['id'])
  data={}
  with ThreadPoolExecutor(max_workers=14) as pool:
   for part in pool.map(scan_host,sorted(groups.items())):data.update(part)

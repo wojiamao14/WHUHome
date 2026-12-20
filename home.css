@@ -226,3 +226,9 @@ body:has(#courseView[open]){overflow:hidden}
 #lxFilters label{font-size:14px;display:flex;align-items:center}
 #lxCount{display:block;margin-top:10px}
 @media(max-width:800px) and (max-height:730px){.intro{display:flex;align-items:center;gap:8px;padding:12px}#stamp{display:none}.intro h1{font-size:18px;margin:0}#weather{margin:0;font-size:11px}#banner .vista{opacity:.45}}
+
+.cwBar{display:flex;align-items:center;gap:6px;margin:8px 0 14px;background:#eaf5f1;color:#205647;padding:8px 10px;border-radius:15px}
+.cwBar span{flex:1;font-size:12px;line-height:1.5}
+.cwBar button,.lx .cwLine{border:0;background:white;color:#12604f;padding:10px;border-radius:11px}
+.lx .cwLine{width:100%;white-space:pre-line;text-align:left;overflow-wrap:anywhere;background:#edf7f4;margin:5px 0}
+#lx-races.unread:after{content:'●';color:#c84b30}

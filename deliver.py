@@ -3,7 +3,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import shutil,sys,tempfile,subprocess,json,re,hashlib
 out=P(sys.argv[1] if len(sys.argv)>1 else 'delivery').resolve()
 out.mkdir(exist_ok=True,parents=True)
-apk='WHUHome-1.1.0.apk'
+apk='WHUHome-1.2.0.apk'
 web='WHUHome.html'
 source='WHUHome-Source.zip'
 def sha(data):return hashlib.sha256(data).hexdigest()
@@ -16,7 +16,7 @@ with ZipFile('release/'+apk) as z:
  assert sha(P('original/luo.html').read_bytes())=='7f954475cb585fbe10534b95df1f45883e932dbf80831bb7e5527386674fda85'
 if (out/'LuoZhi-4.5.0.apk').exists():
  with ZipFile(out/'LuoZhi-4.5.0.apk') as z:assert z.read('assets/index.html')==P('original/luo.html').read_bytes()
-items="""signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js guide.js build.py bundle.py test.cjs guide.test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
+items="""HANDOVER.md signup.json P1-REPORT.md recognition.json recognition.py README.md WHUHome.md context.py context.json data/context-query.txt data/avenues.json data/surround.npy deliver.py P0-PLAN.md P0-REPORT.md example.md domain.js hub.js domain.test.cjs study.js meal.js split_luo.py pages.py home.html home.css core.js app.js map.js guide.js build.py bundle.py test.cjs guide.test.cjs qa.cjs report.json geo.py network.json raster.json places.json original/luo.html original/browser.html original/Main.java original/Reader.java original/Updates.java original/AndroidManifest.xml src/Main.java src/Reader.java src/Updates.java src/Home.java AndroidManifest.xml res/drawable/gate.xml assets/index.html assets/home.html release/WHUHome.html data/esa.npy data/dem.npy contest_scan.py scan.test.py .github/workflows/contests.yml""".split()
 data=json.loads(read('data/data2.raw'))
 ids=set(map(int,re.findall(r'\b\d{7,}\b',read('geo.py'))))
 rows=[]
@@ -54,12 +54,13 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
   print('Clean APK rebuild passed')
  print('Offline reproduction passed')
  shutil.copyfile(archive,out/source)
+if rebuilt and P('docs').is_dir():shutil.copyfile('release/'+apk,'docs/Luoxu-P1.apk')
 for file in (apk,web):shutil.copyfile('release/'+file,out/file)
 shutil.copyfile('WHUHome.md',out/'WHUHome.md')
 for name in ['deadlines','recognition','discovery','contest','explore','library','study','focus','meal','meal-map','lobby','desktop-home','large','trip','solar','gap','luo','location','campus']:
  shutil.copyfile('release/web-'+name+'.png',out/('WHUHome-'+name+'.png'))
 r=json.loads(read('report.json'))
-qa=f"""# WHUHome 1.1.0 验收记录
+qa=f"""# WHUHome 1.2.0 验收记录
 
 作者 我家猫 · 2026-12-19 · Android 8.0 及以上，建议更新系统 WebView。
 
