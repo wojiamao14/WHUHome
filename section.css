@@ -1,0 +1,27 @@
+/* Shared section header and first-level navigation in both WebViews. */
+.newsSwitch:not([hidden]),#studyTabs,#nav44,#hubTabs{
+ display:flex;gap:4px;padding:4px;background:#e6efea;border-radius:16px;margin:0 0 12px
+}
+.newsSwitch button,#studyTabs button,#nav44 button,#hubTabs button{
+ display:flex;justify-content:center;align-items:center;flex:1;min-width:0;min-height:44px;
+ padding:5px 2px;border:0;border-radius:12px;background:transparent;color:#405e54;
+ font-size:clamp(12px,3.5vw,15px);font-weight:550;cursor:pointer
+}
+.newsSwitch button[aria-current],#studyTabs [aria-pressed=true],#nav44 button.picked,#hubTabs .on{
+ background:white;color:#105648;box-shadow:0 2px 5px #16423612;font-weight:700
+}
+.headGeo,body.landing #hub .mast{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;height:62px;margin:0;position:static
+}
+.headGeo h1,#meals .headGeo h1,body.landing #hub .mast strong{
+ font-size:18px;font-weight:700;letter-spacing:0;margin:0;flex:1;white-space:nowrap
+}
+.headGeo button.back,body.landing #hub .mast .whuBack{
+ min-height:44px;padding:0 12px;border-radius:14px;background:#e6efea;color:#105648;box-shadow:none;
+ font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer
+}
+@media(max-width:360px){.headGeo h1{font-size:16px}}
+
+:is(#study,#hub,#geo,#meals) .headGeo button.back{background:#e6efea;color:#105648}
+:is(#study,#hub,#geo,#meals) .headGeo h1{color:#123d35}
+#hub .headGeo button:not(.back),#meals #foodRecord,#study #addStudy,#geo #geoInfo{background:#105648;color:white;border-radius:14px;min-height:44px;padding:0 11px}

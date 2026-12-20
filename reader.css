@@ -1,0 +1,15 @@
+body.landing #dock,body.landing .app-shell{display:none!important}
+body.landing{padding-bottom:16px}
+body.landing #hub .mast div{margin:0;gap:0}
+body.landing #hub .mast div button{width:42px;height:44px;padding:9px}
+#hub .entryTools{display:flex;align-items:center;gap:8px;justify-content:space-evenly;margin:0 0 12px}
+#hub .entryTools>*{color:var(--primary);font-size:14px;display:flex;justify-content:center;align-items:center;min-height:44px;flex:1;background:var(--card);border-radius:12px;text-decoration:none}
+#hub .landscape{display:none}
+#hub .quick3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#hub .quick3 button{font-size:13px}
+#hub .mast .whuBack{display:inline-flex;align-items:center}
+
+.noticeTools{background:var(--card);border-radius:16px;padding:0 12px;margin:0 0 12px}
+.noticeTools summary{cursor:pointer;line-height:46px;font-size:14px;color:var(--primary);font-weight:600}
+.noticeTools[open]{padding-bottom:12px}
+#hub .entryTools svg{width:16px;height:16px;margin-right:3px}

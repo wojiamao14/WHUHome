@@ -75,6 +75,13 @@ public final class Home extends Main implements SensorEventListener {
   double degrees=(Math.toDegrees(angles[0])+declination+360)%360;
   if(Double.isFinite(degrees))sendHeading(Double.toString(degrees));
  }
+ @Override protected void onActivityResult(int code,int result,android.content.Intent data){
+  super.onActivityResult(code,result,data);
+  if(code==81 && w!=null && !failed && !isFinishing() && !isDestroyed()){
+   String action=result==RESULT_OK?"contest":result==RESULT_FIRST_USER?"stars":result==RESULT_FIRST_USER+1?"favs":"back";
+   w.evaluateJavascript("window.readerAction('"+action+"')",null);
+  }
+ }
  protected void onResume(){
   super.onResume();
   foreground=true;

@@ -158,16 +158,18 @@ return {f,...LX.contestDates(f,live)}
   const history=next==='catalogue'
   const contest=['catalogue','races','stars','import'].includes(next)
   $('hub').classList.toggle('races',contest)
-  $('hubTitle').textContent=contest?'珞竞':'珞娱'
+  $('hubTitle').textContent=contest?'珞知':'校园地点与活动'
+  $('newsTabs').hidden=$('raceActions').hidden=!contest
+  $('lx-import').hidden=next==='import'
   $('hubTabs').replaceChildren()
-  const tabs=contest?{catalogue:'赛事库',races:'自建',stars:'关注',import:'导入'}:{places:'发现',events:'活动',gap:'空档',favs:'收藏'}
+  const tabs=contest?{catalogue:'赛事库',races:'自建',stars:'关注'}:{places:'地点',events:'活动',gap:'空档',favs:'收藏'}
   for(const [key,title] of Object.entries(tabs))button($('hubTabs'),title,()=>enter(key),key===next?'on':'')
   root.oninput=null;root.replaceChildren()
   if(next==='import')return importer()
   if(next==='gap')return explore()
   const data=history?catalogue:next==='places'?sights:next==='events'?events:next==='races'?comps():records().filter(x=>saved(x.id)&&!!x.edition===contest)
-  const liveHint=history?' · 日期以当届原文为准':''
-  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定表 · 报名资料分批核对。按已查到的日期筛选，校赛可能提前截止。':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
+  const liveHint=history?'，报名以当届公告为准。':''
+  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定目录':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
   if(history||next==='stars')mountWatch()
   if(history){
    $('lxQ').placeholder='搜赛事、推荐单位、主办方或备注'
@@ -219,7 +221,24 @@ return {f,...LX.contestDates(f,live)}
    if(history)$('lxCount').textContent='匹配 '+list.children.length+' / '+catalogue.length+' 条'
    if(!list.children.length)list.textContent='暂无符合条件的内容。'
   }
-  $('lxFilters').oninput=view;view()
+  if(history){
+   const grid=$('lxFilters')
+   grid.classList.add('compact')
+   const more=button(grid,'筛选',()=>{
+    const shown=grid.classList.toggle('expanded')
+    more.setAttribute('aria-expanded',String(shown))
+   })
+   more.id='lxMore';more.setAttribute('aria-expanded','false')
+   $('lxQ').after(more)
+  }
+  $('lxFilters').oninput=()=>{
+   if(history){
+    const count=$('lxFilters').querySelectorAll('input:checked').length+
+     [...$('lxFilters').querySelectorAll('select')].filter(el=>el.selectedIndex>0).length
+    $('lxMore').textContent=count?'筛选 '+count:'筛选'
+   }
+   view()
+  };view()
  }
  function route(p,start){
   if(!start){enterFinder(p);$('target').value=p.n;return}
@@ -424,7 +443,7 @@ return {f,...LX.contestDates(f,live)}
  function unread(id){return watch.alerts.filter(a=>!a.read&&(!id||a.id===id)).length}
  function paintWatch(){
   const n=unread()
-  $('lx-races').classList.toggle('unread',!!n)
+  for(const id of ['lx-races','luo','contestTab'])$(id).classList.toggle('unread',!!n)
   if($('hub').classList.contains('races')&&$('hubTabs').children[2])$('hubTabs').children[2].textContent=n?'关注 '+n:'关注'
   if(!$('cwSync'))return
   $('cwSync').textContent=liveBusy?'检查中':'更新'
@@ -449,7 +468,7 @@ return {f,...LX.contestDates(f,live)}
   }
   watch.alerts=watch.alerts.filter(a=>saved(a.id)).slice(0,100)
   if(!write(watchKey,watch))syncError='存储不足 · '
-  if(n)toast(n+' 项关注赛事已更新，查看珞竞提醒')
+  if(n)toast(n+' 项关注赛事已更新，查看珞知竞赛提醒')
   paintWatch()
  }
  function mountWatch(){
@@ -508,7 +527,12 @@ return {f,...LX.contestDates(f,live)}
  window.onWaking=()=>{wake?.();if(fav().some(id=>feeds.has(id))||page==='hub'&&['catalogue','stars'].includes(section))loadFeed()}
  if(fav().some(id=>feeds.has(id)))loadFeed()
  for(const k of ['places','events','gap','favs','races','stars','import'])$('lx-'+k).onclick=()=>enter(k==='races'?'catalogue':k)
- $('lx-plan').onclick=()=>studyBridge.enter('tasks','race')
+ $('lx-plan').onclick=()=>{
+  if(page==='hub')linkHub('lx-plan',id=>$(id).focus({preventScroll:true}))
+  studyBridge.enter('tasks','race')
+ }
+ $('contestTab').onclick=()=>enter('catalogue')
+ $('feedTab').onclick=()=>luo()
  $('poiQuery').oninput=()=>{
   const q=$('poiQuery').value.trim(),list=$('poiHits');list.replaceChildren()
   if(!q)return

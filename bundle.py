@@ -14,7 +14,7 @@ for a,b in zip(data['signup']['rows'],data['recognition']['rows']):
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -22,7 +22,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionName="4.5.0"','versionName="2.0.1"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="14"').replace('versionName="4.5.0"','versionName="2.1.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
@@ -100,13 +100,31 @@ s=s.replace('v.evaluateJavascript("planner()",null);}}',"""v.evaluateJavascript(
     if(!(Main.this instanceof Home)){
      String entry=getIntent().getStringExtra("entry");
      getIntent().removeExtra("entry");
-     if("quickSearch".equals(entry))v.evaluateJavascript("document.getElementById('lookup').click()",null);
-     else if("planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
-      v.evaluateJavascript(entry+"()",null);
+     if("profile".equals(entry))v.evaluateJavascript("window.openProfile()",null);
+     else if("quickSearch".equals(entry)||"planner".equals(entry)||"chat".equals(entry)||"openRights".equals(entry))
+      v.evaluateJavascript("window.openShortcut('"+entry+"')",null);
     }
    }""")
 assert 'getStringExtra("entry")' in s and 'putExtra("entry",action)' in s
+s=s.replace('startActivity(new Intent(Main.this,Main.class).putExtra("entry",action));','startActivityForResult(new Intent(Main.this,Main.class).putExtra("entry",action),81);')
+assert 'startActivityForResult' in s
 s=s.replace('public final class Bridge{','''public final class Bridge{
+  @JavascriptInterface public void sectionAction(String action){
+   if(Main.this instanceof Home||action==null)return;
+   final int result;
+   switch(action){
+    case "back": result=RESULT_CANCELED; break;
+    case "contest": result=RESULT_OK; break;
+    case "stars": result=RESULT_FIRST_USER; break;
+    case "favs": result=RESULT_FIRST_USER+1; break;
+    default: return;
+   }
+   runOnUiThread(()->{
+    if(isFinishing()||isDestroyed())return;
+    setResult(result);
+    leavePage();
+   });
+  }
   @JavascriptInterface public void compass(int session){
    if(Main.this instanceof Home)runOnUiThread(()->((Home)Main.this).compass(session));
   }''')

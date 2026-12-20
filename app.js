@@ -37,11 +37,33 @@ function backToHub(){
  proceed('hub');scrollTo(0,link.y);link.restore(link.id)
 }
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(page==='lobby'&&b?.id&&b.getClientRects().length){lastEntry=b.id;lobbyScroll=scrollY}},true)
+// One browser history entry per excursion. Nested views unwind through goBack.
+let popping=false,leaving=false
+function armBack(){
+ if(!native&&!history.state?.whuView)history.pushState({whuView:true},'')
+}
+if(!native){
+ history.scrollRestoration='manual'
+ addEventListener('popstate',()=>{
+  if(leaving){
+   leaving=false
+   if(page!=='lobby')armBack()
+   return
+  }
+  if(page==='lobby'&&!modal.open)return
+  popping=true
+  try{goBack()}finally{popping=false}
+  if(page!=='lobby'||modal.open)armBack()
+ })
+}
 let mealReturn=null
 function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ if(!native&&!popping&&!leaving&&history.state?.whuView){leaving=true;history.back()}
+ profileReturn=false;calendarOrigin=null
+ contestScroll=null
  hubReturn=null
  exitFinder()
  resetMealTrip()
@@ -52,9 +74,10 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ armBack()
  if(k==='hub'||page==='lobby')hubReturn=null
  for(const btn of document.querySelectorAll('#study [data-home],#geo [data-home]')){
-  btn.textContent=hubReturn?'‹ '+$('hubTitle').textContent:'首页'
+  btn.textContent='‹ 返回'
  }
  if(modal.open)modal.close()
  $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';$('hub').hidden=k!=='hub';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
@@ -62,6 +85,10 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
+ if(page==='reader'){
+  if(!frame?.contentWindow?.goBack?.())readerAction('back')
+  return true
+ }
  if(page==='geo'&&guideActive){if(nav?.settings)setNavSheet(false);else guideStop(false);return true}
  if(page==='geo'&&finder){
   if(sheetOpen){revealDetails(false);$('routeGrip').focus({preventScroll:true});return true}
@@ -74,21 +101,52 @@ function goBack(){
  }
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(hubReturn&&['geo','study'].includes(page)){backToHub();return true}
+ if(page==='hub'&&profileReturn){
+  profileReturn=false
+  if(native)luo('profile')
+  else{proceed('reader');frame.focus()}
+  return true
+ }
  if(page!=='lobby'){home();return true}
  return false
 }
 window.goBack=goBack
-document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>hubReturn&&['geo','study'].includes(page)?backToHub():home())
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goBack)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&!$('courseView').open&&page!=='lobby')goBack()})
+let contestScroll=null,profileReturn=false,calendarOrigin=null
+window.readerAction=action=>{
+ if(action==='stars'||action==='favs'){
+  profileReturn=true
+  $('lx-'+action).click()
+ }else if(action==='contest'){
+  if(contestScroll!==null){
+   proceed('hub');scrollTo(0,contestScroll);contestScroll=null
+  }else $('lx-races').click()
+ }else if(action==='back'&&calendarOrigin){
+  const origin=calendarOrigin
+  calendarOrigin=null
+  frame?.remove();frame=null
+  proceed('geo');scrollTo(0,origin.y);$('add').focus({preventScroll:true})
+ }else if(action==='back')home()
+}
+$('myHome').onclick=()=>{
+ lastEntry='myHome';lobbyScroll=scrollY;luo('profile')
+}
 function luo(planner=false){
  mapUI?.stopRun()
  if(modal.open)modal.close()
+ if(page==='geo'&&planner===true)calendarOrigin={y:scrollY}
  const action=planner===true?'planner':planner||'feed'
+ if(action==='feed'&&page==='hub'&&$('hub').classList.contains('races')){
+  contestScroll=scrollY
+  if(profileReturn){profileReturn=false;frame?.remove();frame=null}
+ }
  if(native){Campus.launchLuo(action);return}
  proceed('reader')
- frame=document.createElement('iframe');frame.title='珞知 4.5'
- frame.onload=()=>{if(action==='quickSearch')frame?.contentDocument?.getElementById('lookup')?.click()
- else if(['planner','chat','openRights'].includes(action))frame?.contentWindow?.[action]?.()}
+ if(frame&&action==='feed'){frame.focus();return}
+ frame=document.createElement('iframe');frame.title=action==='profile'?'我的':'珞知'
+ frame.onload=()=>{if(action==='profile')frame?.contentWindow?.openProfile()
+ else if(action!=='feed')frame?.contentWindow?.openShortcut(action)}
  frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(LUO),c=>c.charCodeAt(0)))
  $('embed').replaceChildren(frame)
 }
@@ -1258,7 +1316,7 @@ $('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMo
 window.addEventListener('pagehide',()=>guideStop(true))
 
 $('askHub').onclick=()=>{
- openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在珞行输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>按空闲时间在珞娱找去处</span></button></div>')
+ openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在地图导航输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>按空闲时间查找校园地点</span></button></div>')
  $('newsChat').onclick=()=>{modal.close();luo('chat')}
  $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
  $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}

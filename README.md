@@ -2,26 +2,28 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.0.1 · 校园服务首页
+## 2.1.0 · 珞知与校园服务
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.0.1) · [下载 whuhome 2.0.1 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.0.1)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.1.0) · [下载 whuhome 2.1.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.1.0)
 
-顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 13。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 14。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
 
 ## 功能与本地构建
 
-本版在 whuhome 上增加珞娱、珞竞和珞习联动。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
+入口测试可运行 node qa.cjs --sections、node qa.cjs --native --sections 和 node qa.cjs --reader。后两条使用模拟安卓接口。完整测试可加 --no-shots 跳过截图。长时间运行遇到浏览器断连时，分别用 --core 和 --cross 在独立浏览器中运行基础与跨模块用例。
 
-- 珞竞默认进入赛事库。点「近期截止」查看已知报名节点，点详情核对官网、通知和 2025 年认定记录。参见 [P1 数据覆盖与限制](P1-REPORT.md)。按级别、推荐单位或名称查找，点详情查看页码、原表备注。只记录历史认定。切换「自建」查看标注的模拟届次或本机导入的数据。复制 example.md 中的表格到「导入」，预览后勾选保存。可选用 PyMuPDF 1.26.5 执行 python recognition.py "原表.pdf" 从指定的 2025 年附件重建 recognition.json。源码包只含结构化数据，不含用户 PDF。赛事库会额外读取公开的 `contest-feed/live.json`（.github/workflows/contests.yml 定时生成），把官网/通知页自动提取的日期节点显示在详情「自动检查节点」中；网页版直接请求，安卓走现有的 Campus.request 桥。同步失败时优先读取本机缓存，再使用随包资料。关注后在前台检查变更，点「提醒」核对记录。也可点「提取通知日期」粘贴通知，在本地解析或使用已配置的 AI 代理复核，再确认加入珞知。
-- 珞娱「空档」可手选起点，路网随包提供，无需地图密钥。进入珞境地图会请求一次定位。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
-- 珞竞或珞娱右上角「AI 设置」可填可信 HTTPS 聊天补全代理完整 URL 与模型。服务端管理密钥、限制调用和允许的来源。浏览器需允许跨域访问，建议从本机 HTTP 预览。网页不持久化代理设置。响应 choices[0].message.content 为 JSON 数组字符串，拆解返回 1 至 5 个含 name 和 cost 的对象，排序返回至多 5 个候选数字 ID。未配置、超时或格式错误时保留本地方案。
+首页保留通知与竞赛、地图导航、吃什么和学习计划。原发现页已移除，校园地点与活动收进地图导航的快捷操作。请直接打开本地 release/WHUHome.html 体验本轮版本，也可运行 python -m http.server 8080 --bind 127.0.0.1 后访问 http://127.0.0.1:8080/release/WHUHome.html 。安卓预览包 cn.whuhome.preview 使用独立签名和存储。
+
+- 进入「通知与竞赛」，切到「学科竞赛」查看赛事库。点「近期截止」查看已知报名节点，点详情核对官网、通知和 2025 年认定记录。参见 [P1 数据覆盖与限制](P1-REPORT.md)。按级别、推荐单位或名称查找，点详情查看页码、原表备注。只记录历史认定。切换「自建」查看标注的模拟届次或本机导入的数据。复制 example.md 中的表格到「导入」，预览后勾选保存。可选用 PyMuPDF 1.26.5 执行 python recognition.py "原表.pdf" 从指定的 2025 年附件重建 recognition.json。源码包只含结构化数据，不含用户 PDF。赛事库会额外读取公开的 `contest-feed/live.json`（.github/workflows/contests.yml 定时生成），把官网/通知页自动提取的日期节点显示在详情「自动检查节点」中；网页版直接请求，安卓走现有的 Campus.request 桥。同步失败时优先读取本机缓存，再使用随包资料。关注后在前台检查变更，点「提醒」核对记录。也可点「提取通知日期」粘贴通知，在本地解析或使用已配置的 AI 代理复核，再确认加入珞知。
+- 地图导航下的「空档推荐」可手选起点，路网随包提供，无需地图密钥。进入珞境地图会请求一次定位。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
+- 学科竞赛或校园地点与活动右上角「AI 设置」可填可信 HTTPS 聊天补全代理完整 URL 与模型。服务端管理密钥、限制调用和允许的来源。浏览器需允许跨域访问，建议从本机 HTTP 预览。网页不持久化代理设置。响应 choices[0].message.content 为 JSON 数组字符串，拆解返回 1 至 5 个含 name 和 cost 的对象，排序返回至多 5 个候选数字 ID。未配置、超时或格式错误时保留本地方案。
 - 使用 Python 3.9+ 和 Node 22+。依次运行 python bundle.py、node test.cjs、node domain.test.cjs、node guide.test.cjs、python scan.test.py、node qa.cjs、node qa.cjs --native 和 python pages.py。后两组界面测试需 Windows 上的 Edge。安卓及源码包验证见下文。无新增运行时依赖。
 
 详见 [实施计划](P0-PLAN.md) 与 [验收记录](P0-REPORT.md)，接手请看 [交接说明](HANDOVER.md)。
 
 **珞习** 根据珞知日程和学习任务的截止时间，推荐当前空档能做完的事，提供专注计时与近七日学习周报。
 
-**吃什么** 已从珞知独立，首页可直接选餐、记一餐、查看美食足迹或打开一口地图。
+**吃什么** 已从珞知独立，首页可直接选餐、记一餐、查看美食足迹或打开美食地图。
 
 武汉大学学生自制的校园生活工具，作者 **我家猫**。项目与校方无隶属关系。
 

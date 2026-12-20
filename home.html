@@ -23,7 +23,7 @@
 <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18m4-13h5m-5 4h3"/></symbol>
 </defs></svg>
-<header id="mainbar"><button id="brand" aria-label="whuhome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>whu<span>home</span></strong></button><div class="barRight"><button id="source">数据说明</button><span class="status">离线可用</span></div></header>
+<header id="mainbar"><button id="brand" aria-label="whuhome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>whu<span>home</span></strong></button><div class="barRight"><button id="source">数据说明</button><button id="myHome"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button></div></header>
 <main id="lobby">
  <section id="banner">
  <svg class="vista" viewBox="0 0 740 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -50,32 +50,34 @@
  <button id="garden" hidden>示范花园 · 模拟</button>
  <div id="recent"><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  <nav id="destinations" aria-label="校园服务">
-  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>校园通知</b><span>珞知</span></button><button class="expandTools" aria-label="校园通知快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
-  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button></div></section>
+  <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>通知与竞赛</b><span>珞知</span></button><button class="expandTools" aria-label="通知与竞赛快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="lx-races">学科竞赛</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
+  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button>
+   <button id="lx-places">校园地点</button><button id="lx-events">校园活动</button><button id="lx-gap">空档推荐</button></div></section>
   <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>饭点</span></button><button class="expandTools" aria-label="吃什么快捷操作" aria-controls="tools4" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools4" hidden><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">美食地图</button></div></section>
   <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>学习计划</b><span>珞习</span></button><button class="expandTools" aria-label="学习计划快捷操作" aria-controls="tools1" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools1" hidden><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
-  <section style="--tone:#b35832"><button class="dest" id="lx-races"><i data-i="spark"></i><b>学科竞赛</b><span>珞竞</span></button><button class="expandTools" aria-label="学科竞赛快捷操作" aria-controls="tools3" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools3" hidden><button id="lx-stars">我的关注</button><button id="lx-plan">备赛任务</button><button id="lx-import">导入赛事</button></div></section>
-  <section style="--tone:#387859"><button class="dest" id="lx-places"><i data-i="terrain"></i><b>校园探索</b><span>珞娱</span></button><button class="expandTools" aria-label="校园探索快捷操作" aria-controls="tools2" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools2" hidden><button id="lx-events">活动</button><button id="lx-gap">空档推荐</button><button id="lx-favs">收藏</button></div></section>
  </nav>
- <button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
- <footer>whuhome　2.0.1　·　我家猫　/　非官方校园应用</footer>
+ <button hidden id="lx-favs">收藏</button><button hidden id="lx-stars">关注赛事</button><button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
+ <footer>whuhome　2.1.0　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="hub" hidden tabindex="-1">
- <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1 id="hubTitle">珞娱</h1><button id="lxAI">AI 设置</button></div>
- <nav id="hubTabs"></nav><section class="lx" id="hubBody"></section>
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1 id="hubTitle">校园地点</h1><button id="lxAI">AI 设置</button></div>
+ <nav class="newsSwitch" id="newsTabs" aria-label="珞知" hidden><button id="feedTab">校园通知</button><button aria-current="page" id="contestTab">学科竞赛</button></nav>
+ <nav id="hubTabs"></nav>
+ <div id="raceActions" hidden><button id="lx-plan">备赛任务</button><button id="lx-import">导入赛事</button></div>
+ <section class="lx" id="hubBody"></section>
 </main>
 <main id="study" hidden tabindex="-1" aria-label="珞习">
- <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞习</h1><button id="addStudy">＋ 任务</button></div>
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>学习计划</h1><button id="addStudy">＋ 任务</button></div>
  <div id="studyTabs"><button data-tab="tasks">任务清单</button><button data-tab="focus">专注计时</button><button data-tab="library">复习资料</button><button id="studyWeek" data-tab="weekly">学习周报</button></div>
  <dialog id="courseView" aria-labelledby="courseTitle"><div><button id="courseClose">‹ 珞习</button><b id="courseTitle"></b><span id="courseTime"></span><a id="courseExternal" rel="noopener noreferrer" target="_blank">原站 ↗</a></div><div id="courseBody"></div></dialog>
  <section id="studyPane"></section>
 </main>
 <main id="meals" hidden tabindex="-1" aria-label="吃什么">
- <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>吃什么</h1><button id="foodRecord">记一餐</button></div>
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>吃什么</h1><button id="foodRecord">记一餐</button></div>
  <section id="foodPanel"></section>
 </main>
 <main id="geo" tabindex="-1" aria-label="珞境" hidden>
- <div class="headGeo"><button class="back" data-home><i data-i="home"></i>首页</button><h1>珞行 <small>地图与出行</small></h1><button id="geoInfo">图层说明</button></div>
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>地图导航</h1><button id="geoInfo">图层说明</button></div>
  <div id="layout">
  <section class="mapBox">
  <div id="mealTrip" hidden><button id="backMeal">‹ 吃什么</button><strong id="mealStop"></strong><button id="mealStart">改起点</button></div>
@@ -204,7 +206,7 @@
  </section>
  </div></div>
 </main>
-<section id="reader" tabindex="-1" aria-label="珞知" hidden><button data-home class="back"><i data-i="home"></i> 首页　/　珞知 · 通知与日程</button><div id="embed"></div></section>
+<section id="reader" tabindex="-1" aria-label="珞知" hidden><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
 <script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script></body></html>

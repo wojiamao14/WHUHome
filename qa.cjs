@@ -10,20 +10,86 @@ for(let i=0;i<100&&!port;i++){await pause(200);try{port=fs.readFileSync(folder+'
 let tab=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(t=>t.type==='page')
 let ws=new WebSocket(tab.webSocketDebuggerUrl),id=0,cb={}
 await new Promise(r=>ws.onopen=r)
-ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.id)cb[m.id](m.result);if(m.method==='Runtime.exceptionThrown'){ok=false;console.log(m.params.exceptionDetails.exception?.description?.slice(0,380))}}
+ws.onclose=()=>{if(Object.keys(cb).length){console.error('Browser disconnected before all checks completed');process.exitCode=1}}
+ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.id){cb[m.id](m.result);delete cb[m.id]}if(m.method==='Runtime.exceptionThrown'){ok=false;console.log(m.params.exceptionDetails.exception?.description?.slice(0,380))}}
 let send=(method,params={})=>new Promise(r=>{cb[++id]=r;ws.send(JSON.stringify({id,method,params}))})
 let run=async expression=>{let r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value}
 let check=async (title,cmd)=>{let r=await run(cmd);console.log(title,JSON.stringify(r)?.slice(0,280));if(!r)ok=false}
 let size=async(width,height)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<700,deviceScaleFactor:1});await pause(300)}
-let shot=async file=>{await pause(380);fs.writeFileSync('release/'+name+'-'+file+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))}
+let shot=async file=>{await pause(380);if(process.argv.includes('--no-shots'))return;fs.writeFileSync('release/'+name+'-'+file+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))}
 await send('Runtime.enable');await send('Page.enable')
 if(native)await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.Campus={compass:id=>window.sensorSession=id,launchLuo:(p)=>window.launchState=p,remind:(id)=>setTimeout(()=>reminderResult(id,true),5),request:(id)=>setTimeout(()=>receive(id,'','offline'),10)}"})
+if(process.argv.includes('--reader')){
+ await size(360,760)
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.Campus={cache:()=>'[]',syncTime:()=>0,request:()=>{},sectionAction:a=>window.result=a}"})
+ await send('Page.navigate',{url:require('url').pathToFileURL(path.resolve('assets/index.html')).href})
+ await pause(1500)
+ await check('native feed', 'document.querySelector("[data-whu=contest]").click();result==="contest"')
+ await check('native profile','openProfile();!!document.querySelector("#edit43")&&!document.querySelector(".newsSwitch")')
+ await check('native favs','document.querySelector("[data-whu=favs]").click();result==="favs"')
+ await check('native exit','document.querySelector(".whuBack").click();result==="back"')
+ for(const key of ['planner','chat','openRights','quickSearch']){
+  await check('open '+key,'window.result=null;openShortcut("'+key+'");document.querySelector("dialog").open&&goBack()')
+  await pause(180)
+  await check('close '+key,'window.result==="back"')
+ }
+ await send('Browser.close');return
+}
 await size(390,884)
 await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiamao14.github.io/WHUHome/':require('url').pathToFileURL(path.resolve(native?'assets/home.html':'release/WHUHome.html')).href})
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(!process.argv.includes('--cross')){
 await shot('lobby')
+if(process.argv.includes('--sections')){
+ await size(320,700)
+ await check('four services','document.querySelectorAll("#destinations .dest").length===4&&document.body.scrollWidth<=320')
+ const waitReader=async selector=>{
+  if(native)return
+  for(let i=0;i<50;i++){
+   if(await run('!!frame?.contentDocument?.querySelector('+JSON.stringify(selector)+')'))return
+   await pause(100)
+  }
+  throw Error('Reader failed to load '+selector)
+ }
+ await run('$("myHome").click();true');await waitReader('#edit43')
+ if(native){
+  await check('profile bridge','launchState==="profile"')
+  await run('readerAction("back");$("luo").click();true')
+  await check('contest bridge','launchState==="feed"&&(readerAction("contest"),page==="hub")')
+ }else{
+  await check('profile','frame.contentDocument.querySelector("#edit43")&&!frame.contentDocument.querySelector("[data-view=find]")&&frame.contentDocument.body.scrollWidth<=320')
+  await shot('profile')
+  await check('saved places return','frame.contentDocument.querySelector("[data-whu=favs]").click();page==="hub"&&goBack()&&page==="reader"&&!!frame.contentDocument.querySelector("#edit43")')
+  await check('watched races return','frame.contentDocument.querySelector("[data-whu=stars]").click();page==="hub"&&goBack()&&page==="reader"')
+  await check('profile dialog','frame.contentDocument.querySelector("#edit43").click();goBack()&&page==="reader"&&!frame.contentDocument.querySelector("dialog[open]")')
+  await run('frame.contentDocument.querySelector(".whuBack").click();true');await pause(220)
+  await check('profile exit','page==="lobby"&&document.activeElement.id==="myHome"')
+  await run('$("luo").click();true');await waitReader('.newsSwitch')
+  await shot('feed')
+  await check('feed','frame.contentDocument.querySelector("[data-whu=contest]").click();page==="hub"&&!$("newsTabs").hidden')
+ }
+ await check('catalogue','document.body.scrollWidth<=320&&$("lxList").children.length===237')
+ await shot('races')
+ await check('filters', '$("lxMore").click();$("lxFilters").querySelector("select").getClientRects().length===1')
+ await check('collapse filters', '$("lxMore").click();!$("lxFilters").querySelector("select").getClientRects().length')
+ await check('tasks return','document.querySelector("#lx-plan").click();$("taskFilter").value==="race"&&goBack()&&page==="hub"&&document.activeElement.id==="lx-plan"')
+ await run('$("feedTab").click();true');await pause(650)
+ if(native)await check('return bridge','launchState==="feed"&&(readerAction("back"),page==="lobby")')
+ else{
+  await check('back to feed','page==="reader"&&!!frame.contentDocument.querySelector("#lookup")')
+  await run('history.back();true');await pause(300)
+  await check('browser back','page==="lobby"')
+  await run('openGeo();luo(true);true');await waitReader('dialog[open]')
+  await run('goBack()');await pause(400)
+  await check('calendar origin','page==="geo"&&goBack()&&page==="lobby"')
+ }
+ await check('places',' $("lx-places").click();$("newsTabs").hidden&&!$("hubTabs").innerText.includes("发现")&&goBack()')
+ await run('home();$("mealEnter").click();true');await shot('dinner')
+ await run('home();$("studyList").click();true');await shot('tasks')
+ await send('Browser.close');return
+}
 await check('synthetic isolated', '$("garden").click();modal.open&&modal.innerText.includes("模拟")&&page==="lobby"&&goBack()')
 await check('garden paths','$("garden").click();$("gResult").innerText.includes("200 米")')
 await check('garden map choice','document.querySelector("#gMap [data-place=d]").dispatchEvent(new MouseEvent("click",{bubbles:true}));$("gTo").value==="d"')
@@ -108,7 +174,7 @@ await check('no forecast history','JSON.stringify(read("home.route",null))===pre
 if(process.argv.includes('--future')){await send('Browser.close');return}
 if(process.argv.includes('--garden')){await send('Browser.close');return}
 await size(320,700)
-await check('homepage modules','document.querySelectorAll("#destinations .dest").length===6&&$("sense").getClientRects().length===1')
+await check('homepage modules','document.querySelectorAll("#destinations .dest").length===4&&$("sense").getClientRects().length===1')
 await check('home tools', `(()=>{
  const toggles=document.querySelectorAll('.expandTools')
  if($('planWalk').getClientRects().length||$('lx-places').getBoundingClientRect().bottom>700)return false
@@ -181,7 +247,10 @@ if(!native){
  await run('home();true')
 }
 for(const [id,action,selector] of [['findNews','quickSearch','#fast4'],['myPlans','planner','dialog[open]'],['helpAI','chat','#qa'],['freshGuide','openRights','#qxmenu']]){
- await run('$("'+id+'").click();true');await pause(native?50:800)
+ await run('$("'+id+'").click();true');if(!native)for(let i=0;i<50;i++){
+  if(await run('!!frame?.contentDocument?.querySelector('+JSON.stringify(selector)+')'))break
+  await pause(100)
+ }
  await check(id,native?'launchState==="'+action+'"':'!!frame.contentDocument.querySelector("'+selector+'")')
  await run('home();true')
 }
@@ -383,6 +452,8 @@ if(!native){
  await check('remove','let inside=frame.contentWindow.document;inside.querySelector("#mine4 .own4 button").click();Array.from(inside.querySelectorAll("#dlg button")).find(x=>x.innerText==="移除").click();nowPlans().length===0')
  await run('home();true')
  await check('back to empty','!$("next").innerText.includes("出发 · ")')
+}
+if(process.argv.includes('--core')){await send('Browser.close');return}
 }
 // Isolated profile. Exercise all three handoff scenarios after original tests.
 await run('write("whu.plans",[]);write("study.v1",null);home();true')
