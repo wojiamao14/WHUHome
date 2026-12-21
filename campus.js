@@ -1,11 +1,11 @@
 'use strict'
 // Coordinates use geo.py's local metres, positive east and south.
 function campusFuture(rows,solar){
- const buildings=rows.map(([id,source,height,levels,name,ring])=>{
+ const buildings=rows.map(([id,source,height,levels,name,ring,remote])=>{
   const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
-  return {id,source,height,levels,name,ring,x:Math.min(...xs),y:Math.min(...ys),u:Math.max(...xs),v:Math.max(...ys)}
+  return {id,source,height,levels,name,ring,remote:remote?.[0]>0&&remote[1]>=3&&remote[1]*2>=remote[2]?remote:null,x:Math.min(...xs),y:Math.min(...ys),u:Math.max(...xs),v:Math.max(...ys)}
  })
- const elevation=(b,mode)=>b.height??(mode==='tags'?0:b.levels?b.levels*3.2:mode==='whatif'?15:0)
+ const elevation=(b,mode)=>b.height??(mode==='tags'?0:b.levels?b.levels*3.2:mode==='levels'?0:b.remote?b.remote[0]:mode==='whatif'?15:0)
  function frame(time,mode){
   const {alt,az}=solar(time,[114.359,30.538]),rad=Math.PI/180
   const east=-Math.sin(az*rad),south=Math.cos(az*rad),factor=alt>0?1/Math.tan(alt*rad):0
@@ -26,7 +26,7 @@ function campusFuture(rows,solar){
  // Reverse ray from ground sample towards the sun, intersecting vertical walls.
  function hit(x,y,b,frame){
   const [dx,dy]=frame.shift(b),p=b.ring
-  if(!dx&&!dy)return false
+  if(!dx&&!dy)return inRing(x,y,p)?null:false
   if(x<b.x+Math.min(0,dx)||x>b.u+Math.max(0,dx)||y<b.y+Math.min(0,dy)||y>b.v+Math.max(0,dy))return false
   if(inRing(x,y,p))return null
   for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -67,7 +67,7 @@ function campusFuture(rows,solar){
     else if(blocked)shade+=d/n
    }
   }
-  return {length,day,inside,shade:day?Math.round(shade):null}
+  return {length,day,inside,shade:day?Math.round(shade):null,minutes:Math.round(shade/speed*10)/10}
  }
  return {buildings,frame,elevation,estimate,hit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }

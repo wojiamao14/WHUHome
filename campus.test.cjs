@@ -21,3 +21,21 @@ const path=m.alternatives(a,b,false)[0].path
 const samples=[9,12,15,17].map(h=>campus.estimate(path,pts,t+(h-12)*3600000,72,'levels').shade)
 console.log('campus',D.rows.length,'museum',museum.name,'shadow lengths',samples)
 assert.ok(new Set(samples).size>1)
+
+assert.match(D.heightCredit,/CNBH-10m 2020/)
+const extra=campus.buildings.filter(b=>!b.height&&!b.levels&&b.remote)
+assert.ok(extra.length>350)
+for(const b of extra){
+ assert.ok(b.remote[1]>=3&&b.remote[1]*2>=b.remote[2]&&b.remote[1]<=b.remote[2])
+ assert.equal(campus.elevation(b,'remote'),b.remote[0])
+ assert.equal(campus.elevation(b,'levels'),0)
+ assert.equal(campus.elevation(b,'tags'),0)
+}
+for(const b of campus.buildings){
+ if(b.height||b.levels)assert.equal(campus.elevation(b,'remote'),b.height||b.levels*3.2)
+ else if(!b.remote)assert.equal(campus.elevation(b,'remote'),0)
+}
+assert.equal(new Set(D.features.map(x=>x[1]+x[2])).size,D.features.length)
+assert.ok(['gate','steps','toilets'].every(k=>D.features.some(x=>x[0]===k)))
+for(const [k,type,id,name,x,y,line] of D.features)assert.ok([x,y,...line.flat()].every(Number.isFinite))
+console.log('CNBH additional buildings',extra.length,'map features',D.features.length)

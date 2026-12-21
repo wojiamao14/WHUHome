@@ -9,9 +9,7 @@
  }
  function allNotices(){
   const out=new Map()
-  const cache=read('whu.live',[])
-  const feed=typeof homeFeed!=='undefined'&&Array.isArray(homeFeed)?homeFeed:[]
-  for(const row of [...(Array.isArray(DATA.notices)?DATA.notices:[]),...(Array.isArray(cache)?cache:[]),...feed]){
+  for(const row of revisions.current()){
    if(!row)continue
    const t=String(row.t||row.title||'').trim()
    const u=String(row.u||row.url||'')

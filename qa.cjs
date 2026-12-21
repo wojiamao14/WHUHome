@@ -73,6 +73,22 @@ if(process.argv.includes('--messages')){
  await check('read shared','page==="messagePage"&&read("whu.marked",[]).length===2&&$("inboxBadge").hidden&&goBack()&&page==="lobby"')
  await check('read persists','($("openInbox").click(),$("inboxBadge").hidden&&document.querySelectorAll(".messageRow.seen").length===3)')
  await check('class jump and return','(document.querySelector(".messageRow.plan").click(),page==="classesPage"&&goBack()&&page==="messagePage")')
+ await check('notice revision',`(()=>{
+  const a=homeFeed[0],b={...a,t:'实验室开放时间调整',deadline:'2027-05-01'}
+  revisions.receive([a]);revisions.receive([b,a]);revisions.receive([b]);revisions.receive([])
+  $('revisionLog').click()
+  const button=$('revisionList').querySelector('.revisionCheck')
+  button.click()
+  if(!revisions.list()[0].reviewed)return false
+  button.click()
+  return !revisions.list()[0].reviewed&&revisions.list().length===1&&revisions.current()[0].t===b.t&&$('revisionList').innerText.includes(b.t)&&$('revisionList').innerText.includes('实验室开放公告')&&$('revisionList').querySelector('a').href===a.u&&goBack()
+ })()`)
+ await check('notice reversal',`(()=>{
+  const b=homeFeed[0]
+  revisions.receive([{...b,t:'实验室开放公告',deadline:''}])
+  revisions.receive([b])
+  return revisions.list().length===3
+ })()`)
  await send('Browser.close');return
 }
 if(process.argv.includes('--sync')){
@@ -270,9 +286,16 @@ if(process.argv.includes('--bench')){
 }
 await run('window.previousRoute=JSON.stringify(read("home.route",null));true')
 await check('real data entry','$("openFuture").click();!$("campForecast").hidden&&page==="geo"&&DATA.campus.rows.length>=200&&!modal.open')
-await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
+await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]||b[6]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
 await pause(400)
 await shot('campus-future')
+await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
+await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)
+await run('$("cfCompare").open=true;true')
+await pause(300)
+await shot('departure-slots')
+await check('compare times',`$('cfBest').textContent.length>0&&$('cfSlots').children.length===6&&($('cfSlots').children[2].click(),$('cfLater').click(),$('cfTime').innerText.includes('14:00'))`)
+await run('$("cfCompare").open=false;$("cfSlider").value=900;$("cfSlider").oninput();true')
 await check('future whatif','$("cfModel").value="whatif";$("cfModel").onchange();$("cfTilt").click();$("cfSky").innerText.includes("假设模拟")&&$("cfTime").textContent.includes("15:00")')
 await check('future endpoints','$("cfA").value="武汉大学牌楼";$("cfA").onchange();$("cfB").value="工学部图书馆";$("cfB").onchange();$("cfRoutes").lastElementChild.click();selected===routes.at(-1)&&$("cfB").value===$("target").value')
 await check('night fallback','$("cfSlider").value=0;$("cfSlider").oninput();$("cfSky").textContent.includes("夜间")&&$("cfRoutes").textContent.includes("无直射光")')
@@ -628,6 +651,22 @@ await check('watch and parse',`document.querySelector('[data-item="whu:2025:5:2"
 await run(`window.__liveJson=window.__liveJson.replace('21:51:24','21:52:24').replace('2027-03-15','2027-03-16');$('cwSync').click();true`)
 await pause(200)
 await check('watch change',`$('cwInbox').click();page==="messagePage"&&$("messageList").innerText.includes('2027-03-16')&&goBack()&&page==="hub"`)
+await check('contest revision',`(()=>{
+ const r=revisions.list().find(x=>x.id==='whu:2025:5:2')
+ if(!r||!r.before.includes('2027-03-15')||!r.after.includes('2027-03-16'))return false
+ $('cwInbox').click();$('revisionLog').click()
+ return !!$('revisionList').querySelector('a')&&goBack()&&goBack()&&page==='hub'
+})()`)
+await check('stale recovery',`(()=>{
+ const prev=JSON.parse(__liveJson),stale=JSON.parse(__liveJson)
+ const count=revisions.list().length
+ Object.values(stale.rows)[0].stale=true
+ const feeds=new Map(prev.catalogue.map(x=>[x.id,x]))
+ revisions.contests(feeds,prev,stale)
+ revisions.contests(feeds,stale,prev)
+ revisions.contests(feeds,prev,{...prev,rows:{}})
+ return revisions.list().length===count
+})()`)
 await run("window.__liveJson='{}';$('cwSync').click();true")
 await pause(200)
 await check('offline fallback',"$('cwNote').textContent.includes('同步失败')&&read('lx.latest',null).catalogue.length===237&&$('cwInbox').textContent==='提醒 1'")

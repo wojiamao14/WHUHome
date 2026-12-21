@@ -80,9 +80,11 @@ return {f,...LX.contestDates(f,live)}
      if(!feeds.has(f.id)||feeds.get(f.id).name!==f.name||!Array.isArray(f.sites)||!Array.isArray(f.notices)||![...f.sites,...f.notices].every(ref)||f.background&&!ref(f.background))return false
      if(f.info&&typeof f.info!=='string'||f.tracks&&!Array.isArray(f.tracks)||[f.until,f.from,...(f.tracks||[]).map(t=>t.until)].some(v=>v&&LX.date(v).precision!=='date'))return false
     }
+    if(!cache)revisions.contests(feeds,live,d)
     for(const f of d.catalogue)feeds.set(f.id,f)
     DATA.signup.asOf=d.asOf
    }
+   if(!cache&&!d.catalogue)revisions.contests(feeds,live,d)
    live=d
    if(!cache){
     syncError=write('lx.latest',d)?'':'缓存失败 · '
@@ -264,6 +266,7 @@ return {f,...LX.contestDates(f,live)}
    if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){followChange(id);detail(id);if(page==='hub')view?.()}else toast('存储不可用')
   },'bookmark')
   if(x.historical){
+   button(acts,'变更记录',()=>revisions.show('contest',id),'cwHistory')
    button(acts,'提取通知日期',()=>extractNotice(x),'cwPaste')
    const nodes=liveNodes(x)
    modal.querySelectorAll('.lxLive .lxRef').forEach((el,i)=>button(el,'核对并添加日程',()=>reviewNode(x,nodes[i])))

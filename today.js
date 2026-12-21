@@ -4,8 +4,8 @@ function importantNotices(day){
  const storedSet=key=>{const rows=read(key,[]);return new Set(Array.isArray(rows)?rows:[])}
  const finished=storedSet('whu.finished'),seen=read('whu.views',{}),marked=storedSet('whu.marked')
  const prefs=read('whu.preferences',{}),byTitle=new Map()
- const cache=read('whu.live',[])
- for(const row of [...DATA.notices,...(Array.isArray(cache)?cache:[]),...homeFeed]){
+
+ for(const row of revisions.current()){
   const t=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
   const d=String(row?.d||row?.date||'').slice(0,10)
   const age=(Date.parse(day)-Date.parse(d))/86400000
@@ -68,7 +68,7 @@ async function refreshHomeFeed(){
    if(!r.ok)return
    rows=await r.json()
   }
-  if(Array.isArray(rows)){homeFeed=rows.slice(0,600);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
+  if(Array.isArray(rows)){revisions.receive(rows);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
  }catch{/* Keep the last available notices when offline. */}
 }
 function initToday(){

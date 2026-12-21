@@ -11,7 +11,7 @@
   const now=Date.now(),day=cn(now).slice(0,10)
   const done=new Set(array('whu.finished')),views=read('whu.views',{}),marked=new Set(array('whu.marked'))
   const urls=new Map(),titles=new Map(),items=window.contestMessages.rows()
-  for(const row of [...homeFeed,...array('whu.live'),...DATA.notices]){
+  for(const row of revisions.current()){
    const title=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
    const d=String(row?.d||row?.date||'').slice(0,10),age=(Date.parse(day)-Date.parse(d))/86400000
    const end=row?.deadline||row?.event
@@ -81,6 +81,7 @@
    if(tab===b.value)b.setAttribute('aria-current','page')
    else b.removeAttribute('aria-current')
   }
+  $('revisionLog').hidden=tab==='plan'
   $('unreadOnly').setAttribute('aria-pressed',String(only))
   $('readMessages').disabled=!pending.length
   $('readMessages').textContent=tab==='all'?'全部已读':'本类已读'
@@ -142,6 +143,7 @@
  }
  $('openInbox').onclick=()=>{lastEntry='openInbox';lobbyScroll=scrollY;open()}
  $('unreadOnly').onclick=()=>{only=!only;limit=25;refresh()}
+ $('revisionLog').onclick=()=>revisions.show(tab)
  $('moreMessages').onclick=()=>{limit+=25;refresh()}
  $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))
  badge()

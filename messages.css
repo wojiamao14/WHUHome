@@ -27,3 +27,16 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 .inboxEmpty{display:grid;justify-items:center;gap:14px;padding:48px 0}
 #moreMessages{width:100%;margin-top:10px}
 @media(max-width:380px){.messageRow{padding:12px;gap:8px}.messageRow b{font-size:15px}}
+
+#revisionLog{min-height:44px;color:#105648;font-size:13px;padding:0 5px}
+#revisionList{font-size:14px;overflow-wrap:anywhere;line-height:1.6}
+#revisionList details{border-top:1px solid #dde9e3;padding:14px 0}
+#revisionList summary{cursor:pointer;font-weight:650}
+#revisionList small{display:block;color:#537368;font-weight:400}
+#revisionList p{font-size:13px;color:#586e66;margin:12px 0 5px}
+#revisionList details div{white-space:pre-wrap;background:#f0f5f2;border-radius:10px;padding:10px}
+#revisionList details div:last-of-type{color:#075d48;background:#e5f6ee}
+#revisionList a{display:block;color:#096451;padding:10px 0}
+@media(max-width:370px){#messageCount{max-width:90px;font-size:12px}}
+#revisionList .revisionCheck{min-height:44px;background:#e3f1eb;color:#145649;padding:8px 12px;border-radius:12px}
+#revisionList .revisionCheck[aria-pressed=true]{background:#105648;color:white}

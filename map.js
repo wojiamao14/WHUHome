@@ -226,7 +226,7 @@ function campusMap(m,data,onPoint){
   if(!layer||layer===4){ctx.strokeStyle='#fffff8';ctx.lineWidth=Math.max(1,Math.min(6,scale*3+.5))/scale;ctx.stroke(roadPath)}
   ctx.strokeStyle='#9e7953';ctx.lineWidth=1.7/scale;ctx.setLineDash([2/scale,3/scale]);ctx.stroke(stepsPath);ctx.setLineDash([])
   }
-  if(layer===4)futurePaint()
+  if(layer===4){futurePaint();if(instant)paintFeatures()}
   ctx.restore()
   border()
   if(scope){
@@ -419,6 +419,7 @@ function campusMap(m,data,onPoint){
   fingers.delete(e.pointerId)
   if(first&&!guideActive){let best=18,hit=null
    if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
+   if(layer===4&&instant&&pickFeature(world(...first))){first=null;return}
    if(layer===4&&!hit&&inspectFuture(world(...first))){first=null;return}
    if(hit)onPoint(hit)
    else{
@@ -456,6 +457,74 @@ function campusMap(m,data,onPoint){
  $('solarHour').oninput=solar
  const mask=document.createElement('canvas')
  let forecast=null,instant=null,raised=false
+ const shownFeatures=new Set()
+ const featureNames={steps:'台阶',toilets:'卫生间',gate:'门点'}
+ const featureColors={steps:'#9c4d20',toilets:'#1852a4',gate:'#095448'}
+ const features=data.campus.features||[]
+ for(const button of $('cfPlaces').children){
+  const k=button.dataset.feature
+  button.textContent=featureNames[k]+' '+features.filter(f=>f[0]===k).length
+  button.onclick=()=>{
+   if(shownFeatures.has(k))shownFeatures.delete(k)
+   else shownFeatures.add(k)
+   button.setAttribute('aria-pressed',String(shownFeatures.has(k)))
+   request()
+  }
+ }
+ function paintFeatures(){
+  if(!shownFeatures.size)return
+  ctx.save()
+  ctx.font='bold '+12/scale+'px sans-serif'
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  for(const [kind,,,name,x,y,line] of features){
+   if(!shownFeatures.has(kind))continue
+   ctx.strokeStyle=featureColors[kind]
+   if(kind==='steps'){
+    ctx.lineWidth=3/scale;ctx.beginPath()
+    for(const [u,v] of line)ctx.lineTo(u,v)
+    ctx.stroke()
+    if(scale<.8)continue
+   }
+   ctx.beginPath();ctx.arc(x,y,9/scale,0,2*Math.PI)
+   ctx.fillStyle=featureColors[kind];ctx.fill()
+   ctx.strokeStyle='white';ctx.lineWidth=1.3/scale;ctx.stroke()
+   ctx.fillStyle='white';ctx.fillText(kind==='steps'?'阶':kind==='gate'?'门':'厕',x,y)
+  }
+  ctx.restore()
+ }
+ function pickFeature([u,v]){
+  let best=15,found
+  for(const f of features){
+   if(!shownFeatures.has(f[0]))continue
+   for(const [x,y] of [[f[4],f[5]],...f[6]]){
+    const d=Math.hypot(u-x,v-y)*scale
+    if(d<best){best=d;found=f}
+   }
+  }
+  if(!found)return false
+  const [kind,type,id,name]=found
+  openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
+  return true
+ }
+ function compareTimes(){
+  const box=$('cfSlots')
+  box.replaceChildren();$('cfBest').textContent=''
+  if(!$('cfCompare').open||!instant||!selected)return
+  const start=Date.parse($('cfDate').value+'T00:00:00+08:00')
+  const hours=[8,10,12,14,16,18]
+  const samples=hours.map(hour=>forecast.estimate(selected.path,pts,start+hour*3600000,+$('speed').value,instant.mode))
+  const max=Math.max(1,...samples.map(q=>q.shade||0))
+  const best=samples.findIndex(q=>q.shade===max&&q.day>=q.length-.01)
+  $('cfBest').textContent=best<0?'未找到可比较的白天投影':hours[best]+' 时出发，预计约 '+samples[best].minutes+' 分钟处于建筑投影内。'
+  samples.forEach((q,i)=>{
+   const b=document.createElement('button')
+   b.innerHTML='<b>'+(q.shade===null?'夜间':q.shade+'m')+'</b><i style="height:'+Math.max(2,32*q.shade/max)+'px"></i>'+hours[i]+'时'
+   b.setAttribute('aria-pressed',String(+$('cfSlider').value===hours[i]*60))
+   b.onclick=()=>setFuture(start+hours[i]*3600000)
+   box.append(b)
+  })
+ }
+ $('cfCompare').ontoggle=compareTimes
  function redrawFuture(){
   if(layer!==4)return
   if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun)
@@ -467,7 +536,7 @@ function campusMap(m,data,onPoint){
   const time=Date.parse(day+'T00:00:00+08:00')+minutes*60000,mode=$('cfModel').value
   const cards=$('cfRoutes')
   cards.replaceChildren()
-  instant=null
+  instant=null;compareTimes()
   request()
   $('mapPanel').classList.toggle('assumed',mode==='whatif')
   if(!day||!$('cfDate').validity.valid||!Number.isFinite(time)){
@@ -479,7 +548,8 @@ function campusMap(m,data,onPoint){
   instant=forecast.frame(time,mode)
   const all=forecast.buildings,tagged=all.filter(b=>b.height).length,levels=all.filter(b=>!b.height&&b.levels).length
   const active=all.filter(b=>forecast.elevation(b,mode)).length
-  $('cfSource').textContent=data.campus.retrieved+' 整理 · '+all.length+' 栋轮廓，'+tagged+' 栋标注高度，'+levels+' 栋仅层数，'+(all.length-tagged-levels)+' 栋未知。'
+  const remote=all.filter(b=>!b.height&&!b.levels&&b.remote).length
+  $('cfSource').textContent=data.campus.retrieved+' 整理 · '+all.length+' 栋轮廓，'+tagged+' 栋标注高度，'+levels+' 栋仅层数，'+remote+' 栋遥感补充，'+(all.length-tagged-levels-remote)+' 栋未知。'
   $('cfTime').textContent=(Math.abs(time-Date.now())<60000?'现在':time>Date.now()?'未来':'回看')+' · '+cn(time).slice(11)
   $('cfSky').textContent=(mode==='whatif'?'假设模拟':'规则估算')+' · '+(instant.alt>0?'太阳高度 '+instant.alt.toFixed(1)+'° · 蓝紫为投影':'夜间，无直射阳光')+' · '+active+'/'+all.length+' 栋参与计算'
   const speed=+$('speed').value
@@ -492,6 +562,7 @@ function campusMap(m,data,onPoint){
    el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
    cards.append(el)
   }
+  compareTimes()
   $('cfHint').textContent=selected?'所选时刻再晚 2 小时出发，'+tell(forecast.estimate(selected.path,pts,time+7200000,speed,mode))+'。仅统计已建模投影，非全程遮阴率。':'请选择连通且不同的起终点。'
  }
  function setFuture(ms){
@@ -501,7 +572,7 @@ function campusMap(m,data,onPoint){
   redrawFuture()
  }
  $('cfNow').onclick=()=>setFuture(Date.now())
- $('cfLater').onclick=()=>setFuture(Date.now()+7200000)
+ $('cfLater').onclick=()=>setFuture((instant?.time??Date.now())+7200000)
  $('cfSlider').oninput=$('cfDate').onchange=$('cfModel').onchange=redrawFuture
  $('cfTilt').onclick=()=>{
   raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
@@ -514,7 +585,7 @@ function campusMap(m,data,onPoint){
  function futurePaint(){
   if(!instant)return
   const visible=forecast.buildings.filter(b=>b.u+120>center[0]-width/2/scale&&b.x-120<center[0]+width/2/scale&&b.v+120>center[1]-height/2/scale&&b.y-120<center[1]+height/2/scale)
-  const colors=['#c5cece','#528e84','#93bfb8','#ddb881']
+  const colors=['#c5cece','#528e84','#93bfb8','#ddb881','#6da2d0']
   const polygon=(p,lift=0)=>{
    ctx.beginPath()
    for(const [x,y] of p)ctx.lineTo(x,y-lift)
@@ -550,7 +621,7 @@ function campusMap(m,data,onPoint){
    const lift=raised?h*.55:0
    if(lift){ctx.fillStyle='#62817f';sides(b.ring,0,-lift)}
    polygon(b.ring,lift)
-   ctx.fillStyle=colors[!h?0:b.height?1:b.levels?2:3]
+   ctx.fillStyle=colors[!h?0:b.height?1:b.levels?2:b.remote?4:3]
    ctx.fill();ctx.strokeStyle='#6b868590';ctx.stroke()
   }
   ctx.restore()
@@ -561,8 +632,8 @@ function campusMap(m,data,onPoint){
   if(!b)return false
   const h=forecast.elevation(b,instant.mode)
   const [dx,dy]=instant.shift(b)
-  const basis=b.height?'OSM 标注 '+b.height+' 米':b.levels?'OSM 标注 '+b.levels+' 层'+(h?' · 估算 '+h.toFixed(1)+' 米':' · 未计入投影'):h?'假设高度 15 米':'高度未知 · 未计入投影'
-  openSheet(b.name||'校园建筑','<p>'+basis+'</p><p>'+(!h?'缺少高度依据':instant.alt<=0?'夜间无直射光':stamp(instant.time)+' · 平地投影长约 '+Math.hypot(dx,dy).toFixed(1)+' 米，最长计 120 米')+'</p><small>© OpenStreetMap contributors · way '+b.id+' · 未现场复核</small>')
+  const basis=b.height?'OSM 标注 '+b.height+' 米':b.levels?'OSM 标注 '+b.levels+' 层'+(h?' · 估算 '+h.toFixed(1)+' 米':' · 未计入投影'):b.remote?(h?'遥感估高约 '+h+' 米':'本模式未使用遥感估高'):h?'假设高度 15 米':'高度未知 · 未计入投影'
+  openSheet(b.name||'校园建筑','<p>'+basis+'</p>'+(b.remote?'<p>CNBH 2020 · 约 '+b.remote[0]+' 米 · 有效像元 '+b.remote[1]+'/'+b.remote[2]+'。遥感估算，非实测。</p>':'')+'<p>'+(!h?'当前未参与投影':instant.alt<=0?'夜间无直射光':stamp(instant.time)+' · 平地投影长约 '+Math.hypot(dx,dy).toFixed(1)+' 米，最长计 120 米')+'</p><small>© OpenStreetMap contributors · way '+b.id+' · 未现场复核</small>')
   return true
  }
  function choose(k){
