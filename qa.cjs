@@ -42,6 +42,20 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(process.argv.includes('--departure')){
+ const fixture=`(()=>{
+  const at=Date.parse(cn(Date.now()+86400000).slice(0,10)+'T14:05:00+08:00')
+  const p={name:'地图学',courseSeries:'qa',id:'qa1',at,until:at+3600000,placeId:byName('万林艺术博物馆').id,location:'万林'}
+  write('whu.plans',[p]);openClasses(at);document.querySelector('.classDeparture').click()
+  return page==='geo'&&!$('cfLeave').hidden&&$('cfWhen').innerText.includes('出发')&&$('cfLesson').innerText.includes('地图学')
+ })()`
+ await check('class departure',fixture)
+ await check('preview time',`$('cfApply').click();$('cfTime').textContent.includes('13:')&&$('cfHint').textContent.includes('树荫')&&$('cfKey').innerText.includes('楼影')`)
+ await run('$("cfLeave").scrollIntoView({block:"center"});true')
+ await shot('class-departure')
+ await check('return to class','goBack()&&page==="classesPage"&&nowPlans().length===1')
+ await send('Browser.close');return
+}
 if(process.argv.includes('--weather-live')){
  await run('$("openFuture").click();true')
  for(let i=0;i<65&&await run('waitingWeather');i++)await pause(250)
@@ -321,7 +335,7 @@ await check('shade beats shortest',`(()=>{
  window.sunPath=r.path.join()
  $('cfRoutes').children[routes.indexOf(r)].click()
  if(selected!==r||currentMode!==1||!$('cfAdvice').innerText.includes('遮阴多'))return false
- return r.shadow.ratio>routes[0].shadow.ratio+.35&&$('cfRoutes').innerText.includes('遮阴')&&!$('cfRoutes').innerText.includes('树多')
+ return r.shadow.ratio>routes[0].shadow.ratio+.20&&r.shadow.parts.some(x=>x.kind==='tree')&&!$('cfKey').hidden&&$('cfRoutes').innerText.includes('遮阴')&&!$('cfRoutes').innerText.includes('树多')
 })()`)
 await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
 await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)

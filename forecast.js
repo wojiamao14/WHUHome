@@ -38,6 +38,32 @@ const tripWeather=(()=>{
    .sort((a,b)=>Number(a.wx.wet)-Number(b.wx.wet)||a.wx.chance-b.wx.chance||
     (a.q.energy??Infinity)-(b.q.energy??Infinity)||a.time-b.time)[0]
  }
- return {decode,usable,trip,pick}
+ // Preserve time for entering the building. Never suggest a past or busy slot.
+ function departure({deadline,walk,buffer,busy=[],now=Date.now(),project}){
+  const minute=60000,duration=walk*minute
+  if(!Number.isFinite(deadline)||!valid(walk,240,1)||!valid(buffer,60))return null
+  const last=Math.floor((deadline-duration-buffer*minute)/minute)*minute
+  const options=[]
+  for(let i=0;i<=30;i++){
+   const time=last-i*minute
+   if(time<now)break
+   if(busy.some(p=>p.at<deadline&&p.end>time))continue
+   if(options.length&&time>options.at(-1).time-5*minute)continue
+   const {q,wx}=project(time)
+   options.push({time,arrival:time+duration,q,wx})
+  }
+  if(!options.length)return null
+  // Compare only fully forecast windows. A missing forecast is never clear weather.
+  const complete=options.every(x=>x.wx)
+  const score=x=>x.wx.chance*.45+(x.wx.wet?22:0)+Math.max(0,x.wx.feel-28)*1.5+
+   (x.q.energy??0)*.22+(last-x.time)/minute*.55
+  if(complete){
+   const sun=options.every(x=>x.q.energy!=null)
+   const cost=x=>score(x)-(sun?0:(x.q.energy??0)*.22)
+   options.sort((a,b)=>cost(a)-cost(b)||b.time-a.time)
+  }
+  return {...options[0],complete,last}
+ }
+ return {decode,usable,trip,pick,departure}
 })()
 if(typeof module!=='undefined')module.exports=tripWeather

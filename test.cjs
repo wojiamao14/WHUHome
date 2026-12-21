@@ -20,7 +20,7 @@ report.misses=[];report.questions=0
 for(let [kind,items]of Object.entries(tests))for(let s of items){
  report.questions++;let k=m.classify(s);if(k.kind!==kind)report.misses.push([s,kind,k.kind])
 }
-const forecast=require('./campus.js')(require('./campus-buildings.json').rows,require('./twin.js').sun,m.elevation)
+const forecast=require('./campus.js')(require('./campus-buildings.json').rows,require('./twin.js').sun,m.elevation,require('./canopy.json'))
 report.shadeScenario='2026-12-21T15:00:00+08:00'
 report.sampleFields=['modes','distanceM','shadePercent','riseM','stairsM']
 let sample=[]

@@ -62,3 +62,25 @@ optionsAt(15,true)
 assert.equal(m.alternatives(a,b,true,{model:shaded,time:t,speed:72,mode:'remote'}).length,0)
 assert.equal(m.parse('从梅园食堂去万林艺术博物馆，遮阴最大化').mode,1)
 console.log('Shade route at 15:00',afternoon.shortest.shadow,afternoon.best.shadow)
+
+const canopy=require('./canopy.json')
+assert.equal(atob(canopy.grid).length,canopy.w*canopy.h)
+const planted=future(D.rows,T.sun,m.elevation,canopy)
+const sunny=Date.parse('2026-12-21T15:00+08:00')
+const shadedWalk=planted.estimate(path,pts,sunny,72,'remote',null,true)
+const bareWalk=shaded.estimate(path,pts,sunny,72,'remote')
+assert.ok(shadedWalk.trees>40&&shadedWalk.covered>bareWalk.covered)
+assert.ok(shadedWalk.covered<=shadedWalk.length+.001)
+assert.ok(shadedWalk.parts.some(p=>p.kind==='tree')&&shadedWalk.parts.some(p=>p.kind==='sun'))
+let traced=0
+for(const run of shadedWalk.parts)for(let i=1;i<run.points.length;i++){
+ const [x,y]=run.points[i-1],[u,v]=run.points[i]
+ traced+=Math.hypot(u-x,v-y)
+}
+assert.ok(Math.abs(traced-shadedWalk.length)<.01)
+const sampleGrid={cell:4,margin:0,w:3,h:1,grid:btoa(String.fromCharCode(0,8*10+7,0))}
+const ray=future([],()=>({alt:45,az:90}),null,sampleGrid)
+assert.ok(ray.treeHit(1,2,ray.frame(t,'remote')))
+assert.ok(!ray.treeHit(10,2,ray.frame(t,'remote')))
+assert.equal(planted.estimate(path,pts,t+43200000,72,'remote').trees,0)
+console.log('Canopy and continuous route segments OK',shadedWalk.trees)

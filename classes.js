@@ -67,6 +67,14 @@
      enterFinder(place)
     },'classGo')
     b.title=place.n
+    if(p.at>now){
+     const suggest=act(panel,'查看课前出发建议',()=>{
+      classOrigin={y:scrollY,button:suggest,courseId:p.id}
+      openGeo(p)
+      mapUI.choose(4)
+      $('cfLeave').scrollIntoView({block:'center'})
+     },'classDeparture')
+    }
    }else act(footer,'关联地点',()=>form(p))
    box.append(panel)
   }

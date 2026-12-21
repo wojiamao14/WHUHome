@@ -63,7 +63,7 @@
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button>　·　whuhome　2.7.1　·　我家猫　/　非官方校园应用</footer>
+ <footer><button id="source">数据说明</button>　·　whuhome　2.8.0　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部已读</button></div>
@@ -126,7 +126,7 @@
   </div>
   <div id="routeDetails" aria-label="路线规划详情" role="region" inert>
    <div id="routeContent">
-    <section><h3>步行偏好</h3><div id="walkSettings"></div><button id="cfTrip">在珞境预览这条路线的建筑投影</button><p id="optionWarning" role="status"></p></section>
+    <section><h3>步行偏好</h3><div id="walkSettings"></div><button id="cfTrip">在珞境查看沿途遮阴与出发建议</button><p id="optionWarning" role="status"></p></section>
     <section><h3>出发时间</h3><div id="walkTiming"></div></section>
     <section><h3>沿途路况</h3><div id="walkTerrain"></div></section>
     <section><h3>步行指引</h3><ol id="walkTurns"></ol></section>
@@ -197,20 +197,29 @@
   <div class="cfRow"><strong id="cfTime"></strong><button id="cfNow">现在</button><button id="cfLater">＋2 小时</button></div>
   <input id="cfSlider" aria-label="北京时间，全天时间轴" type="range" min="0" max="1439" step="1">
   <div class="cfRow"><input type="date" id="cfDate" min="2000-01-01" max="2099-12-30" aria-label="预览日期"><select id="cfModel" aria-label="建筑高度依据"><option value="remote">含遥感估高</option><option value="levels">楼高＋层数估算</option><option value="tags">仅标注高度</option><option value="whatif">缺失按 15 米模拟</option></select><button id="cfTilt" aria-pressed="false">2.5D</button></div>
+  <div id="cfKey" aria-label="路线分段图例"><span>树荫</span><span>楼影</span><span>地形</span><span>日晒</span><span>未知</span></div>
   <div id="cfSky"></div>
   <section id="cfWeather"><div><strong id="cfConditions"></strong><small id="cfStatus"></small></div><button id="cfRefresh">刷新</button></section>
   <div id="cfAdvice" role="status"></div>
   <div id="cfPlaces" aria-label="叠加地图标注"><button data-feature="gate" aria-pressed="false">门点</button><button data-feature="steps" aria-pressed="false">台阶</button><button data-feature="toilets" aria-pressed="false">卫生间</button></div>
   <div class="cfEnds"><select id="cfA" aria-label="预览起点"></select><button id="cfSwap" aria-label="交换起终点">⇄</button><select id="cfB" aria-label="预览目的地"></select></div>
   <div id="cfRoutes"></div>
+  <section id="cfLeave" hidden>
+   <small id="cfLesson"></small>
+   <strong id="cfWhen"></strong>
+   <div id="cfReason"></div>
+   <button id="cfApply">预览建议时刻</button>
+  </section>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <details><summary>天气、地形与建筑数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在不超过最短路 1.3 倍的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。未计近处树荫。</p><p id="cfSource"></p>
+  <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在不超过最短路 1.3 倍的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>
   <p>进入预览时查询武大固定坐标，路线和个人位置留在本机。<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0 · 北京时间。逐小时模型预报，温度与云量取出发所在整点，降水量为该小时预计总量。预报缓存满 3 小时停用。</p>
+  <p>树冠来自 <a href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener noreferrer">Meta 与 WRI 2024 高分辨率树冠高度图</a> · 原始影像 © 2016 Maxar · CC BY 4.0。裁切后聚合至 4 米，按树冠上部及太阳角度估算。未实地核对，树木修剪、落叶会改变结果。遮挡依次按建筑、树冠、地表归类，不重复计入。橙色表示模型未检测到遮挡，灰色表示未知或夜间。</p>
+  <p>有已关联教学楼的课表时，按所选起点和路线预留到楼时间，在最晚出发前半小时内比较空闲时段的降雨、体感、直射量和等待时间。缺少完整预报时仅按时间建议，请核对起点、门禁及进楼耗时。</p>
   <p>按步速约每 4 米采样。蓝紫为建筑几何投影，最长 120 米。路线另计向阳方向 30–450 米的地表遮挡，重叠只算一次。爬升取自约 30 米 Copernicus 地表模型，含屋顶和树冠，不能判断无障碍通行。</p>
-  <p>直射量为未遮挡路段的逐小时水平直射辐照度乘步行时间，已包含天气模型影响。未计散射、反射及近处树荫，不能用于判断紫外线强度。路线和出发时段仅作比较，不改变日程。</p>
+  <p>直射量为未遮挡路段的逐小时水平直射辐照度乘步行时间，已包含天气模型影响。未计散射、反射及季节性落叶，不能用于判断紫外线强度。路线和出发时段仅作比较，不改变日程。</p>
   <button id="cfDemo">打开示范花园 · 合成实验</button></details>
  </section>
  <div id="mapTools"><div id="legend"></div><button id="wide" aria-label="查看武大全区和周边简图">全区</button></div>

@@ -1,6 +1,25 @@
 'use strict'
 // Coordinates use geo.py's local metres, positive east and south.
-function campusFuture(rows,solar,ground=null){
+function campusFuture(rows,solar,ground=null,canopy=null){
+ const pixels=canopy?Uint8Array.from(atob(canopy.grid),c=>c.charCodeAt(0)):null
+ function crown(x,y){
+  if(!pixels)return 0
+  const i=Math.floor((x+canopy.margin)/canopy.cell),j=Math.floor((y+canopy.margin)/canopy.cell)
+  if(i<0||j<0||i>=canopy.w||j>=canopy.h)return 0
+  return pixels[j*canopy.w+i]
+ }
+ // Test a ray from walking height against the upper portion of each crown.
+ function treeHit(x,y,s){
+  if(!pixels||s.alt<=0)return false
+  const step=Math.min(1.5,1.5/s.slope)
+  for(let d=0;d<=60;d+=step){
+   const z=1.5+d*s.slope
+   if(z>31)break
+   const c=crown(x+d*s.ux,y+d*s.uy),h=c>>3
+   if((c&7)>=4&&z<=h&&z>=h*.45)return true
+  }
+  return false
+ }
  const buildings=rows.map(([id,source,height,levels,name,ring,remote])=>{
   const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
   return {id,source,height,levels,name,ring,remote:remote?.[0]>0&&remote[1]>=3&&remote[1]*2>=remote[2]?remote:null,x:Math.min(...xs),y:Math.min(...ys),u:Math.max(...xs),v:Math.max(...ys)}
@@ -13,7 +32,7 @@ function campusFuture(rows,solar,ground=null){
    const m=Math.min(120,elevation(b,mode)*factor)
    return [east*m,south*m]
   }
-  return {time,alt,az,mode,shift}
+  return {time,alt,az,mode,shift,slope:Math.tan(alt*rad),ux:-east,uy:-south}
  }
  function inRing(x,y,ring){
   let yes=false
@@ -58,10 +77,17 @@ function campusFuture(rows,solar,ground=null){
   }
   return false
  }
- function estimate(path,pts,time,speed,mode,wx=null){
+ function estimate(path,pts,time,speed,mode,wx=null,trace=false){
   if(![55,72,90].includes(speed))throw Error('步速无效')
   let length=0,shade=0,day=0,inside=0,hills=0,climb=0,energy=0,complete=!!wx
-  let minute=-1,s
+  let minute=-1,s,trees=0
+  const parts=[]
+  function record(kind,x,y,u,v){
+   if(!trace)return
+   let run=parts[parts.length-1]
+   if(!run||run.kind!==kind){run={kind,points:[[x,y]]};parts.push(run)}
+   run.points.push([u,v])
+  }
   for(let i=1;i<path.length;i++){
    const [x,y]=pts[path[i-1]],[u,v]=pts[path[i]]
    const d=Math.hypot(u-x,v-y),n=Math.ceil(d/4)
@@ -71,7 +97,8 @@ function campusFuture(rows,solar,ground=null){
     const t=(j+.5)/n,a=x+t*(u-x),b=y+t*(v-y),step=d/n
     const when=time+(length+t*d)*60000/speed
     if(Math.floor(when/60000)!==minute){minute=Math.floor(when/60000);s=frame(when,mode)}
-    if(s.alt<=0)continue
+    const x0=x+j/n*(u-x),y0=y+j/n*(v-y),x1=x+(j+1)/n*(u-x),y1=y+(j+1)/n*(v-y)
+    if(s.alt<=0){if(trace)record('night',x0,y0,x1,y1);continue}
     day+=step
     let blocked=false,unknown=false
     for(const wall of near(a,b)){
@@ -81,17 +108,20 @@ function campusFuture(rows,solar,ground=null){
     }
     const light=wx?.rows[Math.floor(when/3600000)*3600000]?.sun
     if(!Number.isFinite(light)||light<0||light>1500)complete=false
-    if(unknown)inside+=step
-    else if(blocked)shade+=step
-    else if(terrainHit(a,b,s))hills+=step
+    let kind='sun'
+    if(unknown){inside+=step;kind='unknown'}
+    else if(blocked){shade+=step;kind='building'}
+    else if(treeHit(a,b,s)){trees+=step;kind='tree'}
+    else if(terrainHit(a,b,s)){hills+=step;kind='hill'}
     else if(complete)energy+=light*step/speed/60
+    if(trace)record(kind,x0,y0,x1,y1)
    }
    length+=d
   }
-  return {length,day,inside,climb:Math.round(climb),hills:Math.round(hills),buildings:Math.round(shade),
-   covered:shade+hills,shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
+  return {length,day,inside,parts,trees:Math.round(trees),climb:Math.round(climb),hills:Math.round(hills),buildings:Math.round(shade),
+   covered:shade+hills+trees,shade:day?Math.round(shade+hills+trees):null,minutes:Math.round((shade+hills+trees)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
- return {buildings,frame,elevation,estimate,hit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
+ return {buildings,frame,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }
 if(typeof module!=='undefined')module.exports=campusFuture

@@ -32,3 +32,14 @@ assert.equal(wx.pick(options,now).time,now)
 assert.equal(wx.pick(options,now+1).time,now+hour)
 assert.equal(wx.pick(options,now+2*hour),undefined)
 console.log('Hourly alignment, rain, expiry, elevation, terrain overlap and radiation OK')
+
+const min=60000,deadline=now+65*min
+const spec={deadline,walk:10,buffer:5,now,project:time=>({q:{energy:10},wx:{feel:23,chance:time>=now+45*min?95:0,wet:time>=now+45*min}})}
+const advised=wx.departure(spec)
+assert.equal(advised.time,now+40*min)
+assert.ok(advised.arrival<=deadline-5*min)
+assert.equal(wx.departure({...spec,busy:[{at:now,end:now+51*min}]}),null)
+assert.equal(wx.departure({...spec,now:deadline}),null)
+assert.equal(wx.departure({...spec,project:()=>({q:{},wx:null})}).time,now+50*min)
+assert.equal(wx.departure({...spec,project:time=>({q:{energy:time===now+50*min?100:0},wx:{feel:24,chance:0,wet:false}})}).time,now+45*min)
+console.log('Departure: deadlines, rain, timetable conflicts, sun and fallback OK')

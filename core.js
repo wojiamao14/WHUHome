@@ -103,8 +103,8 @@ function createSense(data){
    const depart=r=>deadline?deadline-estimate(r,speed)*60000:time
    const score=r=>{
     const start=depart(r)
-    const q=model.estimate(r.path,pts,start,speed,mode)
-    r.shadow={start,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
+    const q=model.estimate(r.path,pts,start,speed,mode,null,true)
+    r.shadow={start,parts:q.parts,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
     return r
    }
    base.forEach(score)

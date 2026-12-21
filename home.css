@@ -634,3 +634,15 @@ body.walking{overflow:hidden}
 #cfSlots button{height:106px}
 #cfSlots small{font-size:11px}
 #cfBest{color:#115b4c}
+
+#cfKey:not([hidden]){display:flex;justify-content:space-between;gap:3px;font-size:12px;color:#304d47}
+#cfKey span:before{content:"";display:inline-block;width:14px;height:5px;border-radius:4px;vertical-align:middle;margin-right:4px;background:#07834f}
+#cfKey span:nth-child(2):before{background:#3846ac}
+#cfKey span:nth-child(3):before{background:#007682}
+#cfKey span:nth-child(4):before{background:#e87912}
+#cfKey span:nth-child(5):before{background:#737e85}
+#cfLeave:not([hidden]){display:grid;gap:6px;background:#103f39;color:#fff;border-radius:16px;padding:14px;overflow-wrap:anywhere}
+#cfLeave small{color:#c8e8df;font-size:12px}
+#cfLeave strong{font-size:19px}
+#cfLeave button{font-weight:600;background:#d7f6dc}
+#classesPage .classDeparture{width:100%;margin-top:8px;min-height:40px;background:#e3f3e9;color:#115446}

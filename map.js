@@ -267,7 +267,20 @@ function campusMap(m,data,onPoint){
    }
   }else{
    for(let r of routes)if(r!==selected)path(r,'#7663acb8',3.4)
-   if(selected){path(selected,'#ffffffee',8);path(selected,'#006659',4.7)}
+   if(selected){
+    path(selected,'#ffffffee',9)
+    const segments=selected.shadow?.parts
+    if(segments?.length&&selected.shadow.metres!==null&&(layer===4||layer===0&&selected.modes.includes(1))){
+     const colors={tree:'#07834f',building:'#3846ac',hill:'#007682',sun:'#e87912',unknown:'#737e85',night:'#737e85'}
+     ctx.save();ctx.lineCap='butt';ctx.lineWidth=5.8/scale
+     for(const run of segments){
+      ctx.strokeStyle=colors[run.kind];ctx.beginPath()
+      for(const p of run.points)ctx.lineTo(...p)
+      ctx.stroke()
+     }
+     ctx.restore()
+    }else path(selected,'#006659',4.7)
+   }
   }
   ctx.restore();labels=[]
   if(overview){
@@ -507,7 +520,7 @@ function campusMap(m,data,onPoint){
   return true
  }
  function shadePlan(){
-  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
+  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN,data.canopy)
   const preview=layer===4&&$('cfDate').validity.valid
   const t=preview?Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000:NaN
   return {model:forecast,mode:preview?$('cfModel').value:'remote',time:Number.isFinite(t)?t:Date.now(),speed:+$('speed').value}
@@ -552,6 +565,45 @@ function campusMap(m,data,onPoint){
   }
   $('cfAdvice').textContent=tips.join('。')
  }
+ function suggestDeparture(){
+  const panel=$('cfLeave'),now=Date.now(),plans=nowPlans()
+  const assigned=classOrigin?.courseId
+  const lesson=plans.find(p=>p.courseSeries&&p.at>now&&p.placeId===B?.id&&(!assigned||p.id===assigned))
+  panel.hidden=!lesson&&!assigned
+  if(panel.hidden)return
+  const apply=$('cfApply')
+  apply.hidden=true;apply.onclick=null
+  $('cfLesson').textContent=lesson?lesson.name+' · '+stamp(lesson.at)+' 上课':'课前出发建议'
+  $('cfWhen').textContent=lesson?'请先选择可达的起点':'请选回课程对应的教学楼'
+  $('cfReason').textContent=''
+  if(lesson&&A&&B&&A.id===B.id){
+   $('cfWhen').textContent='起点已在目标教学楼'
+   $('cfReason').textContent='如需从其他位置出发，请修改上方起点。'
+   return
+  }
+  if(!lesson||!selected||!A)return
+  const walk=m.estimate(selected,+$('speed').value),buffer=+$('buffer').value
+  const busy=plans.filter(p=>p.id!==lesson.id&&!(p.trip&&p.trip.to===B.n&&p.until===lesson.at)).map(p=>({at:p.at,end:endOf(p)}))
+  const choice=tripWeather.departure({deadline:lesson.at,walk,buffer,busy,now,project:t=>projection(selected,t)})
+  if(!choice){
+   $('cfWhen').textContent='当前路线没有合适的出发时间'
+   $('cfReason').textContent='步行约 '+walk+' 分钟，需提前 '+buffer+' 分钟到楼。请检查课间空档或换一条更短的路线。'
+   return
+  }
+  const {time,arrival:eta,wx,q,complete}=choice
+  $('cfWhen').textContent=stamp(time)+' 从'+A.n+'出发'
+  $('cfReason').textContent='步行约 '+walk+' 分钟 · '+cn(eta).slice(11)+' 到'+B.n+' · 提前 '+Math.floor((lesson.at-eta)/60000)+' 分钟。'+
+   (complete?'降水概率 '+wx.chance+'% · 体感 '+Math.round(wx.feel)+'℃。'+(wx.wet||wx.chance>=50?'建议带伞。':''):'预报不完整，按课表和步速建议。')+
+   (q.day?'预计遮阴 '+Math.round(q.covered/q.length*100)+'%。':'夜间无直射光。')
+  apply.hidden=false
+  apply.onclick=()=>{
+   if(time<Date.now()){redrawFuture();return}
+   setFuture(time)
+   if(selected&&time+m.estimate(selected,+$('speed').value)*60000>lesson.at-buffer*60000)
+    toast('路线用时已变化，请查看新的出发建议')
+   $('mapPanel').scrollIntoView({block:'start'})
+  }
+ }
  function compareTimes(){
   const box=$('cfSlots')
   box.replaceChildren();$('cfBest').textContent=''
@@ -583,7 +635,7 @@ function campusMap(m,data,onPoint){
   const time=Date.parse(day+'T00:00:00+08:00')+minutes*60000,mode=$('cfModel').value
   const cards=$('cfRoutes')
   cards.replaceChildren()
-  instant=null;compareTimes()
+  instant=null;compareTimes();$('cfLeave').hidden=true;$('cfKey').hidden=true
   request()
   $('mapPanel').classList.toggle('assumed',mode==='whatif')
   if(!day||!$('cfDate').validity.valid||!Number.isFinite(time)){
@@ -613,11 +665,13 @@ function campusMap(m,data,onPoint){
    el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
    cards.append(el)
   }
+  $('cfKey').hidden=!current?.q.day
+  suggestDeparture()
   tripSummary(current,choices)
   compareTimes()
   if(!current){$('cfHint').textContent='请选择连通且不同的起终点。';return}
   const q=current.q,later=projection(selected,time+7200000)
-  $('cfHint').textContent=(q.day?'建筑遮挡 '+q.buildings+' 米 · 地表另挡 '+q.hills+' 米'+(q.energy!==null?' · 直射约 '+q.energy+' Wh/㎡':'')+'。':'')+
+  $('cfHint').textContent=(q.day?'建筑遮挡 '+q.buildings+' 米 · 树荫 '+q.trees+' 米 · 地表另挡 '+q.hills+' 米'+(q.energy!==null?' · 直射约 '+q.energy+' Wh/㎡':'')+'。':'')+
     '晚两小时：'+(later.wx?'降水概率 '+later.wx.chance+'% · ':'')+(later.q.shade===null?'无直射光':'遮挡约 '+later.q.shade+' 米')
  }
  let followClock=true
@@ -689,7 +743,12 @@ function campusMap(m,data,onPoint){
  function inspectFuture(p){
   if(!instant)return false
   const b=forecast.at(...p)
-  if(!b)return false
+  if(!b){
+   const c=forecast.crown(...p)
+   if((c&7)<4)return false
+   openSheet('树冠估计','<p>树冠高度约 '+(c>>3)+' 米 · 网格覆盖约 '+Math.round((c&7)*100/7)+'%</p><small>Meta / WRI · 4 米汇总网格，非单株实测。</small>')
+   return true
+  }
   const h=forecast.elevation(b,instant.mode)
   const [dx,dy]=instant.shift(b)
   const basis=b.height?'OSM 标注 '+b.height+' 米':b.levels?'OSM 标注 '+b.levels+' 层'+(h?' · 估算 '+h.toFixed(1)+' 米':' · 未计入投影'):b.remote?(h?'遥感估高约 '+h+' 米':'本模式未使用遥感估高'):h?'假设高度 15 米':'高度未知 · 未计入投影'
@@ -704,7 +763,9 @@ function campusMap(m,data,onPoint){
   if(leaving){instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
-   if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
+   const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
+   if(course&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
+   else if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else replanPreview()
   }
   $('solarStrip').hidden=k!==3

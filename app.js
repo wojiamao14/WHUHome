@@ -309,12 +309,17 @@ function openGeo(plan){
  }else if(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
-  if(p&&p.n!==$('origin').value)$('target').value=p.n
+  if(p){
+   const prev=plan.courseSeries&&nowPlans().filter(x=>x.courseSeries&&endOf(x)<=plan.at&&plan.at-endOf(x)<3600000).pop()
+   const from=places.find(x=>x.id===prev?.placeId)
+   if(from)$('origin').value=from.n
+   $('target').value=p.n
+  }
   answer('已套用「'+plan.name+'」的时间。'+(p?'请核对目的地。':'请自行选择目的地。'))
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- openingMap=!plan
+ openingMap=!plan||!!classOrigin?.courseId
  try{recalc()}finally{openingMap=false}
 }
 function showPoint(p){
@@ -521,7 +526,7 @@ function renderRoutes(reset,persist=true){
  else note+=stamp(sun.start)+' 出发，预计遮阴 '+sun.metres+' 米，约 '+Math.round(sun.ratio*100)+'%。'+(gain>0?'比最短路高 '+gain+' 个百分点。':'')
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'
  let streets=Array.from(new Set(selected.roads)).slice(0,4)
- $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。按沿途建筑与地表投影估算，未计近处树荫。步速 '+speed+' m/分。</small>'
+ $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。按建筑、树冠和地表估算。绿为树荫，蓝紫为楼影，青为地形，橙为日晒。步速 '+speed+' m/分。</small>'
  timing()
 }
 function arrival(){return Date.parse($('arrival').value+':00+08:00')}
