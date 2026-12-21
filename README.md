@@ -2,11 +2,11 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.6.2 · 珞境遥感估高与出发时段对比
+## 2.7.0 · 珞境出行天气与地形遮阴
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.6.2) · [下载 whuhome 2.6.2 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.6.2)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.7.0) · [下载 whuhome 2.7.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.7.0)
 
-在首页打开「未来预览」，展开「比较出发时段」切换六个时段。可叠加门点、台阶、卫生间，点楼体查看估高依据。461 栋参与默认投影，其中 386 栋使用 2020 年遥感估高。详见[数据说明](docs/DATA_SOURCES.md)。
+在首页打开「未来预览」，选目的地、日期和时间。对比路线的时长、爬升和遮挡，展开「比较出发时段」对比六个时段的降水概率和日照。进入预览或点天气时向 [Open-Meteo](https://open-meteo.com/) 查询固定校园坐标，不发送个人定位或路线。缓存超过三小时或选择超出预报范围的日期时仅保留几何推演。可叠加门点、台阶、卫生间，点楼体查看估高依据。461 栋参与默认投影，其中 386 栋使用 2020 年遥感估高。详见[数据说明](docs/DATA_SOURCES.md)。
 
 在消息中心点「变更记录」可对照旧值、新值与来源。竞赛详情可单独查该赛事。个人核对标记可撤销，仅保存在本机。
 
@@ -16,7 +16,7 @@
 
 在「今日速览 → 课表 → 智慧珞珈课表」发起本次同步。在[校方门户](https://zhlj.whu.edu.cn/)自行登录并打开个人课表，保持课程表格可见。首次核对学期和节次后确认。可选自动保存已匹配课程的无冲突变化。登录、验证码仍由校方处理。不会在后台代登录。
 
-- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.6.2)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
+- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.7.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
 - 仅读取支持的课程表格，按日期和开始时间比对同名课程。完整版学期课表优先，换时段、退课请人工核对旧条目。未识别课程不会清空本地日历。尚未在真实登录页和安卓设备验收，不保证所有校方页面都能识别。此为个人开发的本地工具。
 - 学校页面不提供具体时间时需核对节次。网页版无扩展时仍保留原文件和粘贴入口。
 
@@ -26,7 +26,7 @@
 
 首页顶部新增「全局搜索」，在本机同时搜索校园通知（含本机缓存与关注列表）、学科竞赛资料和 48 个校园地点。输入关键词即出结果，可按全部、通知、竞赛、地点切换范围，命中的标题和正文片段会高亮。点通知打开珞知阅读器，返回后回到原来的搜索词和结果；点竞赛打开赛事详情；点地点进入地图并等待定位。所有筛选只在本机完成，不上传关键词，也不写入新的存储。见 [演示脚本](docs/DEMO_SCRIPT.md) 和 [开发进度](docs/WHUHOME_PROGRESS.md)。
 
-首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达全局搜索、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 21。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达全局搜索、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 22。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
 
 ## 功能与本地构建
 

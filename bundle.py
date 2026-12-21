@@ -20,7 +20,7 @@ P('assets/schedule-table.js').write_bytes(P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -28,7 +28,7 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="21"').replace('versionName="4.5.0"','versionName="2.6.2"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="22"').replace('versionName="4.5.0"','versionName="2.7.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<activity android:name=".Reader"', '<activity android:name=".School" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Reader"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')

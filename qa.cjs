@@ -42,6 +42,16 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(process.argv.includes('--weather-live')){
+ await run('$("openFuture").click();true')
+ for(let i=0;i<65&&await run('waitingWeather');i++)await pause(250)
+ await check('live hourly response','tripWeather.usable(hourlyWeather)&&!weatherFailed&&Object.keys(hourlyWeather.rows).length>=24')
+ await run(`$('cfDate').value=cn(Date.now()+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput();$('cfCompare').open=true;true`)
+ await pause(300)
+ await check('tomorrow at noon',`$('cfConditions').innerText.includes('体感')&&$('cfSlots').innerText.includes('%')&&$('cfHint').innerText.includes('地表')`)
+ await shot('weather-live')
+ await send('Browser.close');return
+}
 if(process.argv.includes('--messages')){
  await size(320,700)
  await run(`(()=>{
@@ -285,7 +295,24 @@ if(process.argv.includes('--bench')){
  await send('Browser.close');return
 }
 await run('window.previousRoute=JSON.stringify(read("home.route",null));true')
+if(process.argv.includes('--future')){
+ await run('weatherTried=Date.now();true')
+}
 await check('real data entry','$("openFuture").click();!$("campForecast").hidden&&page==="geo"&&DATA.campus.rows.length>=200&&!modal.open')
+if(process.argv.includes('--future')){
+ await check('trip rain and radiation',`(()=>{
+  const now=Date.now(),base=Math.floor(now/3600000)*3600000
+  const time=Array.from({length:49},(_,i)=>cn(base+i*3600000))
+  const series=n=>time.map(()=>n)
+  receive(151,JSON.stringify({utc_offset_seconds:28800,current:{time:cn(now),precipitation:0,temperature_2m:25,cloud_cover:24},
+   hourly:{time,temperature_2m:series(26),apparent_temperature:series(28),precipitation_probability:series(75),precipitation:series(1),direct_radiation:series(500),cloud_cover:series(55)}}),'')
+  $('cfDate').value=cn(now+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput()
+  return $('cfConditions').innerText.includes('75%')&&$('cfAdvice').innerText.includes('带伞')&&$('cfRoutes').innerText.includes('爬升')&&$('cfHint').innerText.includes('地表')
+ })()`)
+ await check('weather fallback','(receive(151,"","offline"),$("cfStatus").innerText.includes("更新失败")&&$("cfConditions").innerText.includes("75%"))')
+ await check('expired forecast','(hourlyWeather.at-=10800001,$("cfSlider").oninput(),$("cfConditions").innerText.includes("离线")&&!$("cfAdvice").innerText.includes("带伞"))')
+ await run('hourlyWeather=null;weatherFailed=false;true')
+}
 await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]||b[6]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
 await pause(400)
 await shot('campus-future')

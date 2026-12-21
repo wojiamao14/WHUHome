@@ -624,3 +624,13 @@ body.walking{overflow:hidden}
 #cfSlots i{width:55%;background:#73baa7;border-radius:5px}
 #cfSlots [aria-pressed=true] i{background:white}
 #cfCompare summary{cursor:pointer;color:#145648;font-weight:600}
+
+#cfWeather{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 11px;color:#134e47;background:#e2f2ed;border-radius:14px}
+#cfWeather strong,#cfWeather small{display:block;font-size:13px}
+#cfWeather small{font-size:11px;color:#43675f;margin-top:3px}
+#cfWeather button{flex:none;font-size:12px;min-width:48px}
+#cfAdvice{font-size:13px;font-weight:600;color:#8b4d1b}
+#cfAdvice:empty{display:none}
+#cfSlots button{height:106px}
+#cfSlots small{font-size:11px}
+#cfBest{color:#115b4c}

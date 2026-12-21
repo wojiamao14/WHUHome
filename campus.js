@@ -1,6 +1,6 @@
 'use strict'
 // Coordinates use geo.py's local metres, positive east and south.
-function campusFuture(rows,solar){
+function campusFuture(rows,solar,ground=null){
  const buildings=rows.map(([id,source,height,levels,name,ring,remote])=>{
   const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
   return {id,source,height,levels,name,ring,remote:remote?.[0]>0&&remote[1]>=3&&remote[1]*2>=remote[2]?remote:null,x:Math.min(...xs),y:Math.min(...ys),u:Math.max(...xs),v:Math.max(...ys)}
@@ -46,28 +46,51 @@ function campusFuture(rows,solar){
    cells.get(k).push(b)
   }
  const near=(x,y)=>cells.get(cell(Math.floor(x/60),Math.floor(y/60)))||[]
- function estimate(path,pts,time,speed,mode){
+ // Test the local DSM horizon. Ignore the first 30 m and small height noise.
+ function terrainHit(x,y,s){
+  if(!ground||s.alt<=0||s.alt>60)return false
+  const z=ground(x,y),a=s.az*Math.PI/180,tan=Math.tan(s.alt*Math.PI/180)
+  if(!Number.isFinite(z))return false
+  for(let d=30;d<=450;d+=30){
+   const next=ground(x+Math.sin(a)*d,y-Math.cos(a)*d)
+   if(!Number.isFinite(next))break
+   if(next>z+tan*d+1.5)return true
+  }
+  return false
+ }
+ function estimate(path,pts,time,speed,mode,wx=null){
   if(![55,72,90].includes(speed))throw Error('步速无效')
-  let length=0,shade=0,day=0,inside=0
+  let length=0,shade=0,day=0,inside=0,hills=0,climb=0,energy=0,complete=!!wx
+  let minute=-1,s
   for(let i=1;i<path.length;i++){
    const [x,y]=pts[path[i-1]],[u,v]=pts[path[i]]
-   const d=Math.hypot(u-x,v-y),n=Math.ceil(d/4),s=frame(time+length*60000/speed,mode)
-   length+=d
-   if(s.alt<=0)continue
-   day+=d
+   const d=Math.hypot(u-x,v-y),n=Math.ceil(d/4)
+   const z=ground?.(x,y),end=ground?.(u,v)
+   if(Number.isFinite(z)&&Number.isFinite(end))climb+=Math.max(0,end-z)
    for(let j=0;j<n;j++){
-    const t=(j+.5)/n,a=x+t*(u-x),b=y+t*(v-y)
+    const t=(j+.5)/n,a=x+t*(u-x),b=y+t*(v-y),step=d/n
+    const when=time+(length+t*d)*60000/speed
+    if(Math.floor(when/60000)!==minute){minute=Math.floor(when/60000);s=frame(when,mode)}
+    if(s.alt<=0)continue
+    day+=step
     let blocked=false,unknown=false
     for(const wall of near(a,b)){
      const h=hit(a,b,wall,s)
      if(h===null){unknown=true;break}
      if(h)blocked=true
     }
-    if(unknown)inside+=d/n
-    else if(blocked)shade+=d/n
+    const light=wx?.rows[Math.floor(when/3600000)*3600000]?.sun
+    if(!Number.isFinite(light)||light<0||light>1500)complete=false
+    if(unknown)inside+=step
+    else if(blocked)shade+=step
+    else if(terrainHit(a,b,s))hills+=step
+    else if(complete)energy+=light*step/speed/60
    }
+   length+=d
   }
-  return {length,day,inside,shade:day?Math.round(shade):null,minutes:Math.round(shade/speed*10)/10}
+  return {length,day,inside,climb:Math.round(climb),hills:Math.round(hills),buildings:Math.round(shade),
+   shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
+   energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
  return {buildings,frame,elevation,estimate,hit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }

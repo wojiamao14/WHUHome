@@ -506,28 +506,58 @@ function campusMap(m,data,onPoint){
   openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
   return true
  }
+ function projection(route,time){
+  const speed=+$('speed').value
+  const wx=tripWeather.trip(hourlyWeather,time,route.length*60000/speed)
+  return {time,wx,q:forecast.estimate(route.path,pts,time,speed,instant.mode,wx?hourlyWeather:null)}
+ }
+ function tripSummary(current,choices){
+  const wx=current?.wx,q=current?.q
+  const valid=tripWeather.usable(hourlyWeather)
+  $('cfRefresh').disabled=waitingWeather
+  $('cfRefresh').textContent=waitingWeather?'查询中':'刷新'
+  $('cfConditions').textContent=wx?wx.temp+'℃ · 体感 '+Math.round(wx.feel)+'℃ · '+(wx.hours>1?'最高降水概率 ':'降水概率 ')+wx.chance+'%':
+   !current?'请选择路线':!valid?(waitingWeather?'正在获取校园预报':'暂无有效预报 · 离线推演'):'所选时段超出预报范围'
+  $('cfStatus').textContent=(wx?'云量 '+wx.cloud+'% · '+wx.rain+' mm · ':'')+
+   (weatherFailed?'更新失败 · ':'')+(valid?'Open-Meteo · '+stamp(hourlyWeather.at)+' 获取':'仅使用地形和太阳位置')
+  const tips=[]
+  if(wx){
+   if(wx.wet||wx.chance>=50)tips.push(wx.wet?'预计途中有降水，建议带伞':'降水概率较高，建议带伞')
+   if(wx.feel>=30)tips.push('体感偏热，可优先少晒路线')
+   if(wx.feel<=5)tips.push('体感偏冷，注意保暖')
+  }
+  if(q){
+   const best=choices.filter(x=>x.q.energy!==null&&x.q.day>=x.q.length-.01).sort((a,b)=>a.q.energy-b.q.energy)[0]
+   const gentle=choices.slice().sort((a,b)=>a.q.climb-b.q.climb)[0]
+   if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
+   else if(gentle&&q.climb-gentle.q.climb>=3)tips.push('换「'+gentle.label+'」少爬约 '+(q.climb-gentle.q.climb)+' 米')
+   if(!q.day)tips.push('夜间请结合照明和开放情况选路')
+  }
+  $('cfAdvice').textContent=tips.join('。')
+ }
  function compareTimes(){
   const box=$('cfSlots')
   box.replaceChildren();$('cfBest').textContent=''
   if(!$('cfCompare').open||!instant||!selected)return
   const start=Date.parse($('cfDate').value+'T00:00:00+08:00')
   const hours=[8,10,12,14,16,18]
-  const samples=hours.map(hour=>forecast.estimate(selected.path,pts,start+hour*3600000,+$('speed').value,instant.mode))
-  const max=Math.max(1,...samples.map(q=>q.shade||0))
-  const best=samples.findIndex(q=>q.shade===max&&q.day>=q.length-.01)
-  $('cfBest').textContent=best<0?'未找到可比较的白天投影':hours[best]+' 时出发，预计约 '+samples[best].minutes+' 分钟处于建筑投影内。'
-  samples.forEach((q,i)=>{
+  const samples=hours.map(hour=>projection(selected,start+hour*3600000))
+  const max=Math.max(1,...samples.map(x=>x.q.shade||0))
+  const best=tripWeather.pick(samples)
+  $('cfBest').textContent=best?'可选 '+cn(best.time).slice(11)+' 出发 · 降水概率 '+best.wx.chance+'% · 遮挡约 '+best.q.minutes+' 分钟':'暂无可推荐的未来白天时段，可查看几何遮挡。'
+  samples.forEach(({q,wx},i)=>{
    const b=document.createElement('button')
-   b.innerHTML='<b>'+(q.shade===null?'夜间':q.shade+'m')+'</b><i style="height:'+Math.max(2,32*q.shade/max)+'px"></i>'+hours[i]+'时'
+   b.innerHTML='<b>'+(q.shade===null?'夜间':q.shade+'m')+'</b><i style="height:'+Math.max(2,32*q.shade/max)+'px"></i>'+hours[i]+'时<small>'+(wx?wx.chance+'%':'—')+'</small>'
    b.setAttribute('aria-pressed',String(+$('cfSlider').value===hours[i]*60))
    b.onclick=()=>setFuture(start+hours[i]*3600000)
    box.append(b)
   })
  }
+ $('cfRefresh').onclick=()=>{forecastRefresh(true);redrawFuture()}
  $('cfCompare').ontoggle=compareTimes
  function redrawFuture(){
   if(layer!==4)return
-  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun)
+  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
   for(const [local,main] of [['cfA','origin'],['cfB','target']]){
    if($(local).innerHTML!==$(main).innerHTML)$(local).innerHTML=$(main).innerHTML
    $(local).value=$(main).value
@@ -542,7 +572,7 @@ function campusMap(m,data,onPoint){
   if(!day||!$('cfDate').validity.valid||!Number.isFinite(time)){
    $('cfTime').textContent='日期无效'
    $('cfSky').textContent='请选择 2000 至 2099 年内的日期'
-   $('cfHint').textContent=''
+   $('cfHint').textContent='';tripSummary(null,[])
    return
   }
   instant=forecast.frame(time,mode)
@@ -552,28 +582,38 @@ function campusMap(m,data,onPoint){
   $('cfSource').textContent=data.campus.retrieved+' 整理 · '+all.length+' 栋轮廓，'+tagged+' 栋标注高度，'+levels+' 栋仅层数，'+remote+' 栋遥感补充，'+(all.length-tagged-levels-remote)+' 栋未知。'
   $('cfTime').textContent=(Math.abs(time-Date.now())<60000?'现在':time>Date.now()?'未来':'回看')+' · '+cn(time).slice(11)
   $('cfSky').textContent=(mode==='whatif'?'假设模拟':'规则估算')+' · '+(instant.alt>0?'太阳高度 '+instant.alt.toFixed(1)+'° · 蓝紫为投影':'夜间，无直射阳光')+' · '+active+'/'+all.length+' 栋参与计算'
-  const speed=+$('speed').value
-  const tell=q=>q.shade===null?'无直射光':q.shade?'投影约 '+q.shade+'米':'未命中投影'
+  const speed=+$('speed').value,choices=[]
+  let current
   for(const r of routes){
-   const q=forecast.estimate(r.path,pts,time,speed,mode)
+   const result=projection(r,time),q=result.q
+   result.label=r.modes.map(i=>modes[i]).join('/')
+   choices.push(result)
+   if(r===selected)current=result
    const el=document.createElement('button')
    el.setAttribute('aria-pressed',String(r===selected))
-   el.innerHTML='<span>'+r.modes.map(i=>modes[i]).join('/')+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>'+tell(q)+'</span>'
+   el.innerHTML='<span>'+result.label+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>爬升约 '+q.climb+' 米</span><span>'+(q.shade===null?'无直射光':'遮挡约 '+q.shade+' 米')+'</span>'
    el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
    cards.append(el)
   }
+  tripSummary(current,choices)
   compareTimes()
-  $('cfHint').textContent=selected?'所选时刻再晚 2 小时出发，'+tell(forecast.estimate(selected.path,pts,time+7200000,speed,mode))+'。仅统计已建模投影，非全程遮阴率。':'请选择连通且不同的起终点。'
+  if(!current){$('cfHint').textContent='请选择连通且不同的起终点。';return}
+  const q=current.q,later=projection(selected,time+7200000)
+  $('cfHint').textContent=(q.day?'建筑遮挡 '+q.buildings+' 米 · 地表另挡 '+q.hills+' 米'+(q.energy!==null?' · 直射约 '+q.energy+' Wh/㎡':'')+'。':'')+
+    '晚两小时：'+(later.wx?'降水概率 '+later.wx.chance+'% · ':'')+(later.q.shade===null?'无直射光':'遮挡约 '+later.q.shade+' 米')
  }
- function setFuture(ms){
+ let followClock=true
+ function setFuture(ms,follow=false){
+  followClock=follow
   const iso=cn(ms)
   $('cfDate').value=iso.slice(0,10)
   $('cfSlider').value=+iso.slice(11,13)*60+(+iso.slice(14))
   redrawFuture()
  }
- $('cfNow').onclick=()=>setFuture(Date.now())
+ $('cfNow').onclick=()=>setFuture(Date.now(),true)
  $('cfLater').onclick=()=>setFuture((instant?.time??Date.now())+7200000)
- $('cfSlider').oninput=$('cfDate').onchange=$('cfModel').onchange=redrawFuture
+ $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;redrawFuture()}
+ $('cfModel').onchange=redrawFuture
  $('cfTilt').onclick=()=>{
   raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
  }
@@ -641,7 +681,8 @@ function campusMap(m,data,onPoint){
   $('geo').classList.toggle('forecasting',k===4)
   layer=k
   if(k===4){
-   if(!$('cfDate').value)setFuture(Date.now())
+   forecastRefresh()
+   if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else redrawFuture()
   }
   $('solarStrip').hidden=k!==3
@@ -654,7 +695,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

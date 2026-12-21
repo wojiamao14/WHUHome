@@ -213,10 +213,15 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing();else if(page==='messagePage')window.messageCenter?.refresh()}
+window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
-const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&timezone=Asia%2FShanghai'
+const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,direct_radiation&forecast_days=7&timezone=Asia%2FShanghai'
+let hourlyWeather=read('lx.hourly.v1',null),weatherFailed=false,weatherDialog=false,weatherTried=0
+function forecastRefresh(force=false){
+ if(!force&&(Date.now()-weatherTried<300000||tripWeather.usable(hourlyWeather)&&Date.now()-hourlyWeather.at<3600000))return
+ updateWeather(false)
+}
 let weather=read('home.weather',null),waitingWeather=false
 function fresh(){return weather&&Math.abs(Date.now()-weather.time)<5400000}
 function showWeather(){
@@ -227,20 +232,25 @@ function receive(id,text,err){
  waitingWeather=false
  try{
   if(err)throw Error(err)
-  let c=JSON.parse(text).current
+  const payload=JSON.parse(text),c=payload.current
   if(!c||![c.temperature_2m,c.precipitation,c.cloud_cover].every(Number.isFinite))throw Error()
   let time=Date.parse(c.time+':00+08:00')
   if(!Number.isFinite(time)||Math.abs(Date.now()-time)>5400000)throw Error()
   weather={time,temperature:c.temperature_2m,rain:c.precipitation,cloud:c.cloud_cover};write('home.weather',weather)
-  showWeather();if(page==='lobby')weatherSheet()
- }catch{showWeather();toast('天气暂不可用，仍可离线规划路线')}
+  const decoded=tripWeather.decode(payload,Date.now())
+  if(decoded){hourlyWeather=decoded;write('lx.hourly.v1',decoded)}
+  weatherFailed=!decoded
+  if(weatherDialog&&page==='lobby'&&!modal.open)weatherSheet()
+ }catch{weatherFailed=true;if(weatherDialog)toast('天气暂不可用，仍可离线规划路线')}
+ weatherDialog=false;showWeather();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
 }
-function updateWeather(){
+function updateWeather(dialog=true){
+ weatherDialog=weatherDialog||dialog
  if(waitingWeather)return
- waitingWeather=true;showWeather()
- if(native){Campus.request(151,WEATHER,'','');return}
+ waitingWeather=true;weatherTried=Date.now();showWeather()
+ if(native){try{Campus.request(151,WEATHER,'','')}catch{receive(151,'','offline')}return}
  const controller=new AbortController(),guard=setTimeout(()=>controller.abort(),14000)
- fetch(WEATHER,{credentials:'omit',signal:controller.signal}).then(r=>r.text()).then(s=>receive(151,s,'')).catch(()=>receive(151,'','offline')).finally(()=>clearTimeout(guard))
+ fetch(WEATHER,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>receive(151,s,'')).catch(()=>receive(151,'','offline')).finally(()=>clearTimeout(guard))
 }
 function weatherSheet(){
  openSheet('校园天气','<p>'+weather.temperature+' ℃　·　降水 '+weather.rain+' mm　·　云量 '+weather.cloud+'%</p><p>时间 '+stamp(weather.time)+'（北京）</p><small>Open-Meteo 模型数据，使用武大固定坐标。不能反映某条小路的实况。</small><button class="primary" id="again">刷新天气</button>')
@@ -248,7 +258,7 @@ function weatherSheet(){
 }
 $('weather').onclick=()=>fresh()?weatherSheet():updateWeather()
 function info(){
- openSheet('数据与使用范围','<p>whuhome · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 whuhome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　'+places.length+' 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气时查询固定校园坐标。时间均为北京时间。</p>')
+ openSheet('数据与使用范围','<p>whuhome · 我家猫<br>内置珞知 4.5 和珞境 CampusSense。日程仅在当前安装内共享。原版珞知与 whuhome 各自保存数据。</p><p><b>校界与周边</b>　青绿色线条按 OpenStreetMap 武汉大学关系 10717504 绘制，转角略作平滑，仅作示意。外围仅显示简化道路、水体和绿地，不代表通行权限。<br><b>路线示意</b>　'+places.length+' 个地点，'+DATA.net.pts.length.toLocaleString()+' 个路网节点。2026-12-18 UTC 快照。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。起终点取最近的路网节点，不含进楼路程。未标台阶、门禁、施工或道路变更可能影响通行。</p><p><b>树木</b>　选取沿线约 3 × 3 像元邻域，统计树木类别。依据 2021 年约 10 米地表分类，非实时遮阴率。<br><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">CC BY 4.0 · 已裁切与配色</a></small></p><p><b>高程</b>　约 30 米地表模型经平滑与插值，含树冠及屋顶。缓行综合考虑起伏和台阶，不能当作无障碍保证。</p><small>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><p><b>光照实验</b>　按 <a target="_blank" rel="noopener" href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA 太阳位置近似公式</a>，在所选到达日模拟晴空。每 12 米对比地表阻挡，最多 420 米。灰色为边缘未知，夜间不计算。没有建筑细节、云层或实时树冠，不能用来判断人行道真实阴影。</p><p><b>本地推断</b>　中文短句按字符特征匹配训练例句，结合地点词典和最短路计算。未知地点、实时人流、座位和噪声无法判断。珞境不会上传问句、路线或个人日程。</p><p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a> · 点击天气或进入未来预览时查询武大固定坐标，不发送个人位置或路线。时间均为北京时间。</p>')
  if(native)document.querySelectorAll('#content a').forEach(a=>a.target='_self')
 }
 $('source').onclick=$('geoInfo').onclick=$('credit').onclick=info
@@ -507,7 +517,9 @@ function timing(){
  const target=$('target').value,origin=$('origin').value
  let caution=[]
  if(at>=Date.parse('2026-12-18T16:30:00+08:00')&&at<=Date.parse('2026-12-20T19:00:00+08:00')&&[target,origin].some(n=>/文理学部第[三五]教学楼|工学部[145]号教学楼|信息学部1号教学楼/.test(n)))caution.push('考研封楼时段涉及所选地点，先到珞知核对本科生院原文。')
- if(fresh()&&Math.abs(leave-now)<5400000)caution.push('校园天气 '+weather.temperature+'℃。'+(weather.rain>0?'有降水，建议多留几分钟。':'仅供参考。'))
+ const forecastTrip=tripWeather.trip(hourlyWeather,leave,minutes*60000,now)
+ if(forecastTrip)caution.push('出发体感 '+Math.round(forecastTrip.feel)+'℃，途经时段最高降水概率 '+forecastTrip.chance+'%。'+(forecastTrip.wet||forecastTrip.chance>=50?'建议带伞并预留时间。':''))
+ else if(fresh()&&Math.abs(leave-now)<5400000)caution.push('校园天气 '+weather.temperature+'℃。'+(weather.rain>0?'有降水，建议多留几分钟。':'仅供参考。'))
  $('notice').textContent=caution.join(' ')
  if(leave<=now){$('leave').textContent='建议出发时间已过，请调整到达时间。';return}
  const trip={from:origin,to:target,mode:currentMode,speed:+$('speed').value,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[byName(origin),byName(target)].filter(p=>p.kind==='地图选点')}
