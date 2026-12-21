@@ -42,6 +42,39 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(process.argv.includes('--messages')){
+ await size(320,700)
+ await run(`(()=>{
+  const id=DATA.signup.rows[0].id
+  write('lx.fav',[id])
+  write('lx.watch.v1',{seen:{},alerts:[{id,change:'报名截止调整',at:Date.now(),read:false}]})
+  return true
+ })()`)
+ await send('Page.reload');await pause(1500)
+ await check('inbox sources',`(()=>{
+  const t=Date.now(),d=cn(t).slice(0,10)
+  DATA.notices.length=0
+  homeFeed=['a','b'].map(k=>({t:'实验室开放公告',d,u:'https://www.whu.edu.cn/'+k,s:'实验中心'}))
+  homeFeed.push({t:'过期',d:'2001-01-01',u:'https://whu.edu.cn/old'})
+  write('whu.plans',[{id:'x',name:'课程讨论',location:'教五 201',courseSeries:'fixture',early:10,at:t+300000},{id:'y',name:'未到',early:1,at:t+3600000},{id:'z',name:'关闭',early:-1,at:t-5000}])
+  paintLobby()
+  $('openInbox').click()
+  return page==='messagePage'&&$('inboxBadge').textContent==='3'&&document.querySelectorAll('.messageRow').length===3
+ })()`)
+ await shot('inbox')
+ await check('room','document.querySelector(".messageRow.plan").innerText.includes("教五 201")')
+ await check('fits', 'document.documentElement.scrollWidth<=innerWidth')
+ await check('contest dialog','(document.querySelector(".messageRow.contest").click(),modal.open&&goBack()&&page==="messagePage"&&$("inboxBadge").textContent==="2")')
+ await check('category read','($("messageTabs").children[3].click(),$("readMessages").click(),$("unreadOnly").click(),!document.querySelector(".messageRow")&&$("inboxBadge").textContent==="1")')
+ await run('$("messageTabs").children[0].click();document.querySelector(".messageRow.notice").click();true')
+ await pause(600)
+ await check('opens notice',native?'launchState==="notice"':'page==="reader"&&!!frame')
+ if(!native)await run('readerAction("back");true')
+ await check('read shared','page==="messagePage"&&read("whu.marked",[]).length===2&&$("inboxBadge").hidden&&goBack()&&page==="lobby"')
+ await check('read persists','($("openInbox").click(),$("inboxBadge").hidden&&document.querySelectorAll(".messageRow.seen").length===3)')
+ await check('class jump and return','(document.querySelector(".messageRow.plan").click(),page==="classesPage"&&goBack()&&page==="messagePage")')
+ await send('Browser.close');return
+}
 if(process.argv.includes('--sync')){
  await size(320,700)
  await run('openClasses();true')
@@ -594,7 +627,7 @@ await check('live detail','document.querySelector("[data-item=\\"whu:2025:5:2\\"
 await check('watch and parse',`document.querySelector('[data-item="whu:2025:5:2"]').click();modal.querySelector('.bookmark').click();modal.querySelector('.cwPaste').click();$('cwText').value='报名截止2028年3月1日';$('cwExtract').click();$('cwResults').querySelector('button').click();$('cwDate').value==='2028-03-01'&&goBack()`)
 await run(`window.__liveJson=window.__liveJson.replace('21:51:24','21:52:24').replace('2027-03-15','2027-03-16');$('cwSync').click();true`)
 await pause(200)
-await check('watch change',`$('cwInbox').click();modal.innerText.includes('2027-03-16')&&goBack()`)
+await check('watch change',`$('cwInbox').click();page==="messagePage"&&$("messageList").innerText.includes('2027-03-16')&&goBack()&&page==="hub"`)
 await run("window.__liveJson='{}';$('cwSync').click();true")
 await pause(200)
 await check('offline fallback',"$('cwNote').textContent.includes('同步失败')&&read('lx.latest',null).catalogue.length===237&&$('cwInbox').textContent==='提醒 1'")

@@ -1,0 +1,148 @@
+;(()=>{
+ const labels={all:'全部',notice:'通知',contest:'竞赛',plan:'日程'}
+ const glyph={notice:'news',contest:'spark',plan:'diary'}
+ const planKey='lx.readReminders.v1'
+ let tab='all',only=false,limit=25,origin=null,child=null,signature=''
+ function array(key){
+  const value=read(key,[])
+  return Array.isArray(value)?value:[]
+ }
+ function collect(){
+  const now=Date.now(),day=cn(now).slice(0,10)
+  const done=new Set(array('whu.finished')),views=read('whu.views',{}),marked=new Set(array('whu.marked'))
+  const urls=new Map(),titles=new Map(),items=window.contestMessages.rows()
+  for(const row of [...homeFeed,...array('whu.live'),...DATA.notices]){
+   const title=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
+   const d=String(row?.d||row?.date||'').slice(0,10),age=(Date.parse(day)-Date.parse(d))/86400000
+   const end=row?.deadline||row?.event
+   if(!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
+   try{const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)continue}catch{continue}
+   const name=title.replace(/\s/g,''),seen=!!views?.[u]||marked.has(u)
+   let item=urls.get(u)||titles.get(name)
+   if(!item){
+    item={type:'notice',key:'notice:'+u,at:Date.parse(d+'T00:00+08:00'),title,
+     note:row.s||row.source||row.c||row.category||'校园通知',row,u,urls:[],read:false}
+    items.push(item)
+   }
+   item.read ||= seen
+   if(!urls.has(u))item.urls.push(u)
+   urls.set(u,item);titles.set(name,item)
+  }
+  const seen=new Set(array(planKey))
+  for(const p of nowPlans()){
+   if(!Number.isFinite(p.early)||p.early<0||p.sourceKind==='simulation'||endOf(p)<=now)continue
+   const at=p.at-p.early*60000,key=JSON.stringify([p.id,p.at,p.early])
+   if(at>now)continue
+   items.push({type:'plan',key,at,title:p.name||'日程提醒',plan:p,read:seen.has(key),
+    note:stamp(p.at)+(p.at<=now?' · 进行中':' 开始')+(p.location?' · '+p.location:'')})
+  }
+  return items.sort((a,b)=>b.at-a.at)
+ }
+ function badge(items=collect()){
+  const n=items.filter(x=>!x.read).length
+  $('inboxBadge').hidden=!n
+  $('inboxBadge').textContent=n>99?'99+':String(n)
+  $('openInbox').setAttribute('aria-label','消息中心'+(n?'，'+n+' 条未读':''))
+ }
+ function mark(rows){
+  const pending=rows.filter(x=>!x.read)
+  const notices=pending.flatMap(x=>x.urls||[]),plans=pending.filter(x=>x.plan).map(x=>x.key)
+  const alerts=new Set(pending.filter(x=>x.alert).map(x=>x.alert))
+  let ok=true
+  if(notices.length&&!write('whu.marked',[...new Set([...array('whu.marked'),...notices])].slice(-1600)))ok=false
+  if(plans.length&&!write(planKey,[...array(planKey),...plans].slice(-500)))ok=false
+  if(alerts.size&&!window.contestMessages.mark(alerts))ok=false
+  if(!ok)toast('部分已读状态未保存，请检查存储空间')
+  refresh()
+ }
+ function visit(item,button){
+  const y=scrollY
+  mark([item])
+  if(item.alert){item.open();return}
+  const p=item.plan
+  if(!p&&!write('whu.homeNotice',{...item.row,u:item.u})){toast('无法打开通知，请检查存储空间');return}
+  if(p?.courseSeries){child={page:'classesPage',y,button};window.openClasses(p.at)}
+  else if(p?.trip&&p.until>p.at){child={page:'geo',y,button};openGeo(p)}
+  else{
+   child=native?null:{page:'reader',y,button}
+   luo(p?true:'notice')
+  }
+ }
+ function refresh(){
+  const items=collect()
+  badge(items)
+  if(page!=='messagePage')return
+  const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
+  if(next===signature)return
+  signature=next
+  const list=$('messageList'),selected=items.filter(x=>tab==='all'||x.type===tab)
+  const pending=selected.filter(x=>!x.read),visible=only?pending:selected
+  for(const b of $('messageTabs').children){
+   if(tab===b.value)b.setAttribute('aria-current','page')
+   else b.removeAttribute('aria-current')
+  }
+  $('unreadOnly').setAttribute('aria-pressed',String(only))
+  $('readMessages').disabled=!pending.length
+  $('readMessages').textContent=tab==='all'?'全部已读':'本类已读'
+  $('messageCount').textContent=selected.length+' 条消息 · '+pending.length+' 条未读'
+  $('moreMessages').hidden=visible.length<=limit
+  $('messageHint').textContent='近 7 天通知 · 关注赛事变更 · 已到提醒时间且未结束的日程'
+  const focus=document.activeElement?.messageKey
+  list.replaceChildren()
+  let last=''
+  for(const item of visible.slice(0,limit)){
+   const day=cn(item.at).slice(0,10)
+   if(last!==day){
+    const h=document.createElement('h2')
+    h.textContent=day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
+    list.append(h);last=day
+   }
+   const b=document.createElement('button')
+   b.messageKey=item.key
+   b.className='messageRow '+item.type+(item.read?' seen':'')
+   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':' · 未读')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':cn(item.at).slice(11,16))+'</time>'
+   b.onclick=()=>visit(item,b)
+   list.append(b)
+   if(focus===item.key)b.focus({preventScroll:true})
+  }
+  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
+ }
+ function open(category='all'){
+  origin=page==='hub'?scrollY:null
+  tab=category;only=false;limit=25;signature='';child=null
+  proceed('messagePage');refresh()
+ }
+ function restore(){
+  const {y,button}=child
+  child=null
+  proceed('messagePage');refresh();scrollTo(0,y)
+  const target=Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
+  ;(target||$('unreadOnly')).focus({preventScroll:true})
+  return true
+ }
+ window.messageCenter={open,refresh,badge,reset(){origin=child=null;signature=''},
+  readerBack(){
+   if(child?.page!=='reader'||page!=='reader')return false
+   frame?.remove();frame=null
+   return restore()
+  },
+  back(){
+   if(page==='messagePage'&&origin!==null){
+    proceed('hub');scrollTo(0,origin);origin=null;$('cwInbox').focus({preventScroll:true});return true
+   }
+   if(child?.page!==page)return false
+   if(page==='geo'){exitFinder();clearFix();mapUI?.stopRun()}
+   return restore()
+  }}
+ for(const [key,label] of Object.entries(labels)){
+  const b=document.createElement('button')
+  b.value=key;b.textContent=label
+  b.onclick=()=>{tab=key;limit=25;refresh()}
+  $('messageTabs').append(b)
+ }
+ $('openInbox').onclick=()=>{lastEntry='openInbox';lobbyScroll=scrollY;open()}
+ $('unreadOnly').onclick=()=>{only=!only;limit=25;refresh()}
+ $('moreMessages').onclick=()=>{limit+=25;refresh()}
+ $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))
+ badge()
+})()

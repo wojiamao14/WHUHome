@@ -61,6 +61,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ $('messagePage').hidden=true;window.messageCenter?.reset()
  $('classesPage').hidden=true;classOrigin=null
  searchReturn=null
  $('searchPage').hidden=true
@@ -77,6 +78,7 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ $('messagePage').hidden=k!=='messagePage'
  $('classesPage').hidden=k!=='classesPage'
  $('searchPage').hidden=k!=='searchPage'
  armBack()
@@ -119,6 +121,7 @@ function goBack(){
   else{proceed('reader');frame.focus()}
   return true
  }
+ if(window.messageCenter?.back())return true
  if(page!=='lobby'){home();return true}
  return false
 }
@@ -139,7 +142,8 @@ window.readerAction=action=>{
   calendarOrigin=null
   frame?.remove();frame=null
   proceed('geo');scrollTo(0,origin.y);$('add').focus({preventScroll:true})
- }else if(action==='back'&&searchReturn==='notice')restoreSearch()
+ }else if(action==='back'&&window.messageCenter?.readerBack())return
+ else if(action==='back'&&searchReturn==='notice')restoreSearch()
  else if(action==='back')home()
 }
 $('myHome').onclick=()=>{
@@ -164,6 +168,7 @@ function luo(planner=false){
  $('embed').replaceChildren(frame)
 }
 function paintLobby(){
+ window.messageCenter?.badge()
  const now=Date.now(),d=new Date(now+8*3600000),hh=d.getUTCHours()
  $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
@@ -208,7 +213,7 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing()}
+window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing();else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
 const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&timezone=Asia%2FShanghai'

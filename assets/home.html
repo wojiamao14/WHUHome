@@ -712,9 +712,39 @@ body.walking{overflow:hidden}
 
 #syncQuick{display:flex;align-items:center;gap:8px;line-height:1.6}
 #syncQuick input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:#105648}
+#openInbox{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e5f0e9;color:#105648}
+#openInbox .ico{width:23px;height:23px}
+#inboxBadge:not([hidden]){position:absolute;right:-5px;top:-3px;background:#bb433a;color:white;border-radius:20px;padding:0 5px;min-width:21px;font:700 11px/18px system-ui;border:2px solid #f7faf7}
+footer #source{color:inherit;font-size:inherit;text-decoration:underline}
+#messagePage{max-width:820px;outline:0;padding-bottom:64px;color:#123d35}
+#messagePage .headGeo h1{font-size:18px;margin:0}
+#messagePage .back,#readMessages,#unreadOnly,#moreMessages{color:#105648;font-size:14px;min-height:44px;padding:0 10px;border-radius:14px;background:#e6efea}
+#readMessages{background:transparent;padding:0 4px}
+#readMessages:disabled{opacity:.5}
+#messageTabs{display:flex;padding:4px;gap:3px}
+#messageTabs button{flex:1;min-width:0;padding:0;min-height:42px}
+#messageTools{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:13px;color:#526e66}
+#unreadOnly[aria-pressed=true]{background:#105648;color:white}
+#messageList h2{font-size:14px;margin:20px 0 9px}
+.messageRow{display:flex;align-items:flex-start;gap:12px;padding:16px;width:100%;text-align:left;background:white;border-radius:17px;margin:7px 0;color:#153d34;box-shadow:0 2px 10px #123d3507}
+.messageRow .ico,.inboxEmpty .ico{padding:9px;width:38px;height:38px;background:#e4f2ea;color:#146b54;border-radius:13px;flex:none}
+.messageRow.contest .ico{color:#9d601d;background:#fff1d9}
+.messageRow.plan .ico{color:#405c99;background:#e9efff}
+.messageRow>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.messageRow small,.messageRow time{font-size:12px;line-height:20px;color:#117058}
+.messageRow b{display:block;font-size:16px;line-height:1.45;margin:3px 0}
+.messageRow span span,.messageRow time,.messageRow.seen small,.messageRow.seen b,#messageHint,.inboxEmpty{color:#5c716a}
+.messageRow span span,#messageHint{font-size:13px;line-height:1.6}
+.messageRow.seen b{font-weight:500}
+.messageRow:active{background:#edf6f0}
+#messageHint,.inboxEmpty{text-align:center;margin:22px auto}
+.inboxEmpty{display:grid;justify-items:center;gap:14px;padding:48px 0}
+#moreMessages{width:100%;margin-top:10px}
+@media(max-width:380px){.messageRow{padding:12px;gap:8px}.messageRow b{font-size:15px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="bellIcon" viewBox="0 0 24 24"><path d="M5 10a7 7 0 1 1 14 0v3l2 4H3l2-4zm5 10q2 2 4 0"/></symbol>
 <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
 <symbol id="news" viewBox="0 0 24 24"><path d="M4 20V4h12v14a2 2 0 0 0 4 0V8h-4M4 20h14M8 8h4m-4 4h4m-4 4h2"/></symbol>
@@ -735,7 +765,7 @@ body.walking{overflow:hidden}
 <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18m4-13h5m-5 4h3"/></symbol>
 </defs></svg>
-<header id="mainbar"><button id="brand" aria-label="whuhome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>whu<span>home</span></strong></button><div class="barRight"><button id="source">数据说明</button><button id="myHome"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button></div></header>
+<header id="mainbar"><button id="brand" aria-label="whuhome 首页"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#0c5047"/><path d="M7 18 20 8l13 10M10 18l5 13 5-10 5 10 5-13" stroke="#deff9f" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>whu<span>home</span></strong></button><div class="barRight"><button id="openInbox" aria-label="消息中心"><i data-i="bellIcon"></i><span id="inboxBadge" hidden></span></button><button id="myHome"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button></div></header>
 <main id="lobby">
  <section id="banner">
  <svg class="vista" viewBox="0 0 740 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -774,7 +804,15 @@ body.walking{overflow:hidden}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer>whuhome　2.5.0　·　我家猫　/　非官方校园应用</footer>
+ <footer><button id="source">数据说明</button>　·　whuhome　2.6.0　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部已读</button></div>
+ <nav id="messageTabs" class="newsSwitch" aria-label="消息分类"></nav>
+ <div id="messageTools"><span id="messageCount" role="status"></span><button id="unreadOnly" aria-pressed="false">只看未读</button></div>
+ <section id="messageList" aria-label="消息列表"></section>
+ <button id="moreMessages" hidden>加载更多</button>
+ <p id="messageHint"></p>
 </main>
 <main id="classesPage" hidden tabindex="-1">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>我的课表</h1><button id="classImport">导入</button><button id="classAdd">＋ 添加</button></div>
@@ -2154,7 +2192,7 @@ async function refreshHomeFeed(){
    if(!r.ok)return
    rows=await r.json()
   }
-  if(Array.isArray(rows)){homeFeed=rows.slice(0,600);if(page==='lobby')paintToday();window.refreshSearchNotices?.()}
+  if(Array.isArray(rows)){homeFeed=rows.slice(0,600);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
  }catch{/* Keep the last available notices when offline. */}
 }
 function initToday(){
@@ -2237,6 +2275,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ $('messagePage').hidden=true;window.messageCenter?.reset()
  $('classesPage').hidden=true;classOrigin=null
  searchReturn=null
  $('searchPage').hidden=true
@@ -2253,6 +2292,7 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ $('messagePage').hidden=k!=='messagePage'
  $('classesPage').hidden=k!=='classesPage'
  $('searchPage').hidden=k!=='searchPage'
  armBack()
@@ -2295,6 +2335,7 @@ function goBack(){
   else{proceed('reader');frame.focus()}
   return true
  }
+ if(window.messageCenter?.back())return true
  if(page!=='lobby'){home();return true}
  return false
 }
@@ -2315,7 +2356,8 @@ window.readerAction=action=>{
   calendarOrigin=null
   frame?.remove();frame=null
   proceed('geo');scrollTo(0,origin.y);$('add').focus({preventScroll:true})
- }else if(action==='back'&&searchReturn==='notice')restoreSearch()
+ }else if(action==='back'&&window.messageCenter?.readerBack())return
+ else if(action==='back'&&searchReturn==='notice')restoreSearch()
  else if(action==='back')home()
 }
 $('myHome').onclick=()=>{
@@ -2340,6 +2382,7 @@ function luo(planner=false){
  $('embed').replaceChildren(frame)
 }
 function paintLobby(){
+ window.messageCenter?.badge()
  const now=Date.now(),d=new Date(now+8*3600000),hh=d.getUTCHours()
  $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
@@ -2384,7 +2427,7 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing()}
+window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo')timing();else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
 const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&timezone=Asia%2FShanghai'
@@ -4656,7 +4699,8 @@ return {f,...LX.contestDates(f,live)}
  function unread(id){return watch.alerts.filter(a=>!a.read&&(!id||a.id===id)).length}
  function paintWatch(){
   const n=unread()
-  for(const id of ['lx-races','luo','contestTab'])$(id).classList.toggle('unread',!!n)
+  window.messageCenter?.refresh()
+  for(const id of ['contestTab'])$(id).classList.toggle('unread',!!n)
   if($('hub').classList.contains('races')&&$('hubTabs').children[2])$('hubTabs').children[2].textContent=n?'关注 '+n:'关注'
   if(!$('cwSync'))return
   $('cwSync').textContent=liveBusy?'检查中':'更新'
@@ -4690,17 +4734,20 @@ return {f,...LX.contestDates(f,live)}
   block.innerHTML='<span id="cwNote" role="status"></span><button id="cwSync">更新</button><button id="cwInbox">提醒</button>'
   root.prepend(block);paintWatch()
   $('cwSync').onclick=()=>loadFeed(true)
-  $('cwInbox').onclick=inbox
+  $('cwInbox').onclick=()=>window.messageCenter.open('contest')
  }
- function inbox(){
-  openSheet('关注提醒','<div class="lx"><p>关注后，在打开应用或返回前台时检查变更。提醒仅保存在本机。自动识别结果请核对原文。</p><div id="cwAlerts"></div></div>')
-  const box=$('cwAlerts')
-  if(!watch.alerts.length)box.textContent='暂无变化。进入赛事详情，点「关注」即可订阅。'
-  for(const a of watch.alerts){
-   const x=get(a.id);if(!x)continue
-   button(box,(a.read?'':'● ')+LX.fmt(a.at).replace("T"," ")+' · '+x.name+'\n'+a.change,()=>{a.read=true;write(watchKey,watch);paintWatch();detail(a.id)},'cwLine')
+ window.contestMessages={
+  rows:()=>watch.alerts.filter(a=>saved(a.id)).map(a=>({
+   type:'contest',key:'contest:'+a.id+':'+a.at,at:a.at,title:get(a.id)?.name||'关注赛事',
+   note:a.change,read:a.read,alert:a,open:()=>detail(a.id)
+  })),
+  mark(alerts){
+   const updated={...watch,alerts:watch.alerts.map(a=>alerts.has(a)?{...a,read:true}:a)}
+   if(!write(watchKey,updated))return false
+   watch.alerts=updated.alerts
+   paintWatch()
+   return true
   }
-  if(unread())button(box,'全部标为已读',()=>{watch.alerts.forEach(a=>a.read=true);write(watchKey,watch);paintWatch();inbox()})
  }
  function extractNotice(x){
   openSheet('从通知提取节点','<div class="lx"><p>粘贴含完整年月日的通知。默认在本地提取。AI 复核会发送日期附近的片段，请先删除个人信息。</p><textarea id="cwText" maxlength="6000" rows="6" placeholder="报名时间：2027年1月1日至2027年2月10日"></textarea><button id="cwExtract">本地提取</button><div id="cwResults"></div></div>')
@@ -5255,5 +5302,153 @@ return {f,...LX.contestDates(f,live)}
   $('schoolForm').oninput=preview
   preview(true)
  }
+})()
+</script><script>;(()=>{
+ const labels={all:'全部',notice:'通知',contest:'竞赛',plan:'日程'}
+ const glyph={notice:'news',contest:'spark',plan:'diary'}
+ const planKey='lx.readReminders.v1'
+ let tab='all',only=false,limit=25,origin=null,child=null,signature=''
+ function array(key){
+  const value=read(key,[])
+  return Array.isArray(value)?value:[]
+ }
+ function collect(){
+  const now=Date.now(),day=cn(now).slice(0,10)
+  const done=new Set(array('whu.finished')),views=read('whu.views',{}),marked=new Set(array('whu.marked'))
+  const urls=new Map(),titles=new Map(),items=window.contestMessages.rows()
+  for(const row of [...homeFeed,...array('whu.live'),...DATA.notices]){
+   const title=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
+   const d=String(row?.d||row?.date||'').slice(0,10),age=(Date.parse(day)-Date.parse(d))/86400000
+   const end=row?.deadline||row?.event
+   if(!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
+   try{const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)continue}catch{continue}
+   const name=title.replace(/\s/g,''),seen=!!views?.[u]||marked.has(u)
+   let item=urls.get(u)||titles.get(name)
+   if(!item){
+    item={type:'notice',key:'notice:'+u,at:Date.parse(d+'T00:00+08:00'),title,
+     note:row.s||row.source||row.c||row.category||'校园通知',row,u,urls:[],read:false}
+    items.push(item)
+   }
+   item.read ||= seen
+   if(!urls.has(u))item.urls.push(u)
+   urls.set(u,item);titles.set(name,item)
+  }
+  const seen=new Set(array(planKey))
+  for(const p of nowPlans()){
+   if(!Number.isFinite(p.early)||p.early<0||p.sourceKind==='simulation'||endOf(p)<=now)continue
+   const at=p.at-p.early*60000,key=JSON.stringify([p.id,p.at,p.early])
+   if(at>now)continue
+   items.push({type:'plan',key,at,title:p.name||'日程提醒',plan:p,read:seen.has(key),
+    note:stamp(p.at)+(p.at<=now?' · 进行中':' 开始')+(p.location?' · '+p.location:'')})
+  }
+  return items.sort((a,b)=>b.at-a.at)
+ }
+ function badge(items=collect()){
+  const n=items.filter(x=>!x.read).length
+  $('inboxBadge').hidden=!n
+  $('inboxBadge').textContent=n>99?'99+':String(n)
+  $('openInbox').setAttribute('aria-label','消息中心'+(n?'，'+n+' 条未读':''))
+ }
+ function mark(rows){
+  const pending=rows.filter(x=>!x.read)
+  const notices=pending.flatMap(x=>x.urls||[]),plans=pending.filter(x=>x.plan).map(x=>x.key)
+  const alerts=new Set(pending.filter(x=>x.alert).map(x=>x.alert))
+  let ok=true
+  if(notices.length&&!write('whu.marked',[...new Set([...array('whu.marked'),...notices])].slice(-1600)))ok=false
+  if(plans.length&&!write(planKey,[...array(planKey),...plans].slice(-500)))ok=false
+  if(alerts.size&&!window.contestMessages.mark(alerts))ok=false
+  if(!ok)toast('部分已读状态未保存，请检查存储空间')
+  refresh()
+ }
+ function visit(item,button){
+  const y=scrollY
+  mark([item])
+  if(item.alert){item.open();return}
+  const p=item.plan
+  if(!p&&!write('whu.homeNotice',{...item.row,u:item.u})){toast('无法打开通知，请检查存储空间');return}
+  if(p?.courseSeries){child={page:'classesPage',y,button};window.openClasses(p.at)}
+  else if(p?.trip&&p.until>p.at){child={page:'geo',y,button};openGeo(p)}
+  else{
+   child=native?null:{page:'reader',y,button}
+   luo(p?true:'notice')
+  }
+ }
+ function refresh(){
+  const items=collect()
+  badge(items)
+  if(page!=='messagePage')return
+  const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
+  if(next===signature)return
+  signature=next
+  const list=$('messageList'),selected=items.filter(x=>tab==='all'||x.type===tab)
+  const pending=selected.filter(x=>!x.read),visible=only?pending:selected
+  for(const b of $('messageTabs').children){
+   if(tab===b.value)b.setAttribute('aria-current','page')
+   else b.removeAttribute('aria-current')
+  }
+  $('unreadOnly').setAttribute('aria-pressed',String(only))
+  $('readMessages').disabled=!pending.length
+  $('readMessages').textContent=tab==='all'?'全部已读':'本类已读'
+  $('messageCount').textContent=selected.length+' 条消息 · '+pending.length+' 条未读'
+  $('moreMessages').hidden=visible.length<=limit
+  $('messageHint').textContent='近 7 天通知 · 关注赛事变更 · 已到提醒时间且未结束的日程'
+  const focus=document.activeElement?.messageKey
+  list.replaceChildren()
+  let last=''
+  for(const item of visible.slice(0,limit)){
+   const day=cn(item.at).slice(0,10)
+   if(last!==day){
+    const h=document.createElement('h2')
+    h.textContent=day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
+    list.append(h);last=day
+   }
+   const b=document.createElement('button')
+   b.messageKey=item.key
+   b.className='messageRow '+item.type+(item.read?' seen':'')
+   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':' · 未读')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':cn(item.at).slice(11,16))+'</time>'
+   b.onclick=()=>visit(item,b)
+   list.append(b)
+   if(focus===item.key)b.focus({preventScroll:true})
+  }
+  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
+ }
+ function open(category='all'){
+  origin=page==='hub'?scrollY:null
+  tab=category;only=false;limit=25;signature='';child=null
+  proceed('messagePage');refresh()
+ }
+ function restore(){
+  const {y,button}=child
+  child=null
+  proceed('messagePage');refresh();scrollTo(0,y)
+  const target=Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
+  ;(target||$('unreadOnly')).focus({preventScroll:true})
+  return true
+ }
+ window.messageCenter={open,refresh,badge,reset(){origin=child=null;signature=''},
+  readerBack(){
+   if(child?.page!=='reader'||page!=='reader')return false
+   frame?.remove();frame=null
+   return restore()
+  },
+  back(){
+   if(page==='messagePage'&&origin!==null){
+    proceed('hub');scrollTo(0,origin);origin=null;$('cwInbox').focus({preventScroll:true});return true
+   }
+   if(child?.page!==page)return false
+   if(page==='geo'){exitFinder();clearFix();mapUI?.stopRun()}
+   return restore()
+  }}
+ for(const [key,label] of Object.entries(labels)){
+  const b=document.createElement('button')
+  b.value=key;b.textContent=label
+  b.onclick=()=>{tab=key;limit=25;refresh()}
+  $('messageTabs').append(b)
+ }
+ $('openInbox').onclick=()=>{lastEntry='openInbox';lobbyScroll=scrollY;open()}
+ $('unreadOnly').onclick=()=>{only=!only;limit=25;refresh()}
+ $('moreMessages').onclick=()=>{limit+=25;refresh()}
+ $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))
+ badge()
 })()
 </script></body></html>

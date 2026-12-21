@@ -444,7 +444,8 @@ return {f,...LX.contestDates(f,live)}
  function unread(id){return watch.alerts.filter(a=>!a.read&&(!id||a.id===id)).length}
  function paintWatch(){
   const n=unread()
-  for(const id of ['lx-races','luo','contestTab'])$(id).classList.toggle('unread',!!n)
+  window.messageCenter?.refresh()
+  for(const id of ['contestTab'])$(id).classList.toggle('unread',!!n)
   if($('hub').classList.contains('races')&&$('hubTabs').children[2])$('hubTabs').children[2].textContent=n?'关注 '+n:'关注'
   if(!$('cwSync'))return
   $('cwSync').textContent=liveBusy?'检查中':'更新'
@@ -478,17 +479,20 @@ return {f,...LX.contestDates(f,live)}
   block.innerHTML='<span id="cwNote" role="status"></span><button id="cwSync">更新</button><button id="cwInbox">提醒</button>'
   root.prepend(block);paintWatch()
   $('cwSync').onclick=()=>loadFeed(true)
-  $('cwInbox').onclick=inbox
+  $('cwInbox').onclick=()=>window.messageCenter.open('contest')
  }
- function inbox(){
-  openSheet('关注提醒','<div class="lx"><p>关注后，在打开应用或返回前台时检查变更。提醒仅保存在本机。自动识别结果请核对原文。</p><div id="cwAlerts"></div></div>')
-  const box=$('cwAlerts')
-  if(!watch.alerts.length)box.textContent='暂无变化。进入赛事详情，点「关注」即可订阅。'
-  for(const a of watch.alerts){
-   const x=get(a.id);if(!x)continue
-   button(box,(a.read?'':'● ')+LX.fmt(a.at).replace("T"," ")+' · '+x.name+'\n'+a.change,()=>{a.read=true;write(watchKey,watch);paintWatch();detail(a.id)},'cwLine')
+ window.contestMessages={
+  rows:()=>watch.alerts.filter(a=>saved(a.id)).map(a=>({
+   type:'contest',key:'contest:'+a.id+':'+a.at,at:a.at,title:get(a.id)?.name||'关注赛事',
+   note:a.change,read:a.read,alert:a,open:()=>detail(a.id)
+  })),
+  mark(alerts){
+   const updated={...watch,alerts:watch.alerts.map(a=>alerts.has(a)?{...a,read:true}:a)}
+   if(!write(watchKey,updated))return false
+   watch.alerts=updated.alerts
+   paintWatch()
+   return true
   }
-  if(unread())button(box,'全部标为已读',()=>{watch.alerts.forEach(a=>a.read=true);write(watchKey,watch);paintWatch();inbox()})
  }
  function extractNotice(x){
   openSheet('从通知提取节点','<div class="lx"><p>粘贴含完整年月日的通知。默认在本地提取。AI 复核会发送日期附近的片段，请先删除个人信息。</p><textarea id="cwText" maxlength="6000" rows="6" placeholder="报名时间：2027年1月1日至2027年2月10日"></textarea><button id="cwExtract">本地提取</button><div id="cwResults"></div></div>')
