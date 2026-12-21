@@ -89,7 +89,7 @@ function campusFuture(rows,solar,ground=null){
    length+=d
   }
   return {length,day,inside,climb:Math.round(climb),hills:Math.round(hills),buildings:Math.round(shade),
-   shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
+   covered:shade+hills,shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
  return {buildings,frame,elevation,estimate,hit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}

@@ -63,7 +63,7 @@
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button>　·　whuhome　2.7.0　·　我家猫　/　非官方校园应用</footer>
+ <footer><button id="source">数据说明</button>　·　whuhome　2.7.1　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部已读</button></div>
@@ -205,7 +205,7 @@
   <div id="cfRoutes"></div>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <details><summary>天气、地形与建筑数据说明</summary><p id="cfSource"></p>
+  <details><summary>天气、地形与建筑数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在不超过最短路 1.3 倍的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。未计近处树荫。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>
   <p>进入预览时查询武大固定坐标，路线和个人位置留在本机。<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0 · 北京时间。逐小时模型预报，温度与云量取出发所在整点，降水量为该小时预计总量。预报缓存满 3 小时停用。</p>
@@ -218,7 +218,7 @@
  </section>
  <div class="workspace">
  <section class="searchBox">
- <input type="search" id="poiQuery" placeholder="搜索地点，设为起点或终点" aria-label="搜索校园地点"><div id="poiHits"></div><form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，树多些" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
+ <input type="search" id="poiQuery" placeholder="搜索地点，设为起点或终点" aria-label="搜索校园地点"><div id="poiHits"></div><form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，尽量走阴凉处" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
  <div id="examples"><button>从总图出发，半小时吃饭</button><button>找图书馆自习</button><button>牌坊到老图，少爬坡</button></div>
  <button class="timeTool" id="timeTool" aria-controls="timePane" aria-expanded="false"><i data-i="time"></i>算算空档够不够往返</button>
  <div id="timePane" hidden><div class="timeRows"><label>想做什么<select id="kind"></select></label><label>空档（分）<input id="free" type="number" min="5" max="240" value="30"></label><label>停留（分）<input id="stayFor" type="number" min="0" max="180" value="15"></label></div><button id="useNext">用下一项日程</button><button id="compute">查找可达地点</button><div id="result" role="status"></div></div>

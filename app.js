@@ -25,7 +25,7 @@ function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(
 let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=null,requestPlan=null
 let guideActive=false,guideWatch=null,guideLastXY=null,guideLastAcc=0,guideRoute=null
 const custom=new Map()
-const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
+const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','遮阴','缓行']
 let lastEntry='luo',lobbyScroll=0,hubReturn=null
 function linkHub(id,restore){
  hubReturn={id,restore,y:scrollY,page}
@@ -408,7 +408,7 @@ function ask(q){
  let quiet=/安静|噪声|没人|人少|打视频/.test(q)
  if(quiet&&kind==='未知'&&!matches.length){answer('没有实时噪声或人流数据，无法判断哪里适合通话。可搜索地标或图书馆再自行核实。');return}
  answer('')
- if(!matches.length&&kind==='未知'&&!/台阶|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
+ if(!matches.length&&kind==='未知'&&!/台阶|遮阴|少晒|避晒|阴凉|防晒|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
  if(matches.length<2&&kind==='未知'&&/从.+(?:去|到).+/.test(q)){
   answer('未识别完整起终点，请从列表中选择。');return
  }
@@ -441,7 +441,7 @@ function ask(q){
   $('solarHour').value=requested?Number(requested.slice(11,13)):12
   $('answer').textContent+=' 已打开光照实验，参考'+$('solarHour').value+'时的地表遮挡，无法推断室内采光。'
  }
- recalc()
+ recalc(true,departure?Date.parse(requested+':00+08:00'):null)
  if(departure&&selected){
   const offset=engine.estimate(selected,+$('speed').value)+Number($('buffer').value)
   $('arrival').value=cn(Date.parse(requested+':00+08:00')+offset*60000)
@@ -466,16 +466,30 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
   return
  }
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
-$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else renderRoutes(false);if(finder&&selected)drawChoices()}
-$('buffer').onchange=()=>timing();$('arrival').oninput=()=>{timing();mapUI.updateSun()}
-function recalc(){
+$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
+function updateDeadline(){
+ if(finder||guideActive||!$('campForecast').hidden)timing()
+ else recalc(false)
+}
+$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
+function shadeLabel(r){
+ const q=r.shadow
+ return !q||q.metres===null?'无直射光':'遮阴约 '+Math.round(q.ratio*100)+'%'
+}
+function routeName(r,join=' / '){
+ return r.modes.filter(k=>k!==1||r.shadow?.metres!=null).map(k=>modes[k]).join(join)||'最短'
+}
+function recalc(reset=true,departAt=null,persist=true){
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
- routes=engine.alternatives(a,b,$('avoid').checked)
+ const plan=mapUI.shadePlan()
+ if(departAt)plan.time=departAt
+ else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
+ routes=engine.alternatives(a,b,$('avoid').checked,plan)
  selected=routes.find(r=>r.modes.includes(currentMode))||routes[0]
- renderRoutes(true)
+ renderRoutes(reset,persist)
 }
-function renderRoutes(reset){
+function renderRoutes(reset,persist=true){
  if(mealReturn)$('mealStop').textContent='去 '+$('target').value
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
@@ -483,15 +497,15 @@ function renderRoutes(reset){
  let options=$('options');options.replaceChildren()
  for(let r of routes){
   const el=document.createElement('button');el.className=r===selected?'on':'';el.setAttribute('aria-pressed',String(r===selected))
-  el.innerHTML='<span>'+r.modes.map(x=>modes[x]).join(' / ')+'</span><b>'+engine.estimate(r,speed)+' 分</b><small>'+Math.round(r.length)+' m</small><small>树木 '+r.trees+'%</small>'
-  el.onclick=()=>{toggleTime(false);selected=r;currentMode=r.mode;renderRoutes(false);options.querySelector('.on')?.focus({preventScroll:true})}
+  el.innerHTML='<span>'+routeName(r)+'</span><b>'+engine.estimate(r,speed)+' 分</b><small>'+Math.round(r.length)+' m</small><small>'+shadeLabel(r)+'</small>'
+  el.onclick=()=>{toggleTime(false);selected=r;currentMode=r.modes.includes(currentMode)?currentMode:r.mode;renderRoutes(false);options.querySelector('.on')?.focus({preventScroll:true})}
   options.append(el)
  }
  mapUI.set(a,b,routes,selected,reset)
  $('navQuick').hidden=$('navDemo').disabled=$('guideStart').disabled=!selected
  if(selected){
   $('navGoal').textContent='去 '+b.n
-  $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+modes[currentMode]
+  $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+(currentMode===1?shadeLabel(selected):modes[currentMode])
  }
  if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
  $('notice').textContent=''
@@ -499,12 +513,15 @@ function renderRoutes(reset){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
   timing();return
  }
- if(!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
- let extra=Math.round(selected.length-routes[0].length),gain=selected.trees-routes[0].trees
- let note=routes.length===1?'三种偏好得到同一条路径。':selected===routes[0]?'当前是距离最短的走法。':'相较最短路，多走 '+extra+' 米，树木比例'+(gain===0?'相近':(gain>0?'高 ':'低 ')+Math.abs(gain)+' 个百分点')+'。'
+ if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ const extra=Math.round(selected.length-routes[0].length),sun=selected.shadow
+ const gain=Math.round((sun.ratio-routes[0].shadow.ratio)*100)
+ let note=selected===routes[0]?'当前是距离最短的走法。':'相比最短路多走 '+extra+' 米。'
+ if(sun.metres===null)note+='当前时段无直射光，遮阴偏好沿用最短路。'
+ else note+=stamp(sun.start)+' 出发，预计遮阴 '+sun.metres+' 米，约 '+Math.round(sun.ratio*100)+'%。'+(gain>0?'比最短路高 '+gain+' 个百分点。':'')
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'
  let streets=Array.from(new Set(selected.roads)).slice(0,4)
- $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。树木为沿路邻域分类，非实时树荫。步速 '+speed+' m/分。</small>'
+ $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。按沿途建筑与地表投影估算，未计近处树荫。步速 '+speed+' m/分。</small>'
  timing()
 }
 function arrival(){return Date.parse($('arrival').value+':00+08:00')}
@@ -783,12 +800,12 @@ function drawChoices(){
  box.replaceChildren()
  for(const r of routes){
   const el=document.createElement('button')
-  const title=routes.length===1?'步行路线':r.modes.map(k=>modes[k]).join(' · ')
+  const title=routes.length===1?'步行路线':routeName(r,' · ')
   el.setAttribute('aria-pressed',String(r===selected))
-  el.innerHTML='<span>'+title+'</span><b>'+engine.estimate(r,+$('speed').value)+'<small> 分钟</small></b><small>'+navMeters(r.length)+'</small>'
+  el.innerHTML='<span>'+title+'</span><b>'+engine.estimate(r,+$('speed').value)+'<small> 分钟</small></b><small>'+navMeters(r.length)+'</small><small>'+shadeLabel(r)+'</small>'
   el.onclick=()=>{
    if(!finder||guideActive||!routes.includes(r))return
-   selected=r;currentMode=r.mode
+   selected=r;currentMode=r.modes.includes(currentMode)?currentMode:r.mode
    renderRoutes(true)
    drawChoices()
    box.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -797,7 +814,7 @@ function drawChoices(){
  }
  detailTurns()
  const stairs=selected.stairs?'台阶路段 '+Math.ceil(selected.stairs)+' 米':'无已标台阶'
- $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+'树木 '+selected.trees+'% · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
+ $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+shadeLabel(selected)+' · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
 }
 function resetBrowse(){
  if(!finder)return

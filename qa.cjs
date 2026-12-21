@@ -316,12 +316,19 @@ if(process.argv.includes('--future')){
 await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]||b[6]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
 await pause(400)
 await shot('campus-future')
+await check('shade beats shortest',`(()=>{
+ const r=routes.find(x=>x.modes.includes(1))
+ window.sunPath=r.path.join()
+ $('cfRoutes').children[routes.indexOf(r)].click()
+ if(selected!==r||currentMode!==1||!$('cfAdvice').innerText.includes('遮阴多'))return false
+ return r.shadow.ratio>routes[0].shadow.ratio+.35&&$('cfRoutes').innerText.includes('遮阴')&&!$('cfRoutes').innerText.includes('树多')
+})()`)
 await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
 await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)
 await run('$("cfCompare").open=true;true')
 await pause(300)
 await shot('departure-slots')
-await check('compare times',`$('cfBest').textContent.length>0&&$('cfSlots').children.length===6&&($('cfSlots').children[2].click(),$('cfLater').click(),$('cfTime').innerText.includes('14:00'))`)
+await check('compare times',`$('cfBest').textContent.length>0&&$('cfSlots').children.length===6&&($('cfSlots').children[2].click(),selected.modes.includes(1)&&selected.path.join()!==sunPath&&($('cfLater').click(),true)&&$('cfTime').innerText.includes('14:00'))`)
 await run('$("cfCompare").open=false;$("cfSlider").value=900;$("cfSlider").oninput();true')
 await check('future whatif','$("cfModel").value="whatif";$("cfModel").onchange();$("cfTilt").click();$("cfSky").innerText.includes("假设模拟")&&$("cfTime").textContent.includes("15:00")')
 await check('future endpoints','$("cfA").value="武汉大学牌楼";$("cfA").onchange();$("cfB").value="工学部图书馆";$("cfB").onchange();$("cfRoutes").lastElementChild.click();selected===routes.at(-1)&&$("cfB").value===$("target").value')
@@ -438,7 +445,7 @@ await check('auto start','home();$("sense").click();gYes(testCoords(12));finder.
 await shot('finder')
 await check('search by alias','$("findWhere").value="总图";$("findWhere").oninput();$("findList").innerText.includes("武汉大学图书馆")')
 await shot('finder-search')
-await check('search previews choices','$("findList").querySelector(".findResult button:last-child").click();!guideActive&&$("target").value==="武汉大学图书馆"&&selected.path[0]===900&&$("routeChoices").children.length===3')
+await check('search previews choices','$("findList").querySelector(".findResult button:last-child").click();!guideActive&&$("target").value==="武汉大学图书馆"&&selected.path[0]===900&&$("routeChoices").children.length===routes.length&&routes.length>=2&&routes.flatMap(r=>r.modes).sort().join()==="0,1,2"&&new Set(routes.map(r=>r.path.join())).size===routes.length')
 await check('choose alternate',' $("routeChoices").children[1].click();selected===routes[1]&&$("routeChoices").children[1].getAttribute("aria-pressed")==="true"&&!guideActive')
 await shot('route-pick')
 async function swipeRoute(dy,handle='routeGrip'){
@@ -474,11 +481,29 @@ await pause(360)
 await run(`window.camCtx=$("map").getContext("2d");window.prevScale=camCtx.scale;camCtx.scale=function(x,y){if(x>0&&x===y){const t=this.getTransform();if(Math.abs(t.e-this.canvas.width/2)<1&&Math.abs(t.f-this.canvas.height/2)<1)window.lastFrame=[x,Math.atan2(t.b,t.a)]}return prevScale.call(this,x,y)};$("findTrial").click();$("navPause").click();true`)
 await pause(600)
 await check('trial heading up','nav.demo&&nav.paused&&Math.abs(lastFrame[1])>0.8')
-await run('window.initialFrame=lastFrame;$("navSeek").value=500;$("navSeek").oninput();true')
+// Select a turn, a long straight and its next turn from this route. Their
+// distances change with departure time, so fixed path percentages are invalid.
+await run(`(()=>{
+ const g=guideOf(),m=nav.m
+ const frames=Array.from({length:95},(_,i)=>{
+  const p=g.pointAt(m,m.total*i/100)
+  return {...g.framing(m,g.progress(selected,p.xy)),seek:i*10}
+ })
+ for(const a of frames.filter(x=>x.ahead<120)){
+  const b=frames.find(x=>x.seek>a.seek&&x.ahead>165&&Math.cos(x.angle-a.angle)<.6)
+  const c=b&&frames.find(x=>x.seek>b.seek&&x.ahead<115)
+  if(!c)continue
+  window.cameraProbes=[a,b,c].map(f=>f.seek)
+  $('navSeek').value=a.seek;$('navSeek').oninput();return true
+ }
+ throw Error('Test route lacks turn / straight / turn')
+})()`)
+await pause(650)
+await run('window.initialFrame=lastFrame;$("navSeek").value=cameraProbes[1];$("navSeek").oninput();true')
 await pause(650)
 await check('zoom out on straight and rotate','lastFrame[0]<initialFrame[0]*.8&&Math.abs(lastFrame[1]-initialFrame[1])>.7')
 await shot('nav-straight')
-await run('window.straightFrame=lastFrame;$("navSeek").value=800;$("navSeek").oninput();true')
+await run('window.straightFrame=lastFrame;$("navSeek").value=cameraProbes[2];$("navSeek").oninput();true')
 await pause(650)
 await check('zoom in before turn','lastFrame[0]>straightFrame[0]*1.3')
 await shot('nav-close')

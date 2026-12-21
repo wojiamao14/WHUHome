@@ -839,7 +839,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button>　·　whuhome　2.7.0　·　我家猫　/　非官方校园应用</footer>
+ <footer><button id="source">数据说明</button>　·　whuhome　2.7.1　·　我家猫　/　非官方校园应用</footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部已读</button></div>
@@ -981,7 +981,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="cfRoutes"></div>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <details><summary>天气、地形与建筑数据说明</summary><p id="cfSource"></p>
+  <details><summary>天气、地形与建筑数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在不超过最短路 1.3 倍的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。未计近处树荫。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>
   <p>进入预览时查询武大固定坐标，路线和个人位置留在本机。<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0 · 北京时间。逐小时模型预报，温度与云量取出发所在整点，降水量为该小时预计总量。预报缓存满 3 小时停用。</p>
@@ -994,7 +994,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
  </section>
  <div class="workspace">
  <section class="searchBox">
- <input type="search" id="poiQuery" placeholder="搜索地点，设为起点或终点" aria-label="搜索校园地点"><div id="poiHits"></div><form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，树多些" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
+ <input type="search" id="poiQuery" placeholder="搜索地点，设为起点或终点" aria-label="搜索校园地点"><div id="poiHits"></div><form id="askForm"><input id="ask" maxlength="125" autocomplete="off" placeholder="明天八点从梅园去教五，尽量走阴凉处" aria-label="输入出行需求"><button type="submit" aria-label="分析"><i data-i="arrow"></i></button></form>
  <div id="examples"><button>从总图出发，半小时吃饭</button><button>找图书馆自习</button><button>牌坊到老图，少爬坡</button></div>
  <button class="timeTool" id="timeTool" aria-controls="timePane" aria-expanded="false"><i data-i="time"></i>算算空档够不够往返</button>
  <div id="timePane" hidden><div class="timeRows"><label>想做什么<select id="kind"></select></label><label>空档（分）<input id="free" type="number" min="5" max="240" value="30"></label><label>停留（分）<input id="stayFor" type="number" min="0" max="180" value="15"></label></div><button id="useNext">用下一项日程</button><button id="compute">查找可达地点</button><div id="result" role="status"></div></div>
@@ -1062,9 +1062,10 @@ function createSense(data){
    let el=elevation(x+k*dx/n,y+k*dy/n);rise+=Math.abs(el-last);last=el
   }
   adj[i].push([j,idx]);adj[j].push([i,idx])
-  return {d,steps,road,tree,rise,cost:[d,d*(1+1.85*(1-tree)),d+rise*13+steps*(d*3+7)]}
+  return {d,steps,road,tree,rise,cost:[d,d,d+rise*13+steps*(d*3+7)]}
  })
- function solve(id,mode=0,avoid=false,dest=-1){
+ function solve(id,mode=0,avoid=false,dest=-1,penalty=null){
+  const metres=penalty?new Float64Array(pts.length):null
   const dist=new Float64Array(pts.length).fill(Infinity),prev=new Int32Array(pts.length).fill(-1),via=new Int32Array(pts.length).fill(-1)
   const queue=[]
   function add(n,c){
@@ -1090,15 +1091,16 @@ function createSense(data){
    for(let [next,e] of adj[curr]){
     let edge=edges[e]
     if(avoid&&edge.steps)continue
-    let weight=c+edge.cost[mode]
-    if(weight<dist[next]){dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
+    if(penalty&&(dist[next]<=c+edge.d||metres[curr]+edge.d+penalty.remaining[next]>penalty.limit))continue
+    const weight=c+(penalty?penalty.cost(curr,next,e,metres[curr]):edge.cost[mode])
+    if(weight<dist[next]){if(metres)metres[next]=metres[curr]+edge.d;dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
    }
   }
   return {dist,prev,via}
  }
- function route(a,b,mode=0,avoid=false){
+ function route(a,b,mode=0,avoid=false,penalty=null){
   if(a.id===b.id)return null
-  let {dist,via,prev}=solve(a.id,mode,avoid,b.id)
+  let {dist,via,prev}=solve(a.id,mode,avoid,b.id,penalty)
   if(!isFinite(dist[b.id]))return null
   let path=[],length=0,trees=0,rise=0,stairs=0,roads=[]
   for(let i=b.id;i>=0;i=prev[i]){
@@ -1110,12 +1112,53 @@ function createSense(data){
   }
   return {mode,modes:[mode],path:path.reverse(),length,trees:Math.round(100*trees/length),rise,stairs,roads:roads.reverse()}
  }
- function alternatives(a,b,avoid=false){
-  let list=[]
-  for(let k=0;k<3;k++){
-   let r=route(a,b,k,avoid);if(!r)continue
-   let same=list.find(x=>x.path.join()===r.path.join())
-   if(same)same.modes.push(k);else list.push(r)
+ // Generate sun-aware paths, then compare them at their actual walking times.
+ function alternatives(a,b,avoid=false,plan=null){
+  const shortest=route(a,b,0,avoid)
+  if(!shortest)return []
+  const gentle=route(a,b,2,avoid)
+  const base=[shortest,gentle].filter(Boolean)
+  let best=shortest
+  if(plan){
+   const {model,time,speed,mode,deadline}=plan
+   const depart=r=>deadline?deadline-estimate(r,speed)*60000:time
+   const score=r=>{
+    const start=depart(r)
+    const q=model.estimate(r.path,pts,start,speed,mode)
+    r.shadow={start,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
+    return r
+   }
+   base.forEach(score)
+   const limit=shortest.length*1.3
+   if(shortest.shadow.metres!==null){
+    const remaining=solve(b.id,0,avoid).dist
+    const samples=new Map(),proposals=base.slice()
+    for(const factor of [4,20]){
+     const start=depart(shortest)
+     const candidate=route(a,b,1,avoid,{remaining,limit,cost(i,j,e,distance){
+      const at=start+distance*60000/speed
+      const key=e+edges.length*Math.floor(at/60000)
+      if(!samples.has(key)){
+       const q=model.estimate([i,j],pts,at,speed,mode)
+       samples.set(key,Math.max(0,q.day-q.covered))
+      }
+      return edges[e].d+factor*samples.get(key)
+     }})
+     if(candidate)proposals.push(score(candidate))
+    }
+    for(const r of proposals){
+     if(r.length>limit||r.shadow.metres===null)continue
+     if(r.shadow.ratio>best.shadow.ratio+1e-8||
+        Math.abs(r.shadow.ratio-best.shadow.ratio)<1e-8&&r.length<best.length)best=r
+    }
+   }
+  }
+  const list=[]
+  for(const [k,r] of [shortest,best,gentle].entries()){
+   if(!r)continue
+   const same=list.find(x=>x.path.join()===r.path.join())
+   if(same)same.modes.push(k)
+   else list.push({...r,mode:k,modes:[k]})
   }
   return list
  }
@@ -1192,7 +1235,7 @@ function parseClock(s,now=Date.now()){
   matches.sort((a,b)=>a.i-b.i)
   let rest=s
   for(let m of matches.slice().reverse())rest=rest.slice(0,m.i)+rest.slice(m.end)
-  let mode=/树|绿|阴凉|防晒|怕晒|荫/.test(rest)?1:/缓|起伏|平坦|坡|平路/.test(rest)?2:0
+  let mode=/树|绿|阴凉|防晒|怕晒|荫|遮阴|避晒|少晒|阴影|躲太阳/.test(rest)?1:/缓|起伏|平坦|坡|平路/.test(rest)?2:0
   let avoid=/不走楼梯|别走台阶|别走楼梯|不走台阶|避开台阶|不要台阶|绕开台阶|不爬楼梯|避开楼梯|无台阶/.test(rest)
   let {kind,similarity}=classify(rest.replace(/帮我安排路线和时间|今天下午|明天上午|走哪条路|帮我规划|我只有|这附近|有没有|半个?小时|\d+分钟|明天|去哪里|如何到达|几点出发|要不要|路线|坡度比较小|走树多的路/g,''))
   if(kind==='未知'){
@@ -1628,7 +1671,7 @@ function campusFuture(rows,solar,ground=null){
    length+=d
   }
   return {length,day,inside,climb:Math.round(climb),hills:Math.round(hills),buildings:Math.round(shade),
-   shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
+   covered:shade+hills,shade:day?Math.round(shade+hills):null,minutes:Math.round((shade+hills)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
  return {buildings,frame,elevation,estimate,hit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
@@ -2144,6 +2187,16 @@ function campusMap(m,data,onPoint){
   openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
   return true
  }
+ function shadePlan(){
+  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
+  const preview=layer===4&&$('cfDate').validity.valid
+  const t=preview?Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000:NaN
+  return {model:forecast,mode:preview?$('cfModel').value:'remote',time:Number.isFinite(t)?t:Date.now(),speed:+$('speed').value}
+ }
+ function replanPreview(){
+  if(layer===4&&A&&B&&!guideActive)recalc(false)
+  else redrawFuture()
+ }
  function projection(route,time){
   const speed=+$('speed').value
   const wx=tripWeather.trip(hourlyWeather,time,route.length*60000/speed)
@@ -2167,7 +2220,14 @@ function campusMap(m,data,onPoint){
   if(q){
    const best=choices.filter(x=>x.q.energy!==null&&x.q.day>=x.q.length-.01).sort((a,b)=>a.q.energy-b.q.energy)[0]
    const gentle=choices.slice().sort((a,b)=>a.q.climb-b.q.climb)[0]
-   if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
+   const shade=choices.find(x=>x.shadeMode)
+   const baseline=shade===current?choices[0]:current
+   const gain=shade&&Math.round(shade.q.covered/shade.q.length*100)-Math.round(baseline.q.covered/baseline.q.length*100)
+   if(q.day&&shade&&gain>0){
+    const delta=Math.round(shade.q.length-baseline.q.length)
+    tips.push((shade===current?'比最短路':'选「遮阴」')+(delta>0?'多走 '+delta+' 米，':delta<0?'少走 '+(-delta)+' 米，':'')+'遮阴多 '+gain+' 个百分点')
+   }else if(q.day&&shade===current)tips.push('当前路线已是候选中遮阴占比最高的走法')
+   else if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
    else if(gentle&&q.climb-gentle.q.climb>=3)tips.push('换「'+gentle.label+'」少爬约 '+(q.climb-gentle.q.climb)+' 米')
    if(!q.day)tips.push('夜间请结合照明和开放情况选路')
   }
@@ -2195,7 +2255,7 @@ function campusMap(m,data,onPoint){
  $('cfCompare').ontoggle=compareTimes
  function redrawFuture(){
   if(layer!==4)return
-  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
+  if(!forecast)shadePlan()
   for(const [local,main] of [['cfA','origin'],['cfB','target']]){
    if($(local).innerHTML!==$(main).innerHTML)$(local).innerHTML=$(main).innerHTML
    $(local).value=$(main).value
@@ -2224,12 +2284,13 @@ function campusMap(m,data,onPoint){
   let current
   for(const r of routes){
    const result=projection(r,time),q=result.q
-   result.label=r.modes.map(i=>modes[i]).join('/')
+   result.label=routeName(r,'/')
+   result.shadeMode=r.modes.includes(1)
    choices.push(result)
    if(r===selected)current=result
    const el=document.createElement('button')
    el.setAttribute('aria-pressed',String(r===selected))
-   el.innerHTML='<span>'+result.label+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>爬升约 '+q.climb+' 米</span><span>'+(q.shade===null?'无直射光':'遮挡约 '+q.shade+' 米')+'</span>'
+   el.innerHTML='<span>'+result.label+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>爬升约 '+q.climb+' 米</span><span>'+(q.shade===null?'无直射光':'遮阴 '+Math.round(q.covered/q.length*100)+'%')+'</span>'
    el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
    cards.append(el)
   }
@@ -2245,13 +2306,15 @@ function campusMap(m,data,onPoint){
   followClock=follow
   const iso=cn(ms)
   $('cfDate').value=iso.slice(0,10)
+  const same=$('cfSlider').value===String(+iso.slice(11,13)*60+(+iso.slice(14)))&&instant?.time===Math.floor(ms/60000)*60000
   $('cfSlider').value=+iso.slice(11,13)*60+(+iso.slice(14))
+  if(!same)return replanPreview()
   redrawFuture()
  }
  $('cfNow').onclick=()=>setFuture(Date.now(),true)
  $('cfLater').onclick=()=>setFuture((instant?.time??Date.now())+7200000)
- $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;redrawFuture()}
- $('cfModel').onchange=redrawFuture
+ $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;replanPreview()}
+ $('cfModel').onchange=replanPreview
  $('cfTilt').onclick=()=>{
   raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
  }
@@ -2317,11 +2380,13 @@ function campusMap(m,data,onPoint){
  function choose(k){
   $('campForecast').hidden=k!==4
   $('geo').classList.toggle('forecasting',k===4)
+  const leaving=layer===4&&k!==4
   layer=k
+  if(leaving){instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
    if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
-   else redrawFuture()
+   else replanPreview()
   }
   $('solarStrip').hidden=k!==3
   if(k===3)solar()
@@ -2333,7 +2398,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
@@ -2584,7 +2649,7 @@ function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(
 let page='lobby',engine,mapUI,selected,routes=[],currentMode=1,frame,routePlan=null,requestPlan=null
 let guideActive=false,guideWatch=null,guideLastXY=null,guideLastAcc=0,guideRoute=null
 const custom=new Map()
-const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','树多','缓行']
+const places=DATA.places,byName=n=>places.find(p=>p.n===n)||custom.get(n),modes=['最短','遮阴','缓行']
 let lastEntry='luo',lobbyScroll=0,hubReturn=null
 function linkHub(id,restore){
  hubReturn={id,restore,y:scrollY,page}
@@ -2967,7 +3032,7 @@ function ask(q){
  let quiet=/安静|噪声|没人|人少|打视频/.test(q)
  if(quiet&&kind==='未知'&&!matches.length){answer('没有实时噪声或人流数据，无法判断哪里适合通话。可搜索地标或图书馆再自行核实。');return}
  answer('')
- if(!matches.length&&kind==='未知'&&!/台阶|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
+ if(!matches.length&&kind==='未知'&&!/台阶|遮阴|少晒|避晒|阴凉|防晒|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
  if(matches.length<2&&kind==='未知'&&/从.+(?:去|到).+/.test(q)){
   answer('未识别完整起终点，请从列表中选择。');return
  }
@@ -3000,7 +3065,7 @@ function ask(q){
   $('solarHour').value=requested?Number(requested.slice(11,13)):12
   $('answer').textContent+=' 已打开光照实验，参考'+$('solarHour').value+'时的地表遮挡，无法推断室内采光。'
  }
- recalc()
+ recalc(true,departure?Date.parse(requested+':00+08:00'):null)
  if(departure&&selected){
   const offset=engine.estimate(selected,+$('speed').value)+Number($('buffer').value)
   $('arrival').value=cn(Date.parse(requested+':00+08:00')+offset*60000)
@@ -3025,16 +3090,30 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
   return
  }
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
-$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else renderRoutes(false);if(finder&&selected)drawChoices()}
-$('buffer').onchange=()=>timing();$('arrival').oninput=()=>{timing();mapUI.updateSun()}
-function recalc(){
+$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
+function updateDeadline(){
+ if(finder||guideActive||!$('campForecast').hidden)timing()
+ else recalc(false)
+}
+$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
+function shadeLabel(r){
+ const q=r.shadow
+ return !q||q.metres===null?'无直射光':'遮阴约 '+Math.round(q.ratio*100)+'%'
+}
+function routeName(r,join=' / '){
+ return r.modes.filter(k=>k!==1||r.shadow?.metres!=null).map(k=>modes[k]).join(join)||'最短'
+}
+function recalc(reset=true,departAt=null,persist=true){
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
- routes=engine.alternatives(a,b,$('avoid').checked)
+ const plan=mapUI.shadePlan()
+ if(departAt)plan.time=departAt
+ else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
+ routes=engine.alternatives(a,b,$('avoid').checked,plan)
  selected=routes.find(r=>r.modes.includes(currentMode))||routes[0]
- renderRoutes(true)
+ renderRoutes(reset,persist)
 }
-function renderRoutes(reset){
+function renderRoutes(reset,persist=true){
  if(mealReturn)$('mealStop').textContent='去 '+$('target').value
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
@@ -3042,15 +3121,15 @@ function renderRoutes(reset){
  let options=$('options');options.replaceChildren()
  for(let r of routes){
   const el=document.createElement('button');el.className=r===selected?'on':'';el.setAttribute('aria-pressed',String(r===selected))
-  el.innerHTML='<span>'+r.modes.map(x=>modes[x]).join(' / ')+'</span><b>'+engine.estimate(r,speed)+' 分</b><small>'+Math.round(r.length)+' m</small><small>树木 '+r.trees+'%</small>'
-  el.onclick=()=>{toggleTime(false);selected=r;currentMode=r.mode;renderRoutes(false);options.querySelector('.on')?.focus({preventScroll:true})}
+  el.innerHTML='<span>'+routeName(r)+'</span><b>'+engine.estimate(r,speed)+' 分</b><small>'+Math.round(r.length)+' m</small><small>'+shadeLabel(r)+'</small>'
+  el.onclick=()=>{toggleTime(false);selected=r;currentMode=r.modes.includes(currentMode)?currentMode:r.mode;renderRoutes(false);options.querySelector('.on')?.focus({preventScroll:true})}
   options.append(el)
  }
  mapUI.set(a,b,routes,selected,reset)
  $('navQuick').hidden=$('navDemo').disabled=$('guideStart').disabled=!selected
  if(selected){
   $('navGoal').textContent='去 '+b.n
-  $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+modes[currentMode]
+  $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+(currentMode===1?shadeLabel(selected):modes[currentMode])
  }
  if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
  $('notice').textContent=''
@@ -3058,12 +3137,15 @@ function renderRoutes(reset){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
   timing();return
  }
- if(!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
- let extra=Math.round(selected.length-routes[0].length),gain=selected.trees-routes[0].trees
- let note=routes.length===1?'三种偏好得到同一条路径。':selected===routes[0]?'当前是距离最短的走法。':'相较最短路，多走 '+extra+' 米，树木比例'+(gain===0?'相近':(gain>0?'高 ':'低 ')+Math.abs(gain)+' 个百分点')+'。'
+ if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ const extra=Math.round(selected.length-routes[0].length),sun=selected.shadow
+ const gain=Math.round((sun.ratio-routes[0].shadow.ratio)*100)
+ let note=selected===routes[0]?'当前是距离最短的走法。':'相比最短路多走 '+extra+' 米。'
+ if(sun.metres===null)note+='当前时段无直射光，遮阴偏好沿用最短路。'
+ else note+=stamp(sun.start)+' 出发，预计遮阴 '+sun.metres+' 米，约 '+Math.round(sun.ratio*100)+'%。'+(gain>0?'比最短路高 '+gain+' 个百分点。':'')
  if(selected.modes.includes(2)&&selected!==routes[0])note+='缓行会同时权衡起伏与台阶。'
  let streets=Array.from(new Set(selected.roads)).slice(0,4)
- $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。树木为沿路邻域分类，非实时树荫。步速 '+speed+' m/分。</small>'
+ $('why').innerHTML='<strong>'+esc(note)+'</strong><br>地表起伏累计约 '+Math.round(selected.rise)+' m · 已标台阶路段 '+Math.ceil(selected.stairs)+' m'+(streets.length?'<small>途经 '+esc(streets.join('、'))+'</small>':'')+'<small>起终点接入偏差约 '+a.offset+' / '+b.offset+' m。按沿途建筑与地表投影估算，未计近处树荫。步速 '+speed+' m/分。</small>'
  timing()
 }
 function arrival(){return Date.parse($('arrival').value+':00+08:00')}
@@ -3342,12 +3424,12 @@ function drawChoices(){
  box.replaceChildren()
  for(const r of routes){
   const el=document.createElement('button')
-  const title=routes.length===1?'步行路线':r.modes.map(k=>modes[k]).join(' · ')
+  const title=routes.length===1?'步行路线':routeName(r,' · ')
   el.setAttribute('aria-pressed',String(r===selected))
-  el.innerHTML='<span>'+title+'</span><b>'+engine.estimate(r,+$('speed').value)+'<small> 分钟</small></b><small>'+navMeters(r.length)+'</small>'
+  el.innerHTML='<span>'+title+'</span><b>'+engine.estimate(r,+$('speed').value)+'<small> 分钟</small></b><small>'+navMeters(r.length)+'</small><small>'+shadeLabel(r)+'</small>'
   el.onclick=()=>{
    if(!finder||guideActive||!routes.includes(r))return
-   selected=r;currentMode=r.mode
+   selected=r;currentMode=r.modes.includes(currentMode)?currentMode:r.mode
    renderRoutes(true)
    drawChoices()
    box.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -3356,7 +3438,7 @@ function drawChoices(){
  }
  detailTurns()
  const stairs=selected.stairs?'台阶路段 '+Math.ceil(selected.stairs)+' 米':'无已标台阶'
- $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+'树木 '+selected.trees+'% · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
+ $('routeMeta').textContent=(routes.length===1?'各偏好路线相同 · ':'')+shadeLabel(selected)+' · '+stairs+(selected.roads.length?' · 经 '+selected.roads.slice(0,2).join('、'):'')
 }
 function resetBrowse(){
  if(!finder)return

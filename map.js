@@ -506,6 +506,16 @@ function campusMap(m,data,onPoint){
   openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
   return true
  }
+ function shadePlan(){
+  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
+  const preview=layer===4&&$('cfDate').validity.valid
+  const t=preview?Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000:NaN
+  return {model:forecast,mode:preview?$('cfModel').value:'remote',time:Number.isFinite(t)?t:Date.now(),speed:+$('speed').value}
+ }
+ function replanPreview(){
+  if(layer===4&&A&&B&&!guideActive)recalc(false)
+  else redrawFuture()
+ }
  function projection(route,time){
   const speed=+$('speed').value
   const wx=tripWeather.trip(hourlyWeather,time,route.length*60000/speed)
@@ -529,7 +539,14 @@ function campusMap(m,data,onPoint){
   if(q){
    const best=choices.filter(x=>x.q.energy!==null&&x.q.day>=x.q.length-.01).sort((a,b)=>a.q.energy-b.q.energy)[0]
    const gentle=choices.slice().sort((a,b)=>a.q.climb-b.q.climb)[0]
-   if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
+   const shade=choices.find(x=>x.shadeMode)
+   const baseline=shade===current?choices[0]:current
+   const gain=shade&&Math.round(shade.q.covered/shade.q.length*100)-Math.round(baseline.q.covered/baseline.q.length*100)
+   if(q.day&&shade&&gain>0){
+    const delta=Math.round(shade.q.length-baseline.q.length)
+    tips.push((shade===current?'比最短路':'选「遮阴」')+(delta>0?'多走 '+delta+' 米，':delta<0?'少走 '+(-delta)+' 米，':'')+'遮阴多 '+gain+' 个百分点')
+   }else if(q.day&&shade===current)tips.push('当前路线已是候选中遮阴占比最高的走法')
+   else if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
    else if(gentle&&q.climb-gentle.q.climb>=3)tips.push('换「'+gentle.label+'」少爬约 '+(q.climb-gentle.q.climb)+' 米')
    if(!q.day)tips.push('夜间请结合照明和开放情况选路')
   }
@@ -557,7 +574,7 @@ function campusMap(m,data,onPoint){
  $('cfCompare').ontoggle=compareTimes
  function redrawFuture(){
   if(layer!==4)return
-  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN)
+  if(!forecast)shadePlan()
   for(const [local,main] of [['cfA','origin'],['cfB','target']]){
    if($(local).innerHTML!==$(main).innerHTML)$(local).innerHTML=$(main).innerHTML
    $(local).value=$(main).value
@@ -586,12 +603,13 @@ function campusMap(m,data,onPoint){
   let current
   for(const r of routes){
    const result=projection(r,time),q=result.q
-   result.label=r.modes.map(i=>modes[i]).join('/')
+   result.label=routeName(r,'/')
+   result.shadeMode=r.modes.includes(1)
    choices.push(result)
    if(r===selected)current=result
    const el=document.createElement('button')
    el.setAttribute('aria-pressed',String(r===selected))
-   el.innerHTML='<span>'+result.label+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>爬升约 '+q.climb+' 米</span><span>'+(q.shade===null?'无直射光':'遮挡约 '+q.shade+' 米')+'</span>'
+   el.innerHTML='<span>'+result.label+'</span><b>'+m.estimate(r,speed)+' 分 <span>'+Math.round(r.length)+'米</span></b><span>爬升约 '+q.climb+' 米</span><span>'+(q.shade===null?'无直射光':'遮阴 '+Math.round(q.covered/q.length*100)+'%')+'</span>'
    el.onclick=()=>$('options').children[routes.indexOf(r)]?.click()
    cards.append(el)
   }
@@ -607,13 +625,15 @@ function campusMap(m,data,onPoint){
   followClock=follow
   const iso=cn(ms)
   $('cfDate').value=iso.slice(0,10)
+  const same=$('cfSlider').value===String(+iso.slice(11,13)*60+(+iso.slice(14)))&&instant?.time===Math.floor(ms/60000)*60000
   $('cfSlider').value=+iso.slice(11,13)*60+(+iso.slice(14))
+  if(!same)return replanPreview()
   redrawFuture()
  }
  $('cfNow').onclick=()=>setFuture(Date.now(),true)
  $('cfLater').onclick=()=>setFuture((instant?.time??Date.now())+7200000)
- $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;redrawFuture()}
- $('cfModel').onchange=redrawFuture
+ $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;replanPreview()}
+ $('cfModel').onchange=replanPreview
  $('cfTilt').onclick=()=>{
   raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
  }
@@ -679,11 +699,13 @@ function campusMap(m,data,onPoint){
  function choose(k){
   $('campForecast').hidden=k!==4
   $('geo').classList.toggle('forecasting',k===4)
+  const leaving=layer===4&&k!==4
   layer=k
+  if(leaving){instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
    if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
-   else redrawFuture()
+   else replanPreview()
   }
   $('solarStrip').hidden=k!==3
   if(k===3)solar()
@@ -695,7 +717,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

@@ -41,9 +41,10 @@ function createSense(data){
    let el=elevation(x+k*dx/n,y+k*dy/n);rise+=Math.abs(el-last);last=el
   }
   adj[i].push([j,idx]);adj[j].push([i,idx])
-  return {d,steps,road,tree,rise,cost:[d,d*(1+1.85*(1-tree)),d+rise*13+steps*(d*3+7)]}
+  return {d,steps,road,tree,rise,cost:[d,d,d+rise*13+steps*(d*3+7)]}
  })
- function solve(id,mode=0,avoid=false,dest=-1){
+ function solve(id,mode=0,avoid=false,dest=-1,penalty=null){
+  const metres=penalty?new Float64Array(pts.length):null
   const dist=new Float64Array(pts.length).fill(Infinity),prev=new Int32Array(pts.length).fill(-1),via=new Int32Array(pts.length).fill(-1)
   const queue=[]
   function add(n,c){
@@ -69,15 +70,16 @@ function createSense(data){
    for(let [next,e] of adj[curr]){
     let edge=edges[e]
     if(avoid&&edge.steps)continue
-    let weight=c+edge.cost[mode]
-    if(weight<dist[next]){dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
+    if(penalty&&(dist[next]<=c+edge.d||metres[curr]+edge.d+penalty.remaining[next]>penalty.limit))continue
+    const weight=c+(penalty?penalty.cost(curr,next,e,metres[curr]):edge.cost[mode])
+    if(weight<dist[next]){if(metres)metres[next]=metres[curr]+edge.d;dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
    }
   }
   return {dist,prev,via}
  }
- function route(a,b,mode=0,avoid=false){
+ function route(a,b,mode=0,avoid=false,penalty=null){
   if(a.id===b.id)return null
-  let {dist,via,prev}=solve(a.id,mode,avoid,b.id)
+  let {dist,via,prev}=solve(a.id,mode,avoid,b.id,penalty)
   if(!isFinite(dist[b.id]))return null
   let path=[],length=0,trees=0,rise=0,stairs=0,roads=[]
   for(let i=b.id;i>=0;i=prev[i]){
@@ -89,12 +91,53 @@ function createSense(data){
   }
   return {mode,modes:[mode],path:path.reverse(),length,trees:Math.round(100*trees/length),rise,stairs,roads:roads.reverse()}
  }
- function alternatives(a,b,avoid=false){
-  let list=[]
-  for(let k=0;k<3;k++){
-   let r=route(a,b,k,avoid);if(!r)continue
-   let same=list.find(x=>x.path.join()===r.path.join())
-   if(same)same.modes.push(k);else list.push(r)
+ // Generate sun-aware paths, then compare them at their actual walking times.
+ function alternatives(a,b,avoid=false,plan=null){
+  const shortest=route(a,b,0,avoid)
+  if(!shortest)return []
+  const gentle=route(a,b,2,avoid)
+  const base=[shortest,gentle].filter(Boolean)
+  let best=shortest
+  if(plan){
+   const {model,time,speed,mode,deadline}=plan
+   const depart=r=>deadline?deadline-estimate(r,speed)*60000:time
+   const score=r=>{
+    const start=depart(r)
+    const q=model.estimate(r.path,pts,start,speed,mode)
+    r.shadow={start,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
+    return r
+   }
+   base.forEach(score)
+   const limit=shortest.length*1.3
+   if(shortest.shadow.metres!==null){
+    const remaining=solve(b.id,0,avoid).dist
+    const samples=new Map(),proposals=base.slice()
+    for(const factor of [4,20]){
+     const start=depart(shortest)
+     const candidate=route(a,b,1,avoid,{remaining,limit,cost(i,j,e,distance){
+      const at=start+distance*60000/speed
+      const key=e+edges.length*Math.floor(at/60000)
+      if(!samples.has(key)){
+       const q=model.estimate([i,j],pts,at,speed,mode)
+       samples.set(key,Math.max(0,q.day-q.covered))
+      }
+      return edges[e].d+factor*samples.get(key)
+     }})
+     if(candidate)proposals.push(score(candidate))
+    }
+    for(const r of proposals){
+     if(r.length>limit||r.shadow.metres===null)continue
+     if(r.shadow.ratio>best.shadow.ratio+1e-8||
+        Math.abs(r.shadow.ratio-best.shadow.ratio)<1e-8&&r.length<best.length)best=r
+    }
+   }
+  }
+  const list=[]
+  for(const [k,r] of [shortest,best,gentle].entries()){
+   if(!r)continue
+   const same=list.find(x=>x.path.join()===r.path.join())
+   if(same)same.modes.push(k)
+   else list.push({...r,mode:k,modes:[k]})
   }
   return list
  }
@@ -171,7 +214,7 @@ function parseClock(s,now=Date.now()){
   matches.sort((a,b)=>a.i-b.i)
   let rest=s
   for(let m of matches.slice().reverse())rest=rest.slice(0,m.i)+rest.slice(m.end)
-  let mode=/树|绿|阴凉|防晒|怕晒|荫/.test(rest)?1:/缓|起伏|平坦|坡|平路/.test(rest)?2:0
+  let mode=/树|绿|阴凉|防晒|怕晒|荫|遮阴|避晒|少晒|阴影|躲太阳/.test(rest)?1:/缓|起伏|平坦|坡|平路/.test(rest)?2:0
   let avoid=/不走楼梯|别走台阶|别走楼梯|不走台阶|避开台阶|不要台阶|绕开台阶|不爬楼梯|避开楼梯|无台阶/.test(rest)
   let {kind,similarity}=classify(rest.replace(/帮我安排路线和时间|今天下午|明天上午|走哪条路|帮我规划|我只有|这附近|有没有|半个?小时|\d+分钟|明天|去哪里|如何到达|几点出发|要不要|路线|坡度比较小|走树多的路/g,''))
   if(kind==='未知'){

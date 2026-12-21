@@ -39,3 +39,26 @@ assert.equal(new Set(D.features.map(x=>x[1]+x[2])).size,D.features.length)
 assert.ok(['gate','steps','toilets'].every(k=>D.features.some(x=>x[0]===k)))
 for(const [k,type,id,name,x,y,line] of D.features)assert.ok([x,y,...line.flat()].every(Number.isFinite))
 console.log('CNBH additional buildings',extra.length,'map features',D.features.length)
+
+// Green land cover is not shade. Exercise routing itself, not just the legend.
+const shaded=future(D.rows,T.sun,m.elevation)
+function optionsAt(h,avoid=false){
+ const time=Date.parse('2026-12-21T00:00:00+08:00')+h*3600000
+ const endpoints=avoid?['武汉大学牌楼','工学部图书馆'].map(n=>data.places.find(p=>p.n===n)):[a,b]
+ const list=m.alternatives(...endpoints,avoid,{model:shaded,time,speed:72,mode:'remote'})
+ const best=list.find(r=>r.modes.includes(1))
+ assert.ok(best.length<=list[0].length*1.3)
+ assert.ok(best.shadow.ratio>=list[0].shadow.ratio-1e-8)
+ assert.equal(new Set(best.path).size,best.path.length)
+ if(avoid)assert.equal(best.stairs,0)
+ return {best,shortest:list[0]}
+}
+const noon=optionsAt(12),afternoon=optionsAt(15),night=optionsAt(22)
+assert.ok(afternoon.best.shadow.ratio>afternoon.shortest.shadow.ratio+.35)
+assert.notDeepEqual(noon.best.path,afternoon.best.path)
+assert.equal(night.shortest,night.best)
+assert.equal(night.best.shadow.metres,null)
+optionsAt(15,true)
+assert.equal(m.alternatives(a,b,true,{model:shaded,time:t,speed:72,mode:'remote'}).length,0)
+assert.equal(m.parse('从梅园食堂去万林艺术博物馆，遮阴最大化').mode,1)
+console.log('Shade route at 15:00',afternoon.shortest.shadow,afternoon.best.shadow)

@@ -20,11 +20,14 @@ report.misses=[];report.questions=0
 for(let [kind,items]of Object.entries(tests))for(let s of items){
  report.questions++;let k=m.classify(s);if(k.kind!==kind)report.misses.push([s,kind,k.kind])
 }
+const forecast=require('./campus.js')(require('./campus-buildings.json').rows,require('./twin.js').sun,m.elevation)
+report.shadeScenario='2026-12-21T15:00:00+08:00'
+report.sampleFields=['modes','distanceM','shadePercent','riseM','stairsM']
 let sample=[]
 for(let [a,b]of [['梅园食堂','万林艺术博物馆'],['武汉大学牌楼','老图书馆'],['武汉大学图书馆','枫园食堂'],['武汉大学牌楼','工学部图书馆'],['桂园食堂','行政楼'],['信息学部图书馆','武汉大学图书馆']]){
  let p=m.parse('从'+a+'到'+b+'尽量走树多的路');assert.equal(p.matches.length,2);assert.equal(p.mode,1)
- let list=m.alternatives(...p.matches)
- sample.push([a,b,list.map(r=>[r.modes.join('+'),Math.round(r.length),r.trees,Math.round(r.rise),Math.round(r.stairs)])])
+ let list=m.alternatives(...p.matches,false,{model:forecast,time:Date.parse(report.shadeScenario),speed:72,mode:'remote'})
+ sample.push([a,b,list.map(r=>[r.modes.join('+'),Math.round(r.length),Math.round(r.shadow.ratio*100),Math.round(r.rise),Math.round(r.stairs)])])
 }
 report.sample=sample
 console.log(JSON.stringify(report))
