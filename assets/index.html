@@ -941,7 +941,7 @@ planFor=function(i,old,event){
  if(minutes>=0&&at-minutes*60000<=Date.now()){out.textContent='提醒时间已过，请减少提前量或选不提醒。';return}
  let pair=at+'-'+until
  if(check()&&confirmed!==pair){confirmed=pair;return}
- let p={id,name,at,until,early:minutes,url:i?.u||old?.url||'',notified:false}
+ let p={...(old?.courseSeries?old:{}),id,name,at,until,early:minutes,url:i?.u||old?.url||'',notified:false}
  if(isDroid&&minutes>=0){submit.disabled=true;waiting[id]=p;Campus.remind(id,at-minutes*60000,name+' · '+localDate(at).replace('T',' '));return}
  if(isDroid&&old)Campus.remind(id,0,'')
  storePlan(p);planner()

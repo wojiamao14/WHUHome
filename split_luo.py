@@ -59,6 +59,7 @@ document.addEventListener('keydown',e=>{
     replace_once("""else hub.innerHTML=top+'<div class="layout4 """, """else hub.innerHTML=top+(saved?'':'<nav class="newsSwitch" aria-label="珞知"><button aria-current="page">校园通知</button><button data-whu="contest">学科竞赛</button></nav>')+'<div class="layout4 """)
     replace_once("return splash+quick+dayButton(days)+mine+strip+collectionLinks()", """return '<div class="entryTools"><button id="focus">关注偏好</button><button data-whu="assistant">问助手</button>'+dock.querySelector('a').outerHTML+'</div>'+mine+'<details class="noticeTools"><summary>日程、考试与新生指南</summary>'+quick+dayButton(days)+strip+collectionLinks()+'</details>'""")
     replace_once("""return '<aside class="guest43">'+card+""", """return '<aside class="guest43">'+card+'<div class="entryTools"><button data-whu="stars">关注赛事</button><button data-whu="favs">地点与活动收藏</button></div>'+""")
+    replace_once('let p={id,name,at,until,early:minutes', 'let p={...(old?.courseSeries?old:{}),id,name,at,until,early:minutes')
     # Newly rendered portal links must open outside the iframe even before webSync.
     if name=='browser':
         s=s.replace('<a href="https://zhlj.whu.edu.cn/casLogin">','<a target="_blank" rel="noopener" href="https://zhlj.whu.edu.cn/casLogin">')

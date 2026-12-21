@@ -1,0 +1,34 @@
+#todayPanel #classEntry{margin-left:auto;color:#105648;gap:4px;font-size:13px;min-height:44px;padding:0 12px}
+#classEntry svg{width:16px;height:16px}
+#classesPage{max-width:760px;outline:none;padding-bottom:50px}
+#classesPage .headGeo button:not(.back),.classRow button,.classCard button,.classForm button{min-height:44px;font-size:14px;padding:0 12px;border-radius:14px;background:#e7f1eb;color:#105648;font-weight:600}
+#classesPage #classAdd,#classesPage .classGo,.classForm button.classGo{color:white;background:#105648}
+#classWeek,.classCard{padding:14px;background:white;border-radius:20px;box-shadow:0 4px 15px #0b453609;margin:10px 0}
+.classRow,.classDays{display:flex;align-items:center;gap:6px}
+.classRow b{flex:1;font-size:15px}
+.classDays{gap:2px;margin-top:12px}
+.classDays button{flex:1;min-width:0;flex-direction:column;gap:5px;border-radius:14px;padding:10px 0}
+.classDays button[aria-pressed=true]{background:#105648;color:white}
+.classDays i{width:5px;height:5px;border-radius:50%}
+.classDays i.hasClass{background:currentColor}
+.classCard h2{font-size:19px;margin:6px 0}
+.classCard p,.classHint,.classForm small{color:#526b63;font-size:13px;line-height:1.6}
+.classCard p{margin:4px 0 14px}
+.classCard small{color:#16634c;font-size:14px;font-weight:600}
+.classCard{overflow-wrap:anywhere}
+.classCard .classRow button:last-child{margin-left:auto}
+.classHint{text-align:center}
+#classAgenda{margin-top:18px}
+.classForm,.classForm label{display:grid;gap:12px;min-width:0;color:#17493f;font-size:14px;line-height:1.55}
+.classForm label{gap:5px}
+.classForm :is(input,select,textarea){width:100%;min-width:0;border-radius:12px;border:1px solid #cbdfd4;background:#f8fbf9;font-size:16px;padding:10px;min-height:44px;box-sizing:border-box}
+.classPair{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#classPreview p{font-size:13px;overflow-wrap:anywhere;margin:6px 0}
+.classClash{color:#9c391d}
+#classSave{width:100%;margin-top:10px}
+@media(max-width:380px){#classesPage button{padding-inline:8px;font-size:13px}.classRow b{font-size:13px}#classWeek,.classCard{padding:10px}#classesPage .headGeo h1{font-size:16px}}
+
+.classChecks{max-height:30vh;overflow:auto;overscroll-behavior:contain;margin-top:10px}
+#sheet:has(.classForm){padding:18px;width:min(96%,540px);max-width:96%}
+#classPreview b{display:block;font-size:13px}
+#classAgenda>small{display:block;text-align:center}

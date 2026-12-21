@@ -58,11 +58,17 @@
  </nav>
  <button hidden id="lx-favs">收藏</button><button hidden id="lx-stars">关注赛事</button><button hidden id="studyEnter">学习计划</button><button hidden id="helpAI">通知问答</button>
  <section id="todayPanel" aria-labelledby="todayHeading">
-  <header><h2 id="todayHeading">今日速览</h2><button id="todayToggle" aria-expanded="false" aria-controls="todayRows recent">展开</button></header>
+  <header><h2 id="todayHeading">今日速览</h2><button id="classEntry"><i data-i="diary"></i>课表</button><button id="todayToggle" aria-expanded="false" aria-controls="todayRows recent">展开</button></header>
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer>whuhome　2.3.0　·　我家猫　/　非官方校园应用</footer>
+ <footer>whuhome　2.4.0　·　我家猫　/　非官方校园应用</footer>
+</main>
+<main id="classesPage" hidden tabindex="-1">
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>我的课表</h1><button id="classImport">导入</button><button id="classAdd">＋ 添加</button></div>
+ <section id="classWeek" aria-label="本周课程"></section>
+ <div id="classAgenda"></div>
+ <p class="classHint">按北京时间显示 · 课程同步至本机日历与今日速览</p>
 </main>
 <main id="searchPage" hidden tabindex="-1" aria-label="全局搜索">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>全局搜索</h1></div>
@@ -220,4 +226,4 @@
 <section id="reader" tabindex="-1" aria-label="珞知" hidden><div id="embed"></div></section>
 <dialog id="sheet" aria-labelledby="sheetTitle"><button id="close" aria-label="关闭"><i data-i="cross"></i></button><div id="content"></div></dialog>
 <div role="status" id="toast"></div>
-<script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script><script>/*SEARCH*/</script></body></html>
+<script>/*DATA*/</script><script>/*CORE*/</script><script>/*GUIDE*/</script><script>/*DOMAIN*/</script><script>/*MAP*/</script><script>/*APP*/</script><script>/*MEAL*/</script><script>/*STUDY*/</script><script>/*HUB*/</script><script>/*SEARCH*/</script><script>/*CLASSES*/</script></body></html>

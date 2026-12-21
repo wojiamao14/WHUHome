@@ -56,11 +56,12 @@ if(!native){
   if(page!=='lobby'||modal.open)armBack()
  })
 }
-let searchReturn=null,mealReturn=null
+let classOrigin=null,searchReturn=null,mealReturn=null
 function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ $('classesPage').hidden=true;classOrigin=null
  searchReturn=null
  $('searchPage').hidden=true
  if(!native&&!popping&&!leaving&&history.state?.whuView){leaving=true;history.back()}
@@ -76,6 +77,7 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ $('classesPage').hidden=k!=='classesPage'
  $('searchPage').hidden=k!=='searchPage'
  armBack()
  if(k==='hub'||page==='lobby')hubReturn=null
@@ -100,7 +102,13 @@ function goBack(){
    if(finder.goal&&finder.start)chooseDestination(finder.goal)
    return true
   }
-  if(finder.goal&&!mealReturn&&!hubReturn&&!searchReturn){resetBrowse();return true}
+  if(finder.goal&&!mealReturn&&!hubReturn&&!searchReturn&&!classOrigin){resetBrowse();return true}
+ }
+ if(page==='geo'&&classOrigin){
+  const origin=classOrigin;classOrigin=null
+  exitFinder();clearFix();mapUI?.stopRun()
+  proceed('classesPage');scrollTo(0,origin.y);origin.button.focus({preventScroll:true})
+  return true
  }
  if(page==='geo'&&searchReturn==='place'){restoreSearch();return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
@@ -285,7 +293,7 @@ function openGeo(plan){
   answer(plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
  }else if(plan){
   $('arrival').value=cn(plan.at)
-  let p=engine.parse(plan.name).matches.pop()
+  let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
   if(p&&p.n!==$('origin').value)$('target').value=p.n
   answer('已套用「'+plan.name+'」的时间。'+(p?'请核对目的地。':'请自行选择目的地。'))
  }else if(!$('arrival').value||arrival()<=Date.now()){
@@ -528,6 +536,7 @@ $('add').onclick=()=>{
  if(native)$('saveNotify').onclick=()=>commit(true)
 }
 function reminderResult(id,ok){
+ if(window.classReminderResult?.(id,ok))return
  let ps=nowPlans(),p=ps.find(q=>String(q.id)===String(id));if(!p)return
  p.notified=ok;write('whu.plans',ps)
  let msg=ok?'已向系统登记出发提醒。':'日程已保存，提醒未开启，请检查通知权限。'

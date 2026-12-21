@@ -44,7 +44,7 @@ function paintToday(now=Date.now()){
    list.append(button)
   })
  }
- group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:p.at<=now})),
+ group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:p.at<=now})),
   '今天没有待办日程',()=>luo(true))
  group('notice','重要通知','news',notices.map(x=>({text:x.t,tag:x.d===day?'今天':x.d.slice(5).replace('-','/'),
   open:()=>{if(write('whu.homeNotice',{...x.row,u:x.u}))luo('notice');else luo()}})),
