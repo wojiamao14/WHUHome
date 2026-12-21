@@ -2,9 +2,15 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.4.0 · 我的课表
+## 2.5.0 · 智慧珞珈课表同步试用
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.4.0) · [下载 whuhome 2.4.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.4.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.5.0) · [下载 whuhome 2.5.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.5.0)
+
+在「今日速览 → 课表 → 智慧珞珈课表」发起本次同步。在[校方门户](https://zhlj.whu.edu.cn/)自行登录并打开个人课表，保持课程表格可见。首次核对学期和节次后确认。可选自动保存已匹配课程的无冲突变化。登录、验证码仍由校方处理。不会在后台代登录。
+
+- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.5.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
+- 仅读取支持的课程表格，按日期和开始时间比对同名课程。完整版学期课表优先，换时段、退课请人工核对旧条目。未识别课程不会清空本地日历。尚未在真实登录页和安卓设备验收，不保证所有校方页面都能识别。此为个人开发的本地工具。
+- 学校页面不提供具体时间时需核对节次。网页版无扩展时仍保留原文件和粘贴入口。
 
 [下载课表空白模板](docs/timetable.csv)。首页「今日速览」右侧打开「课表」，可添加单次、每周、隔周课程，或从表格粘贴多行。网页也可读取 UTF-8 CSV / TSV。每行按课程名、首次日期、开始时间、结束时间、教室、次数、间隔周数排列，最后两列可省略。示例 `高等数学,2027-03-01,08:00,09:35,教五 201,16,1`。导入前核对冲突和楼栋匹配。课程保存在本机，与日历、学习和选餐共用。安卓可设置课前提醒，网页可从「我的 → 我的日历」导出日历文件。
 
@@ -12,7 +18,7 @@
 
 首页顶部新增「全局搜索」，在本机同时搜索校园通知（含本机缓存与关注列表）、学科竞赛资料和 48 个校园地点。输入关键词即出结果，可按全部、通知、竞赛、地点切换范围，命中的标题和正文片段会高亮。点通知打开珞知阅读器，返回后回到原来的搜索词和结果；点竞赛打开赛事详情；点地点进入地图并等待定位。所有筛选只在本机完成，不上传关键词，也不写入新的存储。见 [演示脚本](docs/DEMO_SCRIPT.md) 和 [开发进度](docs/WHUHOME_PROGRESS.md)。
 
-首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 17。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
+首页右上角「我的」管理游客信息、通知收藏、阅读记录、关注赛事和地点收藏。顶部直达我的日程、未来预览和珞智助手。下方点服务名称直接进入，点右侧箭头展开快捷操作。路线规划并入地图导航。备赛任务自动筛选，查看活动路线后可返回原详情。未来预览基于部分公开楼高和估算，未实地核验。见 [演示步骤](docs/DEMO_SCRIPT.md) 和 [数据来源](docs/DATA_SOURCES.md)。新增测试为 node twin.test.cjs、node campus.test.cjs、node qa.cjs --future 和 node qa.cjs --bench。Android versionCode 18。独立重建同时指定 WHU_PUBLISH_APK=1 才更新 docs 下的 APK。
 
 ## 功能与本地构建
 

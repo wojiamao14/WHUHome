@@ -32,3 +32,16 @@
 #sheet:has(.classForm){padding:18px;width:min(96%,540px);max-width:96%}
 #classPreview b{display:block;font-size:13px}
 #classAgenda>small{display:block;text-align:center}
+
+#schoolSync{width:100%;display:flex;justify-content:flex-start;gap:10px;align-items:center;min-height:54px;padding:10px 14px;color:#104e43;background:#e1efe7;border-radius:16px}
+#schoolSync svg{width:18px;height:18px}
+#schoolSync b{font-size:14px}
+#schoolStatus{font-size:12px;margin-left:auto}
+.classForm .syncLink{display:block;text-align:center;padding:12px;color:white;background:#105648;border-radius:12px;text-decoration:none}
+#syncDiff button{width:100%;margin-top:12px}
+#slotTimes input{width:100%;min-width:0}
+#schoolForm details{padding:10px;background:#eef6f2;border-radius:14px}
+#schoolForm summary{cursor:pointer}
+
+#syncQuick{display:flex;align-items:center;gap:8px;line-height:1.6}
+#syncQuick input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:#105648}

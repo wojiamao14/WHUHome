@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.whuhome.preview" android:versionCode="17" android:versionName="2.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.whuhome.preview" android:versionCode="18" android:versionName="2.5.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -9,6 +9,7 @@
 <application android:label="whuhome" android:icon="@drawable/gate" android:usesCleartextTraffic="false" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <service android:name=".Updates" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
 <receiver android:name=".Updates$Alarm" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
+<activity android:name=".School" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".Reader" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".Home" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">

@@ -94,6 +94,14 @@ public class Main extends Activity {
   try{w.loadDataWithBaseURL("https://whuknow.invalid/",read(getAssets().open(this instanceof Home?"home.html":"index.html")),"text/html","UTF-8",null);}catch(Exception e){throw new RuntimeException(e);}
  }
  public final class Bridge{
+  @JavascriptInterface public void openSchool(){
+   if(!(Main.this instanceof Home))return;
+   runOnUiThread(()->{
+    if(!opening&&!failed&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){
+     opening=true;startActivityForResult(new Intent(Main.this,School.class),82);
+    }
+   });
+  }
   @JavascriptInterface public void sectionAction(String action){
    if(Main.this instanceof Home||action==null)return;
    final int result;

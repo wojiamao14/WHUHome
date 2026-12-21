@@ -42,6 +42,36 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(process.argv.includes('--sync')){
+ await size(320,700)
+ await run('openClasses();true')
+ await shot('sync-entry')
+ await run('document.documentElement.dataset.whuHelper="1";if(native)Campus.openSchool=()=>window.schoolRequested=true;$("schoolSync").click();$("connectPortal").click();true')
+ await check('sync opens',native?'schoolRequested':'!!$("endPortal")')
+ const collect=fs.readFileSync('schedule-table.js','utf8')
+ const table='<table><tr><th>课程名称</th><th>上课日期</th><th>开始时间</th><th>结束时间</th><th>教室</th></tr><tr><td>地图学</td><td>2027/3/1</td><td>08:00</td><td>09:35</td><td>教五 201</td></tr></table>'
+ const grid='<table><tr><th>节次</th><th>星期一</th><th>星期二</th><th>星期三</th></tr><tr><td>一</td><td></td><td><div class="timetable_con"><span class="title">线性代数</span><br>(1-2节)1-6周(单)<br>地点：教三 301</div></td><td></td></tr></table>'
+ const take=async html=>run('(()=>{'+collect+';let el=document.createElement("div");document.body.append(el);el.innerHTML='+JSON.stringify(html)+';const rows=whuTables(el);el.remove();return rows})()')
+ if(await take('<table><tr><td>无课程</td></tr></table>'))throw Error('unrelated table')
+ const one=await take(table),many=await take(grid)
+ if(!one||!many)throw Error('missing table rows')
+ const payload=JSON.stringify([...one,...many])
+ await run('window.sample='+JSON.stringify(payload)+';'+(native?'receiveCourses(sample)':'document.dispatchEvent(new CustomEvent("whu-classes",{detail:sample}))')+';true')
+ await run(`window.fillTerm=()=>{
+ $('weekOne').value='2027-03-01'
+ $('sFrom1').value='08:00';$('sTo1').value='08:45'
+ $('sFrom2').value='08:50';$('sTo2').value='09:35'
+ $('schoolForm').oninput()
+ };fillTerm();true`)
+ await check('sync preview','!!$("applySchool")&&$("syncDiff").textContent.includes("新增 4")&&!nowPlans().length')
+ await shot('sync')
+ await check('sync apply',' $("applySchool").click();nowPlans().length===4&&cn(nowPlans()[3].at)==="2027-03-30T08:00"&&nowPlans()[1].location.includes("301")')
+ await check('idempotent','receiveCourses(sample);!$("applySchool")&&$("syncDiff").textContent.includes("已有 4")')
+ await check('preserve calendar','write("whu.plans",nowPlans().concat({id:"88",name:"手动日程",at:Date.now()}));receiveCourses(sample.replace("教五 201","教五 202"));$("applySchool").click();nowPlans().length===5&&nowPlans().some(p=>p.location==="教五 202")')
+ await check('automatic update',`write('whu.syncPrefs',{...read('whu.syncPrefs',{}),quick:true});receiveCourses(sample.replace('教五 201','教五 203'));!modal.open&&nowPlans().some(p=>p.location==='教五 203')`)
+ await check('incomplete result protects calendar','receiveCourses("[]");nowPlans().length===5')
+ await send('Browser.close');return
+}
 if(process.argv.includes('--classes')){
  await size(320,700)
  await check('empty calendar','$("classEntry").click();page==="classesPage"&&document.body.scrollWidth<=320')

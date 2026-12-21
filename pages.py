@@ -13,3 +13,8 @@ for method in ('getItem','setItem'):
 Path('docs').mkdir(exist_ok=True)
 Path('docs/index.html').write_bytes(src)
 Path('docs/.nojekyll').touch()
+
+from zipfile import ZipFile, ZIP_DEFLATED
+with ZipFile('docs/WHUHome-Sync.zip','w',ZIP_DEFLATED) as archive:
+    for file in ['extension/manifest.json','extension/home.js','extension/worker.js','extension/detect.js','schedule-table.js']:
+        archive.write(file,Path(file).name)

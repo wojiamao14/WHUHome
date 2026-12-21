@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "珞序 · 课表同步",
+  "version": "1.0.0",
+  "description": "仅在发起同步后，从已打开的武大课表提取课程到本机 WHUHome。",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "在此教务课表页重新识别"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://wojiamao14.github.io/WHUHome/*"
+      ],
+      "js": [
+        "home.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://zhlj.whu.edu.cn/*",
+        "https://jwgl.whu.edu.cn/*",
+        "https://bkjw.whu.edu.cn/*"
+      ],
+      "js": [
+        "schedule-table.js",
+        "detect.js"
+      ],
+      "all_frames": true
+    }
+  ]
+}

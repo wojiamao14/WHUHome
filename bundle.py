@@ -16,10 +16,11 @@ snapshot=read('original/browser.html')
 rows=json.JSONDecoder().raw_decode(snapshot.split('const items=',1)[1])[0]
 data['notices']=[{k:v for k,v in row.items() if k in ('t','d','u','s','c','deadline','event','body','digest')} for row in rows]
 data['noticeFeed']=snapshot.split("const FEED='",1)[1].split("'",1)[0]
+P('assets/schedule-table.js').write_bytes(P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html')
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('campus.js')+'\n;\n'+read('map.js')),('APP',read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -27,8 +28,9 @@ P('assets/index.html').write_bytes(embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="17"').replace('versionName="4.5.0"','versionName="2.4.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"','versionCode="18"').replace('versionName="4.5.0"','versionName="2.5.0"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
+s=s.replace('<activity android:name=".Reader"', '<activity android:name=".School" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Reader"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
 s=s.replace('android:label="WHUHome"','android:label="whuhome"')
@@ -114,6 +116,14 @@ assert 'getStringExtra("entry")' in s and 'putExtra("entry",action)' in s
 s=s.replace('startActivity(new Intent(Main.this,Main.class).putExtra("entry",action));','startActivityForResult(new Intent(Main.this,Main.class).putExtra("entry",action),81);')
 assert 'startActivityForResult' in s
 s=s.replace('public final class Bridge{','''public final class Bridge{
+  @JavascriptInterface public void openSchool(){
+   if(!(Main.this instanceof Home))return;
+   runOnUiThread(()->{
+    if(!opening&&!failed&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){
+     opening=true;startActivityForResult(new Intent(Main.this,School.class),82);
+    }
+   });
+  }
   @JavascriptInterface public void sectionAction(String action){
    if(Main.this instanceof Home||action==null)return;
    final int result;

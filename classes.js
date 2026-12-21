@@ -161,6 +161,7 @@
      if(JSON.stringify(nowPlans())!==JSON.stringify(snapshot)){
       preview.textContent='日程已变化，请重新检查后保存。';return
      }
+     if(old?.schoolKey){delete pending[0].schoolKey;delete pending[0].schoolTerm}
      if(!write('whu.plans',base.concat(pending).sort((a,b)=>a.at-b.at)))return toast('未保存，请检查本机空间')
      if(native&&old)Campus.remind(old.id,0,'')
      modal.close();selected=mid(pending[0].at);all=false;render()
@@ -172,6 +173,7 @@
    summary.scrollIntoView({block:'start'})
   }
  }
+ window.classTools={match,id,register,refresh(t){if(t)selected=mid(t);all=false;render()}}
  const queue=[]
  let current=null
  function register(rows){

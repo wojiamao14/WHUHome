@@ -77,6 +77,12 @@ public final class Home extends Main implements SensorEventListener {
  }
  @Override protected void onActivityResult(int code,int result,android.content.Intent data){
   super.onActivityResult(code,result,data);
+  if(code==82&&w!=null&&!failed&&!isFinishing()&&!isDestroyed()){
+   String rows=result==RESULT_OK&&data!=null?data.getStringExtra("courses"):null;
+   String payload=rows==null?"null":org.json.JSONObject.quote(rows);
+   w.evaluateJavascript("window.receiveCourses && window.receiveCourses("+payload+")",null);
+   return;
+  }
   if(code==81 && w!=null && !failed && !isFinishing() && !isDestroyed()){
    String action=result==RESULT_OK?"contest":result==RESULT_FIRST_USER?"stars":result==RESULT_FIRST_USER+1?"favs":"back";
    w.evaluateJavascript("window.readerAction('"+action+"')",null);
