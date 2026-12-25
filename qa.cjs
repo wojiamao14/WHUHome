@@ -51,7 +51,7 @@ if(process.argv.includes('--reader')){
  await send('Browser.close');return
 }
 // Exercise the actual Pages file over HTTP, with only this artifact exposed on loopback.
-if(flags.includes('--artifact')){
+if(flags.includes('--artifact')||flags.includes('--feeds-live')){
  const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
  const html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
  const server=require('node:http').createServer((req,res)=>{
@@ -60,11 +60,23 @@ if(flags.includes('--artifact')){
   res.end(html)
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
- await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(new Error('offline fixture'))"})
+ if(!flags.includes('--feeds-live'))await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(new Error('offline fixture'))"})
  await size(320,640)
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/WHUHome/'})
  await pause(1100)
  await check('release footer',`document.querySelector('footer').textContent.includes('${version}')&&page==='lobby'`)
+ if(flags.includes('--feeds-live')){
+  await run('$("lx-races").click();true')
+  for(let i=0;i<60&&await run('!homeFeed.length||$("cwSync").disabled');i++)await pause(250)
+  await check('online notice index',`homeFeed.length>0&&revisions.current().length>=homeFeed.length`)
+  await check('catalogue applied',`read('lx.latest',null)?.catalogue?.length===237&&$('lxList').children.length===237`)
+  await check('no inferred withdrawals',`!revisions.list().some(x=>x.type==='notice'&&/日期 · 未注明/.test(x.after))`)
+  console.log('public feed counts',await run(`(()=>{
+   const f=read('lx.latest',null)
+   return {news:homeFeed.length,withText:revisions.current().filter(x=>homeFeed.some(y=>y.u===x.u)&&x.body).length,at:f?.at,checked:f?.checked,total:f?.total}
+  })()`))
+  server.close();await send('Browser.close');return
+ }
  if(!native)await check('standalone keys isolated',`(()=>{
   localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]))
   return !nowPlans().length&&write('lx.walkPrefs.v1',{detour:10,effort:5})&&!localStorage.getItem('lx.walkPrefs.v1')&&!!localStorage.getItem('whuhome.web.lx.walkPrefs.v1')
@@ -224,6 +236,19 @@ if(process.argv.includes('--messages')){
   if(!row.hidden||!$('revisionList').innerText.includes('待核对 0 条'))return false
   $('revisionPending').click()
   return !row.hidden&&goBack()
+ })()`)
+ await check('partial metadata preserves search and avoids false withdrawal',`(()=>{
+  const u='https://example.edu/metadata',t='开放日',d='2026-12-25'
+  const full={u,t,d,s:'测试',body:'现场安排',digest:'摘要',event:'2026-12-31'}
+  DATA.notices.push(full)
+  revisions.receive([{url:u,title:t,date:d,source:'测试'}])
+  const entry=revisions.current().find(r=>r.u===u)
+  if(entry.body!==full.body||entry.digest!==full.digest||revisions.list().some(x=>x.id===u))return false
+  revisions.receive([{u,t,d,s:'测试',event:''}])
+  const changes=revisions.list().filter(x=>x.id===u)
+  if(changes.length!==1||!changes[0].before.includes(full.event))return false
+  revisions.receive([{u,t:t+'第二版',d}])
+  return !revisions.current().find(r=>r.u===u).body
  })()`)
  await check('track time and quoted source history',`(()=>{
   const url='https://example.edu/entry',id='fixture:tracks'

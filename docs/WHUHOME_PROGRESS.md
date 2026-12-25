@@ -195,3 +195,9 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 新增 python verify_release.py --ui，在独立 Edge 配置中直接测试 docs/index.html 与签名包对应的安卓入口。对照截图确认窄屏与横屏布局，验证存储隔离、偏好重载、跨日课前建议与四个地图弹窗。
 - python verify_release.py --ui 及 node forecast.test.cjs 均退出 0。证据 delivery/v29-ui-check.log、delivery/v29-boundary.log、release/web-release-320.png、release/native-release-740.png。网页和 APK 哈希与第八批保持一致。未新增业务代码或改动签名文件。
 - 下一批可复查在线天气与离线回退、面向发布的外部数据可用性，并做好线上一致性校验。尚未推送。保留 M10/M11 门禁，避免重复发版。
+
+## 2026-12-26 夜间第十批 · 2.9.0 发布验收
+
+- 对接实际在线索引时，发现精简记录遮住了同版离线正文，且未提供活动日期会被误判为撤回。已修正比对和检索。真实公开索引加载 180 条，其中 107 条可补用同版正文。竞赛目录 237 条，该次扫描 219 页中的 133 页可读取，不能把目录覆盖当作报名日期均已核实。联网浏览器的固定校园预报及明日时段测试通过。
+- 已重建网页与签名 APK，执行构建测试、扫描器、消息、完整网页及安卓桥模拟、发布物 UI 与临时目录离线重建。证据 delivery/v29-index*.log、v29-final*.log、v29-feeds.log、v29-net-browser.log。候选文件 SHA-256 为网页 c0a0ff062661d6b87537ee0ae0ea55c004eb970b732b4d8a29432521a3ebe119，APK 8c29f621696bbd98da6081244813228dc67b01a4153a5642f4f0434abcdb2bc2。
+- 本批为统一发布提交。推送后以 python verify_release.py --online 在线核对记录为准，日志 delivery/v29-online.log。若线上文件已经一致，不重复发布。M09 仍待真机和校内实测，M10、M11 暂缓。

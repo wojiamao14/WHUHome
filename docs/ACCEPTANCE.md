@@ -89,3 +89,9 @@ G、node campus.test.cjs、node qa.cjs --future、node qa.cjs 和 node qa.cjs --
 运行 python verify_release.py --ui。脚本先校验 APK 内置页面和签名，再分别运行 node qa.cjs --artifact 和 node qa.cjs --native --artifact。测试用回环地址只返回待发布的 docs/index.html 或已与签名包比对的 assets/home.html，模拟离线，使用独立浏览器配置。检查网页和独立珞知存储互不干扰、路线偏好重载、跨日出发时刻与返回课表。以 320×640、390×844、740×360 检查长课程名、步速、提前量、两个操作按钮与四个弹窗。此项不证明首次离线打开网站可用，也不代表 Android 真机通过。
 
 node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前后 1 毫秒、上一日程恰好结束或多占用 1 毫秒、下一日程从上课时刻开始的边界。
+
+### 在线数据与发布验证
+
+- 允许联网时，node qa.cjs --weather-live 验证固定校址天气、明日时段和遮阴推演。node qa.cjs --feeds-live 在独立浏览器中以本机发布页面加载公开通知与赛事数据。读取成功页数和赛事目录条数分别统计，不能互相替代。
+- 使用 node qa.cjs --messages 和安卓桥模拟，验证精简通知仍可搜索匹配版本的离线正文、日期字段缺省不产生误报、明确清空可被追溯。
+- 正式推送后执行 python verify_release.py --online，要求三个带版本参数的公开下载地址分别与本地文件字节一致。若发布仍在部署，等待后复查，不能仅以推送成功判定上线。

@@ -95,7 +95,7 @@
 
 ## 网页部署
 
-GitHub Pages 发布 main 分支的 docs 目录。网页单独预览可运行 python bundle.py 和 python pages.py。正式发版时在 release_info.py 递增版本和安卓版本号，同步 README 下载链接和演示文档。设置 WHU_TOOLCHAIN 后运行 python build.py，再用 python verify_release.py --stage 核对签名、包名、版本和内置资源，并生成 docs/index.html 和 docs/Luoxu-P1.apk。最后运行 python verify_release.py --ui 复查网页、扩展和 APK，并用 Edge 验证发布目录中的页面与安卓桥模拟页面。网页使用独立本地存储键。
+GitHub Pages 发布 main 分支的 docs 目录。网页单独预览可运行 python bundle.py 和 python pages.py。正式发版时在 release_info.py 递增版本和安卓版本号，同步 README 下载链接和演示文档。设置 WHU_TOOLCHAIN 后运行 python build.py，再用 python verify_release.py --stage 核对签名、包名、版本和内置资源，并生成 docs/index.html 和 docs/Luoxu-P1.apk。最后运行 python verify_release.py --ui 复查网页、扩展和 APK，并用 Edge 验证发布目录中的页面与安卓桥模拟页面。网页使用独立本地存储键。部署完成后执行 python verify_release.py --online，逐字节核对公开网页、APK 和扩展下载。
 
 ### 校园轮廓与周边
 点「全区」查看校界与周边简图。构建直接使用 context.json。要重算轮廓或执行完整交付验证，请额外安装 numpy 和 opencv-python，再运行 python context.py、python bundle.py。data/surround.npy 是周边地表分类，data/avenues.json 仅保留道路等级与折线，查询见 data/context-query.txt。来源与许可详见 WHUHome.md。

@@ -59,10 +59,24 @@ def verify_pages():
         print(path, hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def verify_online():
+    """Compare the public download URLs to the already verified local files."""
+    base = "https://wojiamao14.github.io/WHUHome/"
+    for path in (Path("docs/index.html"), published, Path("docs/WHUHome-Sync.zip")):
+        target = "" if path.name == "index.html" else path.name
+        url = f"{base}{target}?v={VERSION}"
+        payload = subprocess.check_output([
+            "curl.exe", "--fail", "--silent", "--show-error", "--max-time", "45",
+            "--retry", "2", "--header", "Cache-Control: no-cache", url])
+        print(url, hashlib.sha256(payload).hexdigest())
+        require(payload == path.read_bytes(), "published file differs: " + url)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", action="store_true")
     parser.add_argument("--ui", action="store_true", help="Exercise the staged web and Android screens in Edge")
+    parser.add_argument("--online", action="store_true", help="Compare public versioned downloads to staged bytes")
     args = parser.parse_args()
     subprocess.run([sys.executable, 'bundle.py', '--check'], check=True)
     verify_build()
@@ -73,4 +87,6 @@ if __name__ == "__main__":
     if args.ui:
         for flags in ([], ["--native"]):
             subprocess.run(["node", "qa.cjs", "--artifact", *flags], check=True)
+    if args.online:
+        verify_online()
     print("Verified", PACKAGE, VERSION, VERSION_CODE)
