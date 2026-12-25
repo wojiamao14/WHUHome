@@ -145,6 +145,31 @@ if(process.argv.includes('--messages')){
   revisions.receive([b])
   return revisions.list().length===3
  })()`)
+ await check('partial publisher outage and pending filter',`(()=>{
+  const a={t:'临时公告',d:'2026-12-24',u:'https://example.edu/partial'}
+  revisions.receive([a]);revisions.receive([{...a,u:'https://example.edu/other'}])
+  revisions.receive([{...a,t:'恢复后调整'}])
+  const first=revisions.list()[0]
+  if(first.id!==a.u||!first.before.includes(a.t))return false
+  revisions.show('notice',a.u)
+  $('revisionPending').click()
+  const row=$('revisionList').querySelector('details')
+  row.querySelector('.revisionCheck').click()
+  if(!row.hidden||!$('revisionList').innerText.includes('待核对 0 条'))return false
+  $('revisionPending').click()
+  return !row.hidden&&goBack()
+ })()`)
+ await check('track time and quoted source history',`(()=>{
+  const url='https://example.edu/entry',id='fixture:tracks'
+  const f={id,name:'报名测试',sites:[{url}],notices:[],tracks:[{label:'甲组',until:'2027-03-01',time:'12:00'}]}
+  const feed=(day,quote)=>({at:'2026-12-25T12:00:00+08:00',rows:{[url]:{ids:[id],nodes:[{day,kind:'报名截止',quote,url}]}}})
+  const a=feed('2027-02-01','原始日期'),b=feed('2027-02-03','调整日期 <em>样例</em>')
+  b.catalogue=[{...f,tracks:[{...f.tracks[0],time:'14:00'}]}]
+  revisions.contests(new Map([[id,f]]),a,b)
+  revisions.show('contest',id)
+  const r=revisions.list()[0],box=$('revisionList')
+  return r.before.includes('甲组 2027-03-01 12:00')&&r.after.includes('14:00')&&box.querySelectorAll('blockquote a').length===2&&!box.querySelector('em')&&box.innerText.includes('调整日期')&&goBack()
+ })()`)
  await send('Browser.close');return
 }
 if(process.argv.includes('--sync')){

@@ -40,3 +40,8 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 @media(max-width:370px){#messageCount{max-width:90px;font-size:12px}}
 #revisionList .revisionCheck{min-height:44px;background:#e3f1eb;color:#145649;padding:8px 12px;border-radius:12px}
 #revisionList .revisionCheck[aria-pressed=true]{background:#105648;color:white}
+
+#revisionPending{min-height:44px;background:#e3f1eb;color:#145649;padding:8px 12px;border-radius:12px}
+#revisionPending[aria-pressed=true]{background:#105648;color:white}
+#revisionList blockquote{margin:10px 0;padding:6px 10px;border-left:3px solid #609e86;color:#47695c;font-size:13px;overflow-wrap:anywhere}
+#revisionList blockquote a{font-size:14px;line-height:1.6}

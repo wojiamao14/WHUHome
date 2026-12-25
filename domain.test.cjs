@@ -80,3 +80,19 @@ a.ok(L.diffFeed(L.digest(f1,null),snap).includes('报名截止'))
 online.rows[f1.sites[0].url].stale=true
 a.deepEqual(L.contestDates(f1,online).due,[])
 console.log('live OK')
+
+{
+ const id='ref-priority'
+ const refs=['mirror','archive','primary'].map((name,i)=>({url:'https://example.edu/'+name,scope:i===1?'转载参考':'组委会'}))
+ const feed={id,sites:refs,notices:[]}
+ const rows=Object.fromEntries(refs.map(({url},i)=>[url,{ids:[id],stale:i===0,nodes:[{url,kind:'报名截止',day:'2027-02-01',quote:'样例'}]}]))
+ for(const sites of [refs,[...refs].reverse()]){
+  const nodes=L.liveNodes({...feed,sites},{rows})
+  a.equal(nodes.length,1)
+  a.equal(nodes[0].url,refs[2].url)
+  a.deepEqual(L.contestDates({...feed,sites},{rows}).due,['2027-02-01'])
+ }
+ delete rows[refs[2].url]
+ a.deepEqual(L.contestDates(feed,{rows}).due,[])
+ console.log('Duplicate deadlines prefer current non-reference evidence')
+}

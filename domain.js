@@ -5,6 +5,8 @@ const LX=(()=>{
  function validNode(n){
   return !!n&&/^\d{4}-\d\d-\d\d$/.test(n.day)&&date(n.day).value!==null&&LIVE_KINDS.includes(n.kind)&&typeof n.quote==='string'&&!!n.quote&&!!link(n.url)
  }
+ const referenceOnly=scope=>/参考|转载|往届|其他高校/.test(scope)
+ const sourceRank=n=>(n.stale?0:2)+(referenceOnly(n.scope)?0:1)
  function liveNodes(f,live){
   if(!f||!live||!live.rows)return []
   const found=new Map()
@@ -12,12 +14,17 @@ const LX=(()=>{
    const raw=String(ref.url||'')
    const row=live.rows[raw.split('#')[0]]||live.rows[raw]
    if(!row||!Array.isArray(row.nodes)||!row.ids?.includes(f.id))continue
-   for(const n of row.nodes)if(validNode(n)&&new URL(n.url).origin===new URL(raw).origin&&!found.has(n.day+'|'+n.kind))found.set(n.day+'|'+n.kind,{...n,scope:ref.scope||'',stale:!!row.stale})
+   for(const n of row.nodes){
+    if(!validNode(n)||new URL(n.url).origin!==new URL(raw).origin)continue
+    const key=n.day+'|'+n.kind,prior=found.get(key)
+    const candidate={...n,scope:ref.scope||'',stale:!!row.stale}
+    if(!prior||sourceRank(candidate)>sourceRank(prior))found.set(key,candidate)
+   }
   }
   return [...found.values()].sort((a,b)=>a.day.localeCompare(b.day)||a.kind.localeCompare(b.kind))
  }
  function contestDates(f,live){
-  const ln=liveNodes(f,live).filter(n=>!n.stale&&!/参考|转载|往届|其他高校/.test(n.scope))
+  const ln=liveNodes(f,live).filter(n=>!n.stale&&!referenceOnly(n.scope))
   const untils=[f?.until,...((f?.tracks)||[]).map(t=>t.until),...ln.filter(n=>['报名截止','校内截止','延期截止'].includes(n.kind)).map(n=>n.day)].filter(Boolean).sort()
   return {untils,starts:[f?.from,...ln.filter(n=>n.kind==='报名开始').map(n=>n.day)].filter(Boolean).sort(),due:[...untils,...ln.filter(n=>n.kind==='作品提交').map(n=>n.day)].filter(Boolean).sort()}
  }
@@ -95,7 +102,7 @@ const LX=(()=>{
    const row=live?.rows?.[ref.url.split('#')[0]]
    if(!Array.isArray(row?.links)||!row.ids?.includes(f.id))continue
    for(const l of row.links)if(link(l?.url)&&typeof l.title==='string'&&new URL(l.url).origin===new URL(ref.url).origin)
-    links.set(l.url,{...l,stale:row.stale})
+    if(!links.has(l.url)||!row.stale)links.set(l.url,{...l,stale:row.stale})
   }
   return [...links.values()]
  }

@@ -3,13 +3,13 @@ const revisions=(()=>{
  const key='lx.revisions.v1'
  function list(){
   const rows=read(key,[])
-  return Array.isArray(rows)?rows:[]
+  return Array.isArray(rows)?rows.filter(x=>x&&['notice','contest'].includes(x.type)&&typeof x.id==='string'&&Number.isSafeInteger(x.at)&&x.at>0&&x.at<8640000000000000&&Array.isArray(x.sources)).slice(0,160):[]
  }
  function save(events){
   if(!events.length)return
   const rows=list()
   for(const e of events){
-   const prev=rows.find(x=>x.id===e.id)
+   const prev=rows.find(x=>x.type===e.type&&x.id===e.id)
    if(prev&&prev.after===e.after&&prev.before===e.before)continue
    rows.unshift(e)
   }
@@ -52,17 +52,29 @@ const revisions=(()=>{
    events.push({id:x.u,title:x.t,type:'notice',at:Date.now(),before:format(old),after:format(now),sources:[x.u]})
   }
   save(events)
-  if(!write('lx.noticeBaseline.v1',next.map(x=>[x.u,fields(x)])))toast('公告比对记录未保存')
+  // Keep recently observed notices when one publisher misses a refresh.
+  const recent=new Map(next.map(x=>[x.u,fields(x)]))
+  if(Array.isArray(prior))for(const pair of prior){
+   if(recent.size>=1200)break
+   if(Array.isArray(pair)&&typeof pair[0]==='string'&&Array.isArray(pair[1])&&!recent.has(pair[0]))recent.set(pair[0],pair[1])
+  }
+  if(!write('lx.noticeBaseline.v1',[...recent]))toast('公告比对记录未保存')
   homeFeed=next
+ }
+ function nodeLabel(n){return [n.kind,n.day,n.scope,n.url].filter(Boolean).join(' ').slice(0,300)}
+ function evidence(nodes,changed){
+  return nodes.filter(n=>changed.includes(nodeLabel(n))).slice(0,5).map(n=>({
+   url:n.url,quote:n.quote.slice(0,160),label:[n.kind,n.day,n.scope].filter(Boolean).join(' · ').slice(0,100)
+  }))
  }
  function race(f,live){
   const nodes=LX.liveNodes(f,live)
   const links=LX.liveLinks(f,live)
   const values=[f.info,f.from&&'报名开始 '+f.from,f.until&&'报名截止 '+f.until,
-   ...(f.tracks||[]).map(x=>(x.name||'赛道')+' '+(x.until||'')),
-   ...nodes.map(x=>x.kind+' '+x.day),...links.map(x=>x.title+' '+x.url),
+   ...(f.tracks||[]).map(x=>(x.label||x.name||'赛道')+' '+[x.until,x.time].filter(Boolean).join(' ')),
+   ...nodes.map(nodeLabel),...links.map(x=>x.title+' '+x.url),
    ...[...f.sites,...f.notices].map(x=>x.title+' '+x.url)]
-  return {values:[...new Set(values.filter(Boolean).map(x=>String(x).slice(0,300)))].sort(),
+  return {nodes,values:[...new Set(values.filter(Boolean).map(x=>String(x).slice(0,300)))].sort(),
    sources:[...new Set([...nodes,...links,...f.notices,...f.sites].map(x=>x.url).filter(x=>LX.link(x)))].slice(0,8)}
  }
  function contests(feeds,previous,next){
@@ -79,9 +91,10 @@ const revisions=(()=>{
    const a=race(old,before),b=race(f,after)
    const removed=a.values.filter(v=>!b.values.includes(v)),added=b.values.filter(v=>!a.values.includes(v))
    if(!removed.length&&!added.length)continue
-   events.push({id:f.id,type:'contest',title:f.name,at:Date.parse(next.at),
+   const oldProof=evidence(a.nodes,removed),newProof=evidence(b.nodes,added)
+   events.push({oldProof,newProof,id:f.id,type:'contest',title:f.name,at:Date.parse(next.at),
     before:removed.join('\n').slice(0,1500),after:added.join('\n').slice(0,1500),
-    sources:[...new Set([...b.sources,...a.sources])]})
+    sources:[...new Set([...newProof,...oldProof].map(n=>n.url).concat(b.sources,a.sources))]})
   }
   save(events)
  }
@@ -89,15 +102,41 @@ const revisions=(()=>{
   const rows=list().filter(x=>(type==='all'||x.type===type)&&(!id||x.id===id))
   openSheet('变更记录','<div id="revisionList"><p>仅记录本机观察到的变化，最多保留 160 条。未检出不代表取消，请核对原文。</p></div>')
   const box=$('revisionList')
+  let only=false
+  const filter=document.createElement('button'),count=document.createElement('small')
+  filter.id='revisionPending'
+  filter.textContent='只看待核对'
+  count.setAttribute('role','status')
+  if(rows.length)box.append(filter,count)
+  function refresh(){
+   const pending=rows.filter(x=>!x.reviewed).length
+   count.textContent='共 '+rows.length+' 条 · 待核对 '+pending+' 条'
+   filter.setAttribute('aria-pressed',String(only))
+   box.querySelectorAll('details').forEach((el,i)=>{el.hidden=only&&!!rows[i].reviewed})
+  }
+  filter.onclick=()=>{only=!only;refresh()}
   if(!rows.length)box.insertAdjacentHTML('beforeend','<p>暂无变更。首次获取作为比对基准。</p>')
   for(const x of rows){
    const el=document.createElement('details')
    el.open=rows.length===1
    el.innerHTML='<summary><small>'+(x.type==='notice'?'通知':'竞赛')+' · '+esc(cn(x.at).replace('T',' '))+'</small>'+esc(x.title)+'</summary>'+
     '<p>变更前</p><div>'+esc(x.before||'此前未检出')+'</div><p>变更后</p><div>'+esc(x.after||'本次未检出')+'</div>'
+   const shown=new Set()
+   for(const [when,proof] of [['变更前',x.oldProof],['变更后',x.newProof]]){
+    if(!Array.isArray(proof))continue
+    for(const n of proof){
+     const href=LX.link(n?.url)
+     if(!href||typeof n.quote!=='string')continue
+     const quote=document.createElement('blockquote'),a=document.createElement('a')
+     quote.textContent=when+' · '+n.label+' · 提取片段（请核对）'
+     a.href=href;a.target=native?'_self':'_blank';a.rel='noopener noreferrer'
+     a.textContent=n.quote+' ↗'
+     quote.append(a);el.append(quote);shown.add(href)
+    }
+   }
    for(const url of x.sources){
     const href=LX.link(url)
-    if(!href)continue
+    if(!href||shown.has(href))continue
     const a=document.createElement('a')
     a.href=href;a.target=native?'_self':'_blank';a.rel='noopener noreferrer'
     a.textContent='核对来源 · '+new URL(href).hostname+' ↗'
@@ -115,11 +154,12 @@ const revisions=(()=>{
     if(!match)return toast('记录已更新，请重新打开')
     match.reviewed=match.reviewed?0:Date.now()
     if(!write(key,entries))return toast('未能保存核对状态')
-    x.reviewed=match.reviewed;paint()
+    x.reviewed=match.reviewed;paint();refresh();if(el.hidden)filter.focus()
    }
    paint();el.append(review)
    box.append(el)
   }
+  refresh()
  }
  return {current,receive,contests,show,list}
 })()
