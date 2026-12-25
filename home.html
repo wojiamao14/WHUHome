@@ -213,7 +213,7 @@
   <button type="button" id="cfPrefs">路线偏好</button>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <button type="button" id="cfRecords">我的现场记录 ›</button>
+  <div class="fieldLinks"><button type="button" id="cfAlong">沿途设施与通行 ›</button><button type="button" id="cfRecords">我的现场记录 ›</button></div>
   <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在所选绕行上限内的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>

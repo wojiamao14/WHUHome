@@ -144,3 +144,10 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 未来预览打开门点、台阶或卫生间图层后点标记，可在本机登记现场情况、查看时间、逐条删除。沿用既有地图点，没有新增官方开放时间或现场实测。记录不自动改变路线。
 - campus.test.cjs 验证五档上限、遮阴比例与缓行权重。网页和安卓桥模拟 --future 验证取消、应用、恢复默认、现场记录保存删除及多宽度布局。日志 delivery/prefs-unit.log、delivery/night--future.log、delivery/night--native--future.log。核心回归 --core --no-shots 通过，日志 delivery/night--core--no-shots.log。
 - 后续核查校内通行数据来源、验证路线与实地情况差异，继续定位与断网回退、课前建议联动等。当前仍以 2.8.0 为线上版，稳定后统一构建网页和签名 APK，核对线上文件。
+
+## 2026-12-26 夜间 M09 第二批 · 沿途设施与通行，本地验收
+
+- 在未来预览按所选路线列出附近门点、台阶、卫生间和本机记录，可查看详情、回列表、定位到地图。沿用已有 OSM 图层。近邻提示不修改导航或无障碍判断。
+- 查阅武大综合事务服务中心原文，凌波门标注历史行人时段，珞珈门和弘毅门区分访客规定，其余门点明确时段未知。日期和原文入口随详情展示，尚无实时开放数据。依据见 DATA_SOURCES.md。
+- python bundle.py、node campus.test.cjs、网页与安卓桥模拟 --future、--core --no-shots 退出 0。日志 delivery/along-unit.log、delivery/along--future.log、delivery/along--native--future.log、delivery/along--core--no-shots.log。覆盖近邻阈值、线段相交、历史来源与未知门点、返回列表与地图联动。尚无现场或真机验收。
+- 下一批建议继续路线实地核验，支持记录遮阴预测与现场差异，避免上传位置或替用户填写观测。未单独发布，留待统一执行完整发布门禁。

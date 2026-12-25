@@ -526,7 +526,7 @@ function campusMap(m,data,onPoint){
   const rows=read(fieldKey,[])
   return Array.isArray(rows)?rows.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&typeof r.id==='string'&&typeof r.state==='string'):[]
  }
- function renderRecords(id){
+ function renderRecords(id,xy=null){
   const list=$('fieldRows')
   const rows=observations()
   rows.forEach((r,i)=>{
@@ -543,7 +543,7 @@ function campusMap(m,data,onPoint){
    }
    list.append(entry)
   })
-  function renderAgain(){id?showFeature(fieldIndex.get(id)):showRecords()}
+  function renderAgain(){id?showFeature(fieldIndex.get(id),xy):showRecords()}
   if(!list.childElementCount)list.textContent='暂无记录'
  }
  function showRecords(){
@@ -551,11 +551,40 @@ function campusMap(m,data,onPoint){
   renderRecords()
  }
  $('cfRecords').onclick=showRecords
- function showFeature(f){
+ function gateSource(name){
+  if(name==='凌波门')return '<p>2023-02-27 校方通知曾列出行人通行时段 07:00–22:00。时间可能已调整，出发前请向门岗确认。<a target="_blank" rel="noopener noreferrer" href="https://service.whu.edu.cn/info/1009/3353.htm">查看历史通知</a></p>'
+  if(name==='珞珈门'||name==='弘毅门')return '<p>2024-09-24 校方答疑曾将这里列为公众步行参观入口。访客规则与师生通行不同，请以当日安排为准。<a target="_blank" rel="noopener noreferrer" href="https://service.whu.edu.cn/info/1009/16681.htm">查看访客答疑</a></p>'
+  return '<p>暂无经核实的开放时间，请以现场为准。</p>'
+ }
+ $('cfAlong').onclick=showAlong
+ function showAlong(){
+  const hits=campusFuture.alongRoute(selected?.path.map(i=>pts[i])||[],features)
+  openSheet('沿途设施与通行','<p>按出发顺序列出距路线 15 米内的门点和台阶、80 米内的卫生间。直线距离不代表可达，附近标注也可能位于另一条路上。</p><div id="alongRows"></div>')
+  const list=$('alongRows')
+  if(!hits.length)list.textContent=selected?'附近暂无相关标注，请留意现场。':'请先选择一条路线。'
+  const records=observations()
+  for(const {f,gap,at,xy} of hits){
+   const entry=document.createElement('button'),r=records.find(row=>row.id===featureId(f))
+   entry.innerHTML='<strong>'+esc(f[3]||featureNames[f[0]])+'</strong><small>走约 '+Math.round(at)+' 米 · 离路线约 '+Math.round(gap)+' 米</small>'+(r?'<small>本机记录 · '+cn(r.at).replace('T',' ')+' '+esc(r.state)+'</small>':'')
+   entry.onclick=()=>showFeature(f,xy)
+   list.append(entry)
+  }
+ }
+ function showFeature(f,xy=null){
   const [kind,type,id,name]=f
   openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+esc(type)+' '+esc(id)+'</small><form id="fieldForm"><label>现场看到的情况<select id="fieldState" required><option value="">请选择</option>'+fieldOptions[kind].map(v=>'<option>'+v+'</option>').join('')+'</select></label><button class="primary">记录到本机</button></form><p id="fieldStatus" role="status">只记录此点、所选情况和当前时间，不改变路线。</p><div id="fieldRows"></div>')
   const key=featureId(f)
-  renderRecords(key)
+  if(kind==='gate')$('fieldForm').insertAdjacentHTML('beforebegin',gateSource(name))
+  if(xy){
+   $('fieldForm').insertAdjacentHTML('beforebegin','<div class="fieldLinks"><button id="alongReturn">返回沿途列表</button><button id="alongFocus">在地图上看</button></div>')
+   $('alongReturn').onclick=showAlong
+   $('alongFocus').onclick=()=>{
+    modal.close()
+    if(!shownFeatures.has(kind))$('cfPlaces').querySelector('[data-feature="'+kind+'"]').click()
+    center=xy.slice();zoom=scale=2;request()
+   }
+  }
+  renderRecords(key,xy)
   $('fieldForm').onsubmit=e=>{
    e.preventDefault()
    const state=$('fieldState').value
@@ -564,7 +593,7 @@ function campusMap(m,data,onPoint){
     $('fieldStatus').textContent='未保存，请检查本机存储空间。'
     return
    }
-   showFeature(f)
+   showFeature(f,xy)
    $('fieldStatus').textContent='已保存在本机，仅反映记录时的情况。'
   }
  }

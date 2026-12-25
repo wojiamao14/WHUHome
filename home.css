@@ -658,3 +658,9 @@ body.walking{overflow:hidden}
 #fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
 #fieldRows small,#fieldStatus{font-size:13px;color:#526b64}
 #campForecast #cfRecords{color:#14594b;font-size:13px;background:transparent;min-height:40px}
+
+.fieldLinks{display:flex;gap:6px;margin:5px 0}
+.fieldLinks button,#alongRows button{background:#eaf5f0;border:0;border-radius:12px;min-height:44px;color:#14594b;padding:10px;flex:1;font-size:14px}
+#alongRows{display:grid;gap:7px}
+#alongRows button{text-align:left}
+#alongRows small{display:block;margin-top:4px;color:#47645a}

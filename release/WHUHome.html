@@ -660,6 +660,12 @@ body.walking{overflow:hidden}
 #fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
 #fieldRows small,#fieldStatus{font-size:13px;color:#526b64}
 #campForecast #cfRecords{color:#14594b;font-size:13px;background:transparent;min-height:40px}
+
+.fieldLinks{display:flex;gap:6px;margin:5px 0}
+.fieldLinks button,#alongRows button{background:#eaf5f0;border:0;border-radius:12px;min-height:44px;color:#14594b;padding:10px;flex:1;font-size:14px}
+#alongRows{display:grid;gap:7px}
+#alongRows button{text-align:left}
+#alongRows small{display:block;margin-top:4px;color:#47645a}
 /* Shared section header and first-level navigation in both WebViews. */
 .newsSwitch:not([hidden]),#studyTabs,#nav44,#hubTabs{
  display:flex;gap:4px;padding:4px;background:#e6efea;border-radius:16px;margin:0 0 12px
@@ -1013,7 +1019,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <button type="button" id="cfPrefs">路线偏好</button>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <button type="button" id="cfRecords">我的现场记录 ›</button>
+  <div class="fieldLinks"><button type="button" id="cfAlong">沿途设施与通行 ›</button><button type="button" id="cfRecords">我的现场记录 ›</button></div>
   <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在所选绕行上限内的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>
@@ -1776,6 +1782,48 @@ function campusFuture(rows,solar,ground=null,canopy=null){
 }
 if(typeof module!=='undefined')module.exports=campusFuture
 
+// Closest point along the displayed route in local metres. Proximity does not imply access.
+campusFuture.alongRoute=function(path,features){
+ const result=[]
+ if(path.length<2)return result
+ const segments=[]
+ let offset=0
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)
+  if(!len)continue
+  segments.push({a,b,dx,dy,len,offset})
+  offset+=len
+ }
+ for(const f of features){
+  const line=f[6]?.length>1?f[6]:[[f[4],f[5]]],limit=f[0]==='toilets'?80:15
+  let best=null
+  for(const {a,b,dx,dy,len,offset} of segments){
+   function consider(t,x,y){
+    const gap=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y),at=offset+t*len
+    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y]}
+   }
+   for(let j=0;j<line.length;j++){
+    const [x,y]=line[j],u=x-a[0],v=y-a[1]
+    consider(Math.max(0,Math.min(1,(u*dx+v*dy)/(len*len))),x,y)
+    if(!j)continue
+    const ex=line[j-1][0]-x,ey=line[j-1][1]-y,sq=ex*ex+ey*ey
+    if(!sq)continue
+    const cross=dx*ey-dy*ex
+    if(cross){
+     const t=(u*ey-v*ex)/cross,h=(u*dy-v*dx)/cross
+     if(t>=0&&t<=1&&h>=0&&h<=1)consider(t,a[0]+t*dx,a[1]+t*dy)
+    }
+    for(const t of [0,1]){
+     const h=Math.max(0,Math.min(1,((t*dx-u)*ex+(t*dy-v)*ey)/sq))
+     consider(t,x+h*ex,y+h*ey)
+    }
+   }
+  }
+  if(best)result.push(best)
+ }
+ return result.sort((a,b)=>a.at-b.at||a.gap-b.gap)
+}
+
 ;
 function campusMap(m,data,onPoint){
  const cv=document.querySelector('#map'),ctx=cv.getContext('2d'),plot=document.querySelector('#profile')
@@ -2305,7 +2353,7 @@ function campusMap(m,data,onPoint){
   const rows=read(fieldKey,[])
   return Array.isArray(rows)?rows.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&typeof r.id==='string'&&typeof r.state==='string'):[]
  }
- function renderRecords(id){
+ function renderRecords(id,xy=null){
   const list=$('fieldRows')
   const rows=observations()
   rows.forEach((r,i)=>{
@@ -2322,7 +2370,7 @@ function campusMap(m,data,onPoint){
    }
    list.append(entry)
   })
-  function renderAgain(){id?showFeature(fieldIndex.get(id)):showRecords()}
+  function renderAgain(){id?showFeature(fieldIndex.get(id),xy):showRecords()}
   if(!list.childElementCount)list.textContent='暂无记录'
  }
  function showRecords(){
@@ -2330,11 +2378,40 @@ function campusMap(m,data,onPoint){
   renderRecords()
  }
  $('cfRecords').onclick=showRecords
- function showFeature(f){
+ function gateSource(name){
+  if(name==='凌波门')return '<p>2023-02-27 校方通知曾列出行人通行时段 07:00–22:00。时间可能已调整，出发前请向门岗确认。<a target="_blank" rel="noopener noreferrer" href="https://service.whu.edu.cn/info/1009/3353.htm">查看历史通知</a></p>'
+  if(name==='珞珈门'||name==='弘毅门')return '<p>2024-09-24 校方答疑曾将这里列为公众步行参观入口。访客规则与师生通行不同，请以当日安排为准。<a target="_blank" rel="noopener noreferrer" href="https://service.whu.edu.cn/info/1009/16681.htm">查看访客答疑</a></p>'
+  return '<p>暂无经核实的开放时间，请以现场为准。</p>'
+ }
+ $('cfAlong').onclick=showAlong
+ function showAlong(){
+  const hits=campusFuture.alongRoute(selected?.path.map(i=>pts[i])||[],features)
+  openSheet('沿途设施与通行','<p>按出发顺序列出距路线 15 米内的门点和台阶、80 米内的卫生间。直线距离不代表可达，附近标注也可能位于另一条路上。</p><div id="alongRows"></div>')
+  const list=$('alongRows')
+  if(!hits.length)list.textContent=selected?'附近暂无相关标注，请留意现场。':'请先选择一条路线。'
+  const records=observations()
+  for(const {f,gap,at,xy} of hits){
+   const entry=document.createElement('button'),r=records.find(row=>row.id===featureId(f))
+   entry.innerHTML='<strong>'+esc(f[3]||featureNames[f[0]])+'</strong><small>走约 '+Math.round(at)+' 米 · 离路线约 '+Math.round(gap)+' 米</small>'+(r?'<small>本机记录 · '+cn(r.at).replace('T',' ')+' '+esc(r.state)+'</small>':'')
+   entry.onclick=()=>showFeature(f,xy)
+   list.append(entry)
+  }
+ }
+ function showFeature(f,xy=null){
   const [kind,type,id,name]=f
   openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+esc(type)+' '+esc(id)+'</small><form id="fieldForm"><label>现场看到的情况<select id="fieldState" required><option value="">请选择</option>'+fieldOptions[kind].map(v=>'<option>'+v+'</option>').join('')+'</select></label><button class="primary">记录到本机</button></form><p id="fieldStatus" role="status">只记录此点、所选情况和当前时间，不改变路线。</p><div id="fieldRows"></div>')
   const key=featureId(f)
-  renderRecords(key)
+  if(kind==='gate')$('fieldForm').insertAdjacentHTML('beforebegin',gateSource(name))
+  if(xy){
+   $('fieldForm').insertAdjacentHTML('beforebegin','<div class="fieldLinks"><button id="alongReturn">返回沿途列表</button><button id="alongFocus">在地图上看</button></div>')
+   $('alongReturn').onclick=showAlong
+   $('alongFocus').onclick=()=>{
+    modal.close()
+    if(!shownFeatures.has(kind))$('cfPlaces').querySelector('[data-feature="'+kind+'"]').click()
+    center=xy.slice();zoom=scale=2;request()
+   }
+  }
+  renderRecords(key,xy)
   $('fieldForm').onsubmit=e=>{
    e.preventDefault()
    const state=$('fieldState').value
@@ -2343,7 +2420,7 @@ function campusMap(m,data,onPoint){
     $('fieldStatus').textContent='未保存，请检查本机存储空间。'
     return
    }
-   showFeature(f)
+   showFeature(f,xy)
    $('fieldStatus').textContent='已保存在本机，仅反映记录时的情况。'
   }
  }

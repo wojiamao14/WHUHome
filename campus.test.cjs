@@ -95,3 +95,12 @@ for(const detour of [0,10,20,30,50]){
 const gentleAt=effort=>m.alternatives(a,b,false,{...settings,effort}).find(x=>x.modes.includes(2))
 assert.ok(gentleAt(30).rise<=gentleAt(5).rise+.001)
 console.log('Walk preferences: detour bounds and terrain weighting OK')
+
+const near=future.alongRoute([[0,0],[0,0],[100,0]],[
+ ['gate','node',1,'',20,15,[]],['gate','node',2,'',20,16,[]],
+ ['toilets','node',3,'',40,80,[]],['steps','way',4,'',60,30,[[60,90],[60,-30]]],
+ ['steps','way',5,'',30,12,[[-90,12],[150,12]]]
+])
+assert.deepEqual(near.map(h=>[h.f[2],h.at,h.gap]),[[5,0,12],[1,20,15],[3,40,80],[4,60,0]])
+assert.deepEqual(future.alongRoute([],D.features),[])
+console.log('Along-route proximity bounds, crossing and parallel steps OK')

@@ -350,6 +350,30 @@ await check('preference cancel and reset',`(()=>{
 })()`)
 await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
 await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)
+await check('gate provenance and access scope',`(()=>{
+ const layer=$('cfPlaces').querySelector('[data-feature=gate]')
+ layer.click()
+ for(const [name,article] of [['凌波门','3353'],['弘毅门','16681'],['文澜门',null]]){
+  const gate=DATA.campus.features.find(f=>f[3]===name)
+  if(!mapUI.pickFeature(gate.slice(4,6)))return false
+  const link=$('content').querySelector('a')
+  if(article?link?.href!=='https://service.whu.edu.cn/info/1009/'+article+'.htm':!!link)return false
+  goBack()
+ }
+ layer.click()
+ return !modal.open
+})()`)
+await check('route facilities and map focus',`(()=>{
+ $('cfAlong').click()
+ const hits=campusFuture.alongRoute(selected.path.map(i=>DATA.net.pts[i]),DATA.campus.features)
+ if(!hits.length||$('alongRows').children.length!==hits.length)return false
+ $('alongRows').firstElementChild.click();$('alongReturn').click()
+ $('alongRows').firstElementChild.click();$('alongFocus').click()
+ const active=$('cfPlaces').querySelector('[aria-pressed=true]')
+ if(modal.open||active?.dataset.feature!==hits[0].f[0])return false
+ active.click();mapUI.fit()
+ return selected.path.join()===sunPath
+})()`)
 await check('local field log',`(()=>{
  const gate=DATA.campus.features.find(f=>f[0]==='gate')
  const layer=$('cfPlaces').querySelector('[data-feature=gate]')

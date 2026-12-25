@@ -125,3 +125,45 @@ function campusFuture(rows,solar,ground=null,canopy=null){
  return {buildings,frame,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }
 if(typeof module!=='undefined')module.exports=campusFuture
+
+// Closest point along the displayed route in local metres. Proximity does not imply access.
+campusFuture.alongRoute=function(path,features){
+ const result=[]
+ if(path.length<2)return result
+ const segments=[]
+ let offset=0
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)
+  if(!len)continue
+  segments.push({a,b,dx,dy,len,offset})
+  offset+=len
+ }
+ for(const f of features){
+  const line=f[6]?.length>1?f[6]:[[f[4],f[5]]],limit=f[0]==='toilets'?80:15
+  let best=null
+  for(const {a,b,dx,dy,len,offset} of segments){
+   function consider(t,x,y){
+    const gap=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y),at=offset+t*len
+    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y]}
+   }
+   for(let j=0;j<line.length;j++){
+    const [x,y]=line[j],u=x-a[0],v=y-a[1]
+    consider(Math.max(0,Math.min(1,(u*dx+v*dy)/(len*len))),x,y)
+    if(!j)continue
+    const ex=line[j-1][0]-x,ey=line[j-1][1]-y,sq=ex*ex+ey*ey
+    if(!sq)continue
+    const cross=dx*ey-dy*ex
+    if(cross){
+     const t=(u*ey-v*ex)/cross,h=(u*dy-v*dx)/cross
+     if(t>=0&&t<=1&&h>=0&&h<=1)consider(t,a[0]+t*dx,a[1]+t*dy)
+    }
+    for(const t of [0,1]){
+     const h=Math.max(0,Math.min(1,((t*dx-u)*ex+(t*dy-v)*ey)/sq))
+     consider(t,x+h*ex,y+h*ey)
+    }
+   }
+  }
+  if(best)result.push(best)
+ }
+ return result.sort((a,b)=>a.at-b.at||a.gap-b.gap)
+}
