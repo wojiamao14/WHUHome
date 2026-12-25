@@ -515,9 +515,58 @@ function campusMap(m,data,onPoint){
    }
   }
   if(!found)return false
-  const [kind,type,id,name]=found
-  openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
+  showFeature(found)
   return true
+ }
+ const fieldKey='lx.field.v1'
+ const fieldOptions={gate:['可通过','限制通行','已关闭','标注有误'],steps:['存在台阶','有替代坡道','施工封闭','标注有误'],toilets:['开放','暂未开放','标注有误']}
+ const featureId=f=>f.slice(0,3).join('/')
+ const fieldIndex=new Map(features.map(f=>[featureId(f),f]))
+ function observations(){
+  const rows=read(fieldKey,[])
+  return Array.isArray(rows)?rows.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&typeof r.id==='string'&&typeof r.state==='string'):[]
+ }
+ function renderRecords(id){
+  const list=$('fieldRows')
+  const rows=observations()
+  rows.forEach((r,i)=>{
+   if(id&&r.id!==id)return
+   const f=fieldIndex.get(r.id),entry=document.createElement('div')
+   const name=f?(f[3]||featureNames[f[0]]+' #'+f[2]):'旧地图点'
+   entry.innerHTML='<span>'+esc(name)+' · '+esc(r.state)+'<br><small>'+cn(r.at).replace('T',' ')+'（北京时间）</small></span><button type="button">删除</button>'
+   entry.querySelector('button').onclick=()=>{
+    const fresh=observations()
+    if(JSON.stringify(rows)!==JSON.stringify(fresh)){renderAgain();return}
+    fresh.splice(i,1)
+    if(write(fieldKey,fresh))renderAgain()
+    else $('fieldStatus').textContent='未能删除，请检查本机存储权限。'
+   }
+   list.append(entry)
+  })
+  function renderAgain(){id?showFeature(fieldIndex.get(id)):showRecords()}
+  if(!list.childElementCount)list.textContent='暂无记录'
+ }
+ function showRecords(){
+  openSheet('我的现场记录','<p id="fieldStatus">开启门点、台阶或卫生间图层，点地图上的标记即可记录。仅保存在本机，记录只反映当时情况，不影响选路。</p><div id="fieldRows"></div>')
+  renderRecords()
+ }
+ $('cfRecords').onclick=showRecords
+ function showFeature(f){
+  const [kind,type,id,name]=f
+  openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+esc(type)+' '+esc(id)+'</small><form id="fieldForm"><label>现场看到的情况<select id="fieldState" required><option value="">请选择</option>'+fieldOptions[kind].map(v=>'<option>'+v+'</option>').join('')+'</select></label><button class="primary">记录到本机</button></form><p id="fieldStatus" role="status">只记录此点、所选情况和当前时间，不改变路线。</p><div id="fieldRows"></div>')
+  const key=featureId(f)
+  renderRecords(key)
+  $('fieldForm').onsubmit=e=>{
+   e.preventDefault()
+   const state=$('fieldState').value
+   if(!fieldOptions[kind].includes(state))return
+   if(!write(fieldKey,[{id:key,state,at:Date.now()},...observations()])){
+    $('fieldStatus').textContent='未保存，请检查本机存储空间。'
+    return
+   }
+   showFeature(f)
+   $('fieldStatus').textContent='已保存在本机，仅反映记录时的情况。'
+  }
  }
  function shadePlan(){
   if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN,data.canopy)
@@ -778,7 +827,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)

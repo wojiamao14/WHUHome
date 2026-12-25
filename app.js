@@ -477,6 +477,34 @@ function updateDeadline(){
  else recalc(false)
 }
 $('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
+const prefsKey='lx.walkPrefs.v1'
+const savedWalk=read(prefsKey,null)
+let walkPrefs={detour:[0,10,20,30,50].includes(savedWalk?.detour)?savedWalk.detour:30,effort:[5,13,30].includes(savedWalk?.effort)?savedWalk.effort:13}
+function showWalkPrefs(){
+ const metres=routes[0]?.length
+ openSheet('路线偏好','<form id="walkForm"><label>遮阴路线最多多走<select id="shadeLimit"><option value="0">不绕行</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%（默认）</option><option value="50">50%</option></select></label><p id="walkEstimate"></p><label>缓行路线的起伏偏好<select id="slopeWeight"><option value="5">少绕路</option><option value="13">均衡（默认）</option><option value="30">尽量平缓</option></select></label><p>遮阴按经过时刻比较阴影占比。缓行单独权衡距离、起伏与台阶。避开已标台阶始终优先。</p><button type="button" id="walkReset">恢复默认</button><button class="primary">应用并重新选路</button></form>')
+ const limit=$('shadeLimit'),effort=$('slopeWeight')
+ function hint(){
+  $('walkEstimate').textContent=metres?'最短约 '+Math.round(metres)+' 米，遮阴候选最多约 '+Math.round(metres*(1+Number(limit.value)/100))+' 米。':'以最短路为基准。'
+ }
+ limit.value=walkPrefs.detour;effort.value=walkPrefs.effort;limit.onchange=hint;hint()
+ $('walkReset').onclick=()=>{limit.value=30;effort.value=13;hint()}
+ $('walkForm').onsubmit=e=>{
+  e.preventDefault()
+  walkPrefs={detour:+limit.value,effort:+effort.value}
+  const saved=write(prefsKey,walkPrefs)
+  modal.close()
+  paintWalkPrefs()
+  recalc(false,null,false)
+  if(finder&&selected)drawChoices()
+  if(!saved)toast('存储不足，本次设置仅在当前页面生效')
+ }
+}
+function paintWalkPrefs(){
+ $('cfPrefs').textContent='路线偏好 · 遮阴最多多走 '+walkPrefs.detour+'% · 缓行'+({5:'少绕路',13:'均衡',30:'尽量平缓'})[walkPrefs.effort]+' ›'
+}
+$('walkPrefs').onclick=$('cfPrefs').onclick=showWalkPrefs
+paintWalkPrefs()
 function shadeLabel(r){
  const q=r.shadow
  return !q||q.metres===null?'无直射光':'遮阴约 '+Math.round(q.ratio*100)+'%'
@@ -487,7 +515,7 @@ function routeName(r,join=' / '){
 function recalc(reset=true,departAt=null,persist=true){
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
- const plan=mapUI.shadePlan()
+ const plan={...mapUI.shadePlan(),...walkPrefs}
  if(departAt)plan.time=departAt
  else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
  routes=engine.alternatives(a,b,$('avoid').checked,plan)

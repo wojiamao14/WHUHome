@@ -337,8 +337,34 @@ await check('shade beats shortest',`(()=>{
  if(selected!==r||currentMode!==1||!$('cfAdvice').innerText.includes('遮阴多'))return false
  return r.shadow.ratio>routes[0].shadow.ratio+.20&&r.shadow.parts.some(x=>x.kind==='tree')&&!$('cfKey').hidden&&$('cfRoutes').innerText.includes('遮阴')&&!$('cfRoutes').innerText.includes('树多')
 })()`)
+await check('preference distance cap',`(()=>{
+ $('cfPrefs').click()
+ $('shadeLimit').value='0';$('slopeWeight').value='30';$('walkForm').requestSubmit()
+ return !modal.open&&routes.find(x=>x.modes.includes(1)).length<=routes[0].length+.001&&read(prefsKey,null).effort===30
+})()`)
+await check('preference cancel and reset',`(()=>{
+ $('cfPrefs').click();$('walkReset').click();goBack()
+ if(walkPrefs.detour!==0)return false
+ $('cfPrefs').click();$('walkReset').click();$('walkForm').requestSubmit()
+ return walkPrefs.detour===30&&walkPrefs.effort===13&&routes.find(x=>x.modes.includes(1)).path.join()===sunPath
+})()`)
 await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
 await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)
+await check('local field log',`(()=>{
+ const gate=DATA.campus.features.find(f=>f[0]==='gate')
+ const layer=$('cfPlaces').querySelector('[data-feature=gate]')
+ layer.click()
+ if(!mapUI.pickFeature(gate.slice(4,6)))return false
+ $('fieldState').selectedIndex=1;$('fieldForm').requestSubmit()
+ if(!$('fieldRows').innerText.includes('可通过'))return false
+ goBack();$('cfRecords').click()
+ const rows=read('lx.field.v1',[])
+ if(rows.length!==1||Object.keys(rows[0]).sort().join()!=='at,id,state')return false
+ $('fieldRows').querySelector('button').click()
+ const empty=$('fieldRows').innerText.includes('暂无记录')
+ goBack();layer.click()
+ return empty&&!modal.open&&!read('lx.field.v1',[]).length
+})()`)
 await run('$("cfCompare").open=true;true')
 await pause(300)
 await shot('departure-slots')

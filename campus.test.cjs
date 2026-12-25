@@ -84,3 +84,14 @@ assert.ok(ray.treeHit(1,2,ray.frame(t,'remote')))
 assert.ok(!ray.treeHit(10,2,ray.frame(t,'remote')))
 assert.equal(planted.estimate(path,pts,t+43200000,72,'remote').trees,0)
 console.log('Canopy and continuous route segments OK',shadedWalk.trees)
+
+const settings={model:planted,time:sunny,speed:72,mode:'remote'}
+for(const detour of [0,10,20,30,50]){
+ const routes=m.alternatives(a,b,false,{...settings,detour})
+ const chosen=routes.find(x=>x.modes.includes(1))
+ assert.ok(chosen.length<=routes[0].length*(1+detour/100)+.001)
+ assert.ok(chosen.shadow.ratio>=routes[0].shadow.ratio-1e-8)
+}
+const gentleAt=effort=>m.alternatives(a,b,false,{...settings,effort}).find(x=>x.modes.includes(2))
+assert.ok(gentleAt(30).rise<=gentleAt(5).rise+.001)
+console.log('Walk preferences: detour bounds and terrain weighting OK')

@@ -646,3 +646,15 @@ body.walking{overflow:hidden}
 #cfLeave strong{font-size:19px}
 #cfLeave button{font-weight:600;background:#d7f6dc}
 #classesPage .classDeparture{width:100%;margin-top:8px;min-height:40px;background:#e3f3e9;color:#115446}
+
+#walkPrefs,#campForecast #cfPrefs{color:#14594b;border:0;background:#e6f2eb;font-size:13px;border-radius:12px;padding:9px 12px;min-height:40px}
+#fieldForm label,#walkForm label{display:grid;gap:7px;font-size:15px;font-weight:650}
+#fieldForm select,#walkForm select{font-size:16px;min-height:46px;padding:0 12px;border:1px solid #c4dcd4;border-radius:12px;background:white;color:#114b42;width:100%}
+#walkForm p{font-size:13px;line-height:1.65;color:#475f59}
+#walkReset{background:transparent;color:#14594b;min-height:44px}
+
+#fieldForm{display:grid;gap:12px;margin-top:18px}
+#fieldRows>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ddeae6}
+#fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
+#fieldRows small,#fieldStatus{font-size:13px;color:#526b64}
+#campForecast #cfRecords{color:#14594b;font-size:13px;background:transparent;min-height:40px}

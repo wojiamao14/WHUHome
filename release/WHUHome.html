@@ -648,6 +648,18 @@ body.walking{overflow:hidden}
 #cfLeave strong{font-size:19px}
 #cfLeave button{font-weight:600;background:#d7f6dc}
 #classesPage .classDeparture{width:100%;margin-top:8px;min-height:40px;background:#e3f3e9;color:#115446}
+
+#walkPrefs,#campForecast #cfPrefs{color:#14594b;border:0;background:#e6f2eb;font-size:13px;border-radius:12px;padding:9px 12px;min-height:40px}
+#fieldForm label,#walkForm label{display:grid;gap:7px;font-size:15px;font-weight:650}
+#fieldForm select,#walkForm select{font-size:16px;min-height:46px;padding:0 12px;border:1px solid #c4dcd4;border-radius:12px;background:white;color:#114b42;width:100%}
+#walkForm p{font-size:13px;line-height:1.65;color:#475f59}
+#walkReset{background:transparent;color:#14594b;min-height:44px}
+
+#fieldForm{display:grid;gap:12px;margin-top:18px}
+#fieldRows>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ddeae6}
+#fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
+#fieldRows small,#fieldStatus{font-size:13px;color:#526b64}
+#campForecast #cfRecords{color:#14594b;font-size:13px;background:transparent;min-height:40px}
 /* Shared section header and first-level navigation in both WebViews. */
 .newsSwitch:not([hidden]),#studyTabs,#nav44,#hubTabs{
  display:flex;gap:4px;padding:4px;background:#e6efea;border-radius:16px;margin:0 0 12px
@@ -998,9 +1010,11 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
    <div id="cfReason"></div>
    <button id="cfApply">预览建议时刻</button>
   </section>
+  <button type="button" id="cfPrefs">路线偏好</button>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
-  <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在不超过最短路 1.3 倍的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
+  <button type="button" id="cfRecords">我的现场记录 ›</button>
+  <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在所选绕行上限内的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
   <p>遥感估高取自 Wanben Wu · CNBH-10m 2020（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>，<a href="https://doi.org/10.5281/zenodo.7064268" target="_blank" rel="noopener noreferrer">数据源</a>），取轮廓内有效像元中位数。约 10 米分辨率，可能混入邻楼或遗漏新建建筑。优先采用 OSM 楼高，其次层数。门点可能是内部栅门，开放和无障碍情况请现场确认。</p>
   <p>进入预览时查询武大固定坐标，路线和个人位置留在本机。<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · CC BY 4.0 · 北京时间。逐小时模型预报，温度与云量取出发所在整点，降水量为该小时预计总量。预报缓存满 3 小时停用。</p>
@@ -1023,7 +1037,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
  </section>
  <section class="control">
  <div id="points"><div><label><em></em>从<select id="origin" aria-label="起点"></select></label><label><em></em>到<select id="target" aria-label="终点"></select></label></div><button id="exchange" aria-label="交换起终点"><i data-i="swap"></i></button></div>
- <div class="settings"><label>步速<select id="speed"><option value="55">慢走</option><option value="72" selected>正常</option><option value="90">快走</option></select></label><label><input id="avoid" type="checkbox">避开已标台阶</label></div>
+ <div class="settings"><label>步速<select id="speed"><option value="55">慢走</option><option value="72" selected>正常</option><option value="90">快走</option></select></label><label><input id="avoid" type="checkbox">避开已标台阶</label><button type="button" id="walkPrefs">路线偏好</button></div>
  <div id="options"></div>
  <div class="navLaunch"><button id="navDemo">模拟导航</button><button class="primary" id="guideStart">开始步行导航</button></div>
  <div id="why" aria-live="polite"></div><div id="notice"></div>
@@ -1112,7 +1126,7 @@ function createSense(data){
    for(let [next,e] of adj[curr]){
     let edge=edges[e]
     if(avoid&&edge.steps)continue
-    if(penalty&&(dist[next]<=c+edge.d||metres[curr]+edge.d+penalty.remaining[next]>penalty.limit))continue
+    if(penalty&&(dist[next]<=c+edge.d||(penalty.remaining&&metres[curr]+edge.d+penalty.remaining[next]>penalty.limit)))continue
     const weight=c+(penalty?penalty.cost(curr,next,e,metres[curr]):edge.cost[mode])
     if(weight<dist[next]){if(metres)metres[next]=metres[curr]+edge.d;dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
    }
@@ -1137,7 +1151,13 @@ function createSense(data){
  function alternatives(a,b,avoid=false,plan=null){
   const shortest=route(a,b,0,avoid)
   if(!shortest)return []
-  const gentle=route(a,b,2,avoid)
+  const effort=[5,13,30].includes(plan?.effort)?plan.effort:13
+  const gentle=route(a,b,2,avoid,effort===13?null:{
+   cost(i,j,e){
+    const edge=edges[e]
+    return edge.d+edge.rise*effort+edge.steps*(edge.d*3+7)
+   }
+  })
   const base=[shortest,gentle].filter(Boolean)
   let best=shortest
   if(plan){
@@ -1150,7 +1170,8 @@ function createSense(data){
     return r
    }
    base.forEach(score)
-   const limit=shortest.length*1.3
+   const detour=[0,10,20,30,50].includes(plan.detour)?plan.detour:30
+   const limit=shortest.length*(1+detour/100)
    if(shortest.shadow.metres!==null){
     const remaining=solve(b.id,0,avoid).dist
     const samples=new Map(),proposals=base.slice()
@@ -2273,9 +2294,58 @@ function campusMap(m,data,onPoint){
    }
   }
   if(!found)return false
-  const [kind,type,id,name]=found
-  openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+type+' '+id+'</small>')
+  showFeature(found)
   return true
+ }
+ const fieldKey='lx.field.v1'
+ const fieldOptions={gate:['可通过','限制通行','已关闭','标注有误'],steps:['存在台阶','有替代坡道','施工封闭','标注有误'],toilets:['开放','暂未开放','标注有误']}
+ const featureId=f=>f.slice(0,3).join('/')
+ const fieldIndex=new Map(features.map(f=>[featureId(f),f]))
+ function observations(){
+  const rows=read(fieldKey,[])
+  return Array.isArray(rows)?rows.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&typeof r.id==='string'&&typeof r.state==='string'):[]
+ }
+ function renderRecords(id){
+  const list=$('fieldRows')
+  const rows=observations()
+  rows.forEach((r,i)=>{
+   if(id&&r.id!==id)return
+   const f=fieldIndex.get(r.id),entry=document.createElement('div')
+   const name=f?(f[3]||featureNames[f[0]]+' #'+f[2]):'旧地图点'
+   entry.innerHTML='<span>'+esc(name)+' · '+esc(r.state)+'<br><small>'+cn(r.at).replace('T',' ')+'（北京时间）</small></span><button type="button">删除</button>'
+   entry.querySelector('button').onclick=()=>{
+    const fresh=observations()
+    if(JSON.stringify(rows)!==JSON.stringify(fresh)){renderAgain();return}
+    fresh.splice(i,1)
+    if(write(fieldKey,fresh))renderAgain()
+    else $('fieldStatus').textContent='未能删除，请检查本机存储权限。'
+   }
+   list.append(entry)
+  })
+  function renderAgain(){id?showFeature(fieldIndex.get(id)):showRecords()}
+  if(!list.childElementCount)list.textContent='暂无记录'
+ }
+ function showRecords(){
+  openSheet('我的现场记录','<p id="fieldStatus">开启门点、台阶或卫生间图层，点地图上的标记即可记录。仅保存在本机，记录只反映当时情况，不影响选路。</p><div id="fieldRows"></div>')
+  renderRecords()
+ }
+ $('cfRecords').onclick=showRecords
+ function showFeature(f){
+  const [kind,type,id,name]=f
+  openSheet(name||featureNames[kind],'<p>'+featureNames[kind]+' · 地图标注，开放情况和通行条件请现场确认。</p><small>© OpenStreetMap contributors · '+esc(type)+' '+esc(id)+'</small><form id="fieldForm"><label>现场看到的情况<select id="fieldState" required><option value="">请选择</option>'+fieldOptions[kind].map(v=>'<option>'+v+'</option>').join('')+'</select></label><button class="primary">记录到本机</button></form><p id="fieldStatus" role="status">只记录此点、所选情况和当前时间，不改变路线。</p><div id="fieldRows"></div>')
+  const key=featureId(f)
+  renderRecords(key)
+  $('fieldForm').onsubmit=e=>{
+   e.preventDefault()
+   const state=$('fieldState').value
+   if(!fieldOptions[kind].includes(state))return
+   if(!write(fieldKey,[{id:key,state,at:Date.now()},...observations()])){
+    $('fieldStatus').textContent='未保存，请检查本机存储空间。'
+    return
+   }
+   showFeature(f)
+   $('fieldStatus').textContent='已保存在本机，仅反映记录时的情况。'
+  }
  }
  function shadePlan(){
   if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN,data.canopy)
@@ -2536,7 +2606,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
@@ -3239,6 +3309,34 @@ function updateDeadline(){
  else recalc(false)
 }
 $('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
+const prefsKey='lx.walkPrefs.v1'
+const savedWalk=read(prefsKey,null)
+let walkPrefs={detour:[0,10,20,30,50].includes(savedWalk?.detour)?savedWalk.detour:30,effort:[5,13,30].includes(savedWalk?.effort)?savedWalk.effort:13}
+function showWalkPrefs(){
+ const metres=routes[0]?.length
+ openSheet('路线偏好','<form id="walkForm"><label>遮阴路线最多多走<select id="shadeLimit"><option value="0">不绕行</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%（默认）</option><option value="50">50%</option></select></label><p id="walkEstimate"></p><label>缓行路线的起伏偏好<select id="slopeWeight"><option value="5">少绕路</option><option value="13">均衡（默认）</option><option value="30">尽量平缓</option></select></label><p>遮阴按经过时刻比较阴影占比。缓行单独权衡距离、起伏与台阶。避开已标台阶始终优先。</p><button type="button" id="walkReset">恢复默认</button><button class="primary">应用并重新选路</button></form>')
+ const limit=$('shadeLimit'),effort=$('slopeWeight')
+ function hint(){
+  $('walkEstimate').textContent=metres?'最短约 '+Math.round(metres)+' 米，遮阴候选最多约 '+Math.round(metres*(1+Number(limit.value)/100))+' 米。':'以最短路为基准。'
+ }
+ limit.value=walkPrefs.detour;effort.value=walkPrefs.effort;limit.onchange=hint;hint()
+ $('walkReset').onclick=()=>{limit.value=30;effort.value=13;hint()}
+ $('walkForm').onsubmit=e=>{
+  e.preventDefault()
+  walkPrefs={detour:+limit.value,effort:+effort.value}
+  const saved=write(prefsKey,walkPrefs)
+  modal.close()
+  paintWalkPrefs()
+  recalc(false,null,false)
+  if(finder&&selected)drawChoices()
+  if(!saved)toast('存储不足，本次设置仅在当前页面生效')
+ }
+}
+function paintWalkPrefs(){
+ $('cfPrefs').textContent='路线偏好 · 遮阴最多多走 '+walkPrefs.detour+'% · 缓行'+({5:'少绕路',13:'均衡',30:'尽量平缓'})[walkPrefs.effort]+' ›'
+}
+$('walkPrefs').onclick=$('cfPrefs').onclick=showWalkPrefs
+paintWalkPrefs()
 function shadeLabel(r){
  const q=r.shadow
  return !q||q.metres===null?'无直射光':'遮阴约 '+Math.round(q.ratio*100)+'%'
@@ -3249,7 +3347,7 @@ function routeName(r,join=' / '){
 function recalc(reset=true,departAt=null,persist=true){
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
- const plan=mapUI.shadePlan()
+ const plan={...mapUI.shadePlan(),...walkPrefs}
  if(departAt)plan.time=departAt
  else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
  routes=engine.alternatives(a,b,$('avoid').checked,plan)

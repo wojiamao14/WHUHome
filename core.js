@@ -70,7 +70,7 @@ function createSense(data){
    for(let [next,e] of adj[curr]){
     let edge=edges[e]
     if(avoid&&edge.steps)continue
-    if(penalty&&(dist[next]<=c+edge.d||metres[curr]+edge.d+penalty.remaining[next]>penalty.limit))continue
+    if(penalty&&(dist[next]<=c+edge.d||(penalty.remaining&&metres[curr]+edge.d+penalty.remaining[next]>penalty.limit)))continue
     const weight=c+(penalty?penalty.cost(curr,next,e,metres[curr]):edge.cost[mode])
     if(weight<dist[next]){if(metres)metres[next]=metres[curr]+edge.d;dist[next]=weight;prev[next]=curr;via[next]=e;add(next,weight)}
    }
@@ -95,7 +95,13 @@ function createSense(data){
  function alternatives(a,b,avoid=false,plan=null){
   const shortest=route(a,b,0,avoid)
   if(!shortest)return []
-  const gentle=route(a,b,2,avoid)
+  const effort=[5,13,30].includes(plan?.effort)?plan.effort:13
+  const gentle=route(a,b,2,avoid,effort===13?null:{
+   cost(i,j,e){
+    const edge=edges[e]
+    return edge.d+edge.rise*effort+edge.steps*(edge.d*3+7)
+   }
+  })
   const base=[shortest,gentle].filter(Boolean)
   let best=shortest
   if(plan){
@@ -108,7 +114,8 @@ function createSense(data){
     return r
    }
    base.forEach(score)
-   const limit=shortest.length*1.3
+   const detour=[0,10,20,30,50].includes(plan.detour)?plan.detour:30
+   const limit=shortest.length*(1+detour/100)
    if(shortest.shadow.metres!==null){
     const remaining=solve(b.id,0,avoid).dist
     const samples=new Map(),proposals=base.slice()
