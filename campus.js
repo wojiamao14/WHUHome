@@ -77,6 +77,18 @@ function campusFuture(rows,solar,ground=null,canopy=null){
   }
   return false
  }
+ function shadeAt(x,y,s){
+  if(s.alt<=0)return 'night'
+  let blocked=false
+  for(const wall of near(x,y)){
+   const h=hit(x,y,wall,s)
+   if(h===null)return 'unknown'
+   if(h)blocked=true
+  }
+  if(blocked)return 'building'
+  if(treeHit(x,y,s))return 'tree'
+  return terrainHit(x,y,s)?'hill':'sun'
+ }
  function estimate(path,pts,time,speed,mode,wx=null,trace=false){
   if(![55,72,90].includes(speed))throw Error('步速无效')
   let length=0,shade=0,day=0,inside=0,hills=0,climb=0,energy=0,complete=!!wx
@@ -100,19 +112,13 @@ function campusFuture(rows,solar,ground=null,canopy=null){
     const x0=x+j/n*(u-x),y0=y+j/n*(v-y),x1=x+(j+1)/n*(u-x),y1=y+(j+1)/n*(v-y)
     if(s.alt<=0){if(trace)record('night',x0,y0,x1,y1);continue}
     day+=step
-    let blocked=false,unknown=false
-    for(const wall of near(a,b)){
-     const h=hit(a,b,wall,s)
-     if(h===null){unknown=true;break}
-     if(h)blocked=true
-    }
+    const kind=shadeAt(a,b,s)
     const light=wx?.rows[Math.floor(when/3600000)*3600000]?.sun
     if(!Number.isFinite(light)||light<0||light>1500)complete=false
-    let kind='sun'
-    if(unknown){inside+=step;kind='unknown'}
-    else if(blocked){shade+=step;kind='building'}
-    else if(treeHit(a,b,s)){trees+=step;kind='tree'}
-    else if(terrainHit(a,b,s)){hills+=step;kind='hill'}
+    if(kind==='unknown')inside+=step
+    else if(kind==='building')shade+=step
+    else if(kind==='tree')trees+=step
+    else if(kind==='hill')hills+=step
     else if(complete)energy+=light*step/speed/60
     if(trace)record(kind,x0,y0,x1,y1)
    }
@@ -122,7 +128,7 @@ function campusFuture(rows,solar,ground=null,canopy=null){
    covered:shade+hills+trees,shade:day?Math.round(shade+hills+trees):null,minutes:Math.round((shade+hills+trees)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
- return {buildings,frame,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
+ return {buildings,frame,shadeAt,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }
 if(typeof module!=='undefined')module.exports=campusFuture
 
@@ -144,7 +150,7 @@ campusFuture.alongRoute=function(path,features){
   for(const {a,b,dx,dy,len,offset} of segments){
    function consider(t,x,y){
     const gap=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y),at=offset+t*len
-    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y]}
+    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y],onRoute:[a[0]+t*dx,a[1]+t*dy]}
    }
    for(let j=0;j<line.length;j++){
     const [x,y]=line[j],u=x-a[0],v=y-a[1]

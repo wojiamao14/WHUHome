@@ -151,3 +151,10 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 查阅武大综合事务服务中心原文，凌波门标注历史行人时段，珞珈门和弘毅门区分访客规定，其余门点明确时段未知。日期和原文入口随详情展示，尚无实时开放数据。依据见 DATA_SOURCES.md。
 - python bundle.py、node campus.test.cjs、网页与安卓桥模拟 --future、--core --no-shots 退出 0。日志 delivery/along-unit.log、delivery/along--future.log、delivery/along--native--future.log、delivery/along--core--no-shots.log。覆盖近邻阈值、线段相交、历史来源与未知门点、返回列表与地图联动。尚无现场或真机验收。
 - 下一批建议继续路线实地核验，支持记录遮阴预测与现场差异，避免上传位置或替用户填写观测。未单独发布，留待统一执行完整发布门禁。
+
+## 2026-12-26 夜间 M09 第三批 · 遮阴现场核验工具，本地验收
+
+- 未来预览新增现场核验与遮阴记录。手动点选所选路线，按当前时刻重算该点遮挡，与用户实际观察对照。避免沿用预览日期或假设模型。夜间、建筑内部、离路线过远、超时和取消均不登记。
+- 只在本机记录时间与两项分类，不存点位或行程，支持删除。未采集实地样本，未做真机验收，不推断准确率。详细口径与手测步骤见 DATA_SOURCES.md 和 ACCEPTANCE.md。
+- python bundle.py、campus.test.cjs、guide.test.cjs、forecast.test.cjs、domain.test.cjs、test.cjs，网页与安卓桥模拟 --future、网页 --core --no-shots 均退出 0，日志 delivery/verify-*.log。包括模拟时间与观察、取消、超时、隐私字段和删除回归。
+- 后续继续定位与断网回退。当前三批暂存本机，完整发布门禁、网页与签名 APK 更新及线上校验待统一执行。

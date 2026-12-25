@@ -104,3 +104,10 @@ const near=future.alongRoute([[0,0],[0,0],[100,0]],[
 assert.deepEqual(near.map(h=>[h.f[2],h.at,h.gap]),[[5,0,12],[1,20,15],[3,40,80],[4,60,0]])
 assert.deepEqual(future.alongRoute([],D.features),[])
 console.log('Along-route proximity bounds, crossing and parallel steps OK')
+
+assert.equal(mock.shadeAt(5,-12,f),'building')
+assert.equal(mock.shadeAt(5,5,f),'unknown')
+assert.equal(mock.shadeAt(5,-22,f),'sun')
+assert.equal(mock.shadeAt(5,-12,{alt:-1}),'night')
+assert.deepEqual(near[1].onRoute,[20,0])
+console.log('Shade field check classification and route snapping OK')

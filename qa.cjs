@@ -350,6 +350,39 @@ await check('preference cancel and reset',`(()=>{
 })()`)
 await check('remote coverage',`$('cfModel').value==='remote'&&DATA.campus.rows.filter(b=>b[6]).length>400&&$('cfSource').textContent.includes('遥感补充')`)
 await check('feature layers',`Array.from($('cfPlaces').children).every(b=>{b.click();const on=b.getAttribute('aria-pressed')==='true';b.click();return on&&b.getAttribute('aria-pressed')==='false'})`)
+await check('shade field verification privacy and clock',`(()=>{
+ const now=Date.now,day=Date.parse('2026-06-21T12:00:00+08:00')
+ const key='lx.shadeChecks.v1'
+ try{
+  Date.now=()=>day+12*3600000
+  $('cfVerify').click()
+  if($('cfVerify').getAttribute('aria-pressed')!=='false')return false
+  Date.now=()=>day
+  $('cfVerify').click()
+  if($('cancelVerify').hidden)return false
+  $('cancelVerify').click()
+  if(!$('cancelVerify').hidden)return false
+  $('cfVerify').click();goBack()
+  if($('cfVerify').getAttribute('aria-pressed')!=='false'||page!=='geo')return false
+  $('cfVerify').click()
+  mapUI.verifyPoint([-100,-100])
+  if(modal.open)return false
+  const sample=selected.shadow.parts.find(p=>p.kind==='sun').points
+  const point=sample[0].map((x,j)=>(x+sample[1][j])/2)
+  mapUI.verifyPoint(point)
+  if(!$('shadeSeen')||$('shadeSeen').value)return false
+  $('shadeSeen').value='tree';Date.now=()=>day+121000;$('shadeForm').requestSubmit()
+  if(read(key,[]).length||!$('shadeStatus').innerText.includes('重新选点'))return false
+  goBack();Date.now=()=>day
+  $('cfVerify').click();mapUI.verifyPoint(point);$('shadeSeen').value='sun';$('shadeForm').requestSubmit()
+  const [row]=read(key,[])
+  if(!row||row.at!==day||row.seen!=='sun'||Object.keys(row).sort().join()!=='at,expected,seen')return false
+  goBack();$('cfChecks').click()
+  if(!$('checkRows').innerText.includes(row.expected==='sun'?'遮挡一致':'遮挡不符'))return false
+  $('checkRows').querySelector('button').click();goBack()
+  return read(key,[]).length===0&&selected.path.join()===sunPath
+ }finally{Date.now=now}
+})()`)
 await check('gate provenance and access scope',`(()=>{
  const layer=$('cfPlaces').querySelector('[data-feature=gate]')
  layer.click()

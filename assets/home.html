@@ -650,14 +650,14 @@ body.walking{overflow:hidden}
 #classesPage .classDeparture{width:100%;margin-top:8px;min-height:40px;background:#e3f3e9;color:#115446}
 
 #walkPrefs,#campForecast #cfPrefs{color:#14594b;border:0;background:#e6f2eb;font-size:13px;border-radius:12px;padding:9px 12px;min-height:40px}
-#fieldForm label,#walkForm label{display:grid;gap:7px;font-size:15px;font-weight:650}
-#fieldForm select,#walkForm select{font-size:16px;min-height:46px;padding:0 12px;border:1px solid #c4dcd4;border-radius:12px;background:white;color:#114b42;width:100%}
+#shadeForm label,#fieldForm label,#walkForm label{display:grid;gap:7px;font-size:15px;font-weight:650}
+#shadeForm select,#fieldForm select,#walkForm select{font-size:16px;min-height:46px;padding:0 12px;border:1px solid #c4dcd4;border-radius:12px;background:white;color:#114b42;width:100%}
 #walkForm p{font-size:13px;line-height:1.65;color:#475f59}
 #walkReset{background:transparent;color:#14594b;min-height:44px}
 
-#fieldForm{display:grid;gap:12px;margin-top:18px}
-#fieldRows>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ddeae6}
-#fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
+#shadeForm,#fieldForm{display:grid;gap:12px;margin-top:18px}
+#checkRows>div,#fieldRows>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ddeae6}
+#checkRows button,#fieldRows button{min-height:44px;color:#a13725;background:transparent;flex:none}
 #fieldRows small,#fieldStatus{font-size:13px;color:#526b64}
 #campForecast #cfRecords{color:#14594b;font-size:13px;background:transparent;min-height:40px}
 
@@ -666,6 +666,8 @@ body.walking{overflow:hidden}
 #alongRows{display:grid;gap:7px}
 #alongRows button{text-align:left}
 #alongRows small{display:block;margin-top:4px;color:#47645a}
+
+#cancelVerify:not([hidden]){position:absolute;z-index:4;left:50%;top:60px;transform:translateX(-50%);padding:8px 14px;border-radius:22px;white-space:nowrap;color:white;background:#104e45;box-shadow:0 2px 10px #102e2524;font-size:13px;min-height:40px}
 /* Shared section header and first-level navigation in both WebViews. */
 .newsSwitch:not([hidden]),#studyTabs,#nav44,#hubTabs{
  display:flex;gap:4px;padding:4px;background:#e6efea;border-radius:16px;margin:0 0 12px
@@ -943,6 +945,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="findKinds"></div>
  </div>
  <div id="mapPanel">
+ <button id="cancelVerify" hidden>点选所在路段 · 取消 ×</button>
  <canvas id="map" aria-label="武大局部路线示意图，可拖动和缩放"></canvas>
  <div class="chips" id="layers"><button data-l="0" class="chosen">校园</button><button data-l="1">树木</button><button data-l="2">高程</button><button data-l="3">光照</button><button data-l="4">未来</button></div>
  <div id="navOrientation">
@@ -1019,6 +1022,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <button type="button" id="cfPrefs">路线偏好</button>
   <div id="cfHint" role="status"></div>
   <details id="cfCompare"><summary>比较出发时段 · 降水与遮阴</summary><div id="cfSlots"></div><strong id="cfBest"></strong><br><small>点击切换所选日期的出发时间。柱高表示建筑与地表合计遮挡距离。降水概率取行程跨越各小时的最高值。仅比较有完整预报的未来白天时段，优先无预计降水，再比较降水概率和直射量。</small></details>
+  <div class="fieldLinks"><button id="cfVerify" aria-pressed="false">现场核验遮阴</button><button id="cfChecks">遮阴记录</button></div>
   <div class="fieldLinks"><button type="button" id="cfAlong">沿途设施与通行 ›</button><button type="button" id="cfRecords">我的现场记录 ›</button></div>
   <details><summary>天气、树冠与地形数据说明</summary><p>遮阴路线按预计到达各路段的时刻计算建筑及地表遮挡，在所选绕行上限内的候选中优先遮阴占比最高的走法。比值相同时选短路。夜间沿用最短路。树冠按遥感模型估算。</p><p id="cfSource"></p>
   <p>© OpenStreetMap contributors · ODbL 1.0。轮廓取自校园范围内的闭合建筑，未现场复核。点击楼体可查看原始编号。深绿为标注楼高，浅绿为层数折算，蓝色为遥感估高，灰色为未参与计算，沙色为假设。2.5D 为压缩高度示意。层数按每层 3.2 米换算，假设模式再将未知楼高设为 15 米。</p>
@@ -1733,6 +1737,18 @@ function campusFuture(rows,solar,ground=null,canopy=null){
   }
   return false
  }
+ function shadeAt(x,y,s){
+  if(s.alt<=0)return 'night'
+  let blocked=false
+  for(const wall of near(x,y)){
+   const h=hit(x,y,wall,s)
+   if(h===null)return 'unknown'
+   if(h)blocked=true
+  }
+  if(blocked)return 'building'
+  if(treeHit(x,y,s))return 'tree'
+  return terrainHit(x,y,s)?'hill':'sun'
+ }
  function estimate(path,pts,time,speed,mode,wx=null,trace=false){
   if(![55,72,90].includes(speed))throw Error('步速无效')
   let length=0,shade=0,day=0,inside=0,hills=0,climb=0,energy=0,complete=!!wx
@@ -1756,19 +1772,13 @@ function campusFuture(rows,solar,ground=null,canopy=null){
     const x0=x+j/n*(u-x),y0=y+j/n*(v-y),x1=x+(j+1)/n*(u-x),y1=y+(j+1)/n*(v-y)
     if(s.alt<=0){if(trace)record('night',x0,y0,x1,y1);continue}
     day+=step
-    let blocked=false,unknown=false
-    for(const wall of near(a,b)){
-     const h=hit(a,b,wall,s)
-     if(h===null){unknown=true;break}
-     if(h)blocked=true
-    }
+    const kind=shadeAt(a,b,s)
     const light=wx?.rows[Math.floor(when/3600000)*3600000]?.sun
     if(!Number.isFinite(light)||light<0||light>1500)complete=false
-    let kind='sun'
-    if(unknown){inside+=step;kind='unknown'}
-    else if(blocked){shade+=step;kind='building'}
-    else if(treeHit(a,b,s)){trees+=step;kind='tree'}
-    else if(terrainHit(a,b,s)){hills+=step;kind='hill'}
+    if(kind==='unknown')inside+=step
+    else if(kind==='building')shade+=step
+    else if(kind==='tree')trees+=step
+    else if(kind==='hill')hills+=step
     else if(complete)energy+=light*step/speed/60
     if(trace)record(kind,x0,y0,x1,y1)
    }
@@ -1778,7 +1788,7 @@ function campusFuture(rows,solar,ground=null,canopy=null){
    covered:shade+hills+trees,shade:day?Math.round(shade+hills+trees):null,minutes:Math.round((shade+hills+trees)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
- return {buildings,frame,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
+ return {buildings,frame,shadeAt,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }
 if(typeof module!=='undefined')module.exports=campusFuture
 
@@ -1800,7 +1810,7 @@ campusFuture.alongRoute=function(path,features){
   for(const {a,b,dx,dy,len,offset} of segments){
    function consider(t,x,y){
     const gap=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y),at=offset+t*len
-    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y]}
+    if(gap<=limit&&(!best||gap<best.gap||(gap===best.gap&&at<best.at)))best={f,gap,at,xy:[x,y],onRoute:[a[0]+t*dx,a[1]+t*dy]}
    }
    for(let j=0;j<line.length;j++){
     const [x,y]=line[j],u=x-a[0],v=y-a[1]
@@ -2215,6 +2225,7 @@ function campusMap(m,data,onPoint){
   }
  }
  function set(a,b,list,r,reset=true){
+  if(r!==selected)cancelVerify()
   stopRun();$("play").disabled=!r;
   A=a;B=b;routes=list;selected=r;probe=null;profile=[];dist=0
   document.querySelector('#probe').textContent=r?'拖动剖面，查看沿线位置':'未计算出路线'
@@ -2257,6 +2268,9 @@ function campusMap(m,data,onPoint){
  }
  cv.onpointerup=e=>{
   fingers.delete(e.pointerId)
+  if(first&&!guideActive&&verifying){
+   verifyPoint(world(...first));first=null;return
+  }
   if(first&&!guideActive){let best=18,hit=null
    if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
    if(layer===4&&instant&&pickFeature(world(...first))){first=null;return}
@@ -2345,6 +2359,69 @@ function campusMap(m,data,onPoint){
   showFeature(found)
   return true
  }
+ let verifying=false
+ const checkKey='lx.shadeChecks.v1'
+ const shadeNames={tree:'树荫',building:'楼影',hill:'地形遮挡',sun:'日晒',other:'有阴影，来源不明'}
+ const knownShade=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(shadeNames,k)
+ function checks(){
+  const list=read(checkKey,[])
+  return Array.isArray(list)?list.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&r.at<8640000000000000&&knownShade(r.seen)&&knownShade(r.expected)):[]
+ }
+ function cancelVerify(){
+  if(!verifying)return false
+  verifying=false
+  $('cancelVerify').hidden=true
+  $('cfVerify').setAttribute('aria-pressed','false')
+  $('cfVerify').textContent='现场核验遮阴'
+  cv.style.cursor=''
+  return true
+ }
+ $('cancelVerify').onclick=cancelVerify
+ $('cfVerify').onclick=()=>{
+  if(cancelVerify())return
+  if(!selected||!instant)return toast('请先选择一条有效路线')
+  if(forecast.frame(Date.now(),'remote').alt<=0)return toast('当前已无直射阳光，请在白天现场核验')
+  verifying=true
+  $('cancelVerify').hidden=false
+  $('cfVerify').setAttribute('aria-pressed','true')
+  $('cfVerify').textContent='取消选点'
+  cv.style.cursor='crosshair'
+  cv.scrollIntoView({block:'nearest'})
+  toast('请放大地图，点选路线上你现在所在的位置')
+ }
+ function verifyPoint([x,y]){
+  if(!verifying||!selected||layer!==4)return
+  const spot=campusFuture.alongRoute(selected.path.map(i=>pts[i]),[['probe',null,null,null,x,y,[]]])[0]
+  if(!spot||spot.gap>10||spot.gap*scale>18)return toast('请放大后点选路线，或点取消选点')
+  const at=Date.now(),expected=forecast.shadeAt(...spot.onRoute,forecast.frame(at,'remote'))
+  if(expected==='unknown')return toast('选点落在建筑范围内，请换一个室外路段')
+  cancelVerify()
+  if(expected==='night')return toast('当前已无直射阳光')
+  openSheet('现场核验遮阴','<p>距起点约 '+Math.round(spot.at)+' 米 · '+stamp(at)+' 北京时间</p><p>请在晴天按眼前情况选择。阴天、树影斑驳难辨或不在现场时，请关闭退出。</p><form id="shadeForm"><label>路面实际情况<select id="shadeSeen" required><option value="">请选择</option>'+Object.entries(shadeNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><button class="primary">保存并对照</button></form><p id="shadeStatus" role="status">按选点当下的太阳位置和含遥感估高模型计算，与预览时间无关。本机只记时间、估计和观察，不保存坐标或路线。</p>')
+  $('shadeForm').onsubmit=e=>{
+   e.preventDefault()
+   const seen=$('shadeSeen').value,age=Date.now()-at
+   if(!knownShade(seen))return
+   if(age<0||age>120000){$('shadeStatus').textContent='时间已变化，请关闭后重新选点。';return}
+   if(!write(checkKey,[{at,expected,seen},...checks()])){$('shadeStatus').textContent='未保存，请检查本机存储。';return}
+   showChecks()
+  }
+ }
+ function showChecks(){
+  const rows=checks(),diff=r=>(r.seen==='sun')!==(r.expected==='sun')
+  openSheet('遮阴记录','<p>'+ (rows.length?'本机共 '+rows.length+' 条，其中 '+rows.filter(diff).length+' 条遮挡判断不同。只比较有无遮挡，不评估来源是否正确。':'暂无记录。白天在现场点「现场核验遮阴」，再点地图上的所选路线。')+'</p><div id="checkRows"></div><small id="checkStatus">记录只用于个人对照，不影响选路。</small>')
+  rows.forEach((r,i)=>{
+   const row=document.createElement('div')
+   row.innerHTML='<span><strong>'+(diff(r)?'遮挡不符':'遮挡一致')+'</strong><small>'+cn(r.at).replace('T',' ')+'</small>估计'+esc(shadeNames[r.expected])+' · 现场'+esc(shadeNames[r.seen])+'</span><button>删除</button>'
+   row.querySelector('button').onclick=()=>{
+    if(JSON.stringify(checks())!==JSON.stringify(rows))return showChecks()
+    if(write(checkKey,rows.filter((_,j)=>i!==j)))showChecks()
+    else $('checkStatus').textContent='未能删除，请检查本机存储。'
+   }
+   $('checkRows').append(row)
+  })
+ }
+ $('cfChecks').onclick=()=>{cancelVerify();showChecks()}
  const fieldKey='lx.field.v1'
  const fieldOptions={gate:['可通过','限制通行','已关闭','标注有误'],steps:['存在台阶','有替代坡道','施工封闭','标注有误'],toilets:['开放','暂未开放','标注有误']}
  const featureId=f=>f.slice(0,3).join('/')
@@ -2665,7 +2742,7 @@ function campusMap(m,data,onPoint){
   $('geo').classList.toggle('forecasting',k===4)
   const leaving=layer===4&&k!==4
   layer=k
-  if(leaving){instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
+  if(leaving){cancelVerify();instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
@@ -2683,7 +2760,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
@@ -3001,6 +3078,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
+ if(page==='geo'&&mapUI?.cancelVerify())return true
  if(page==='reader'){
   if(!frame?.contentWindow?.goBack?.())readerAction('back')
   return true

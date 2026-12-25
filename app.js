@@ -92,6 +92,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){modal.close();return true}
+ if(page==='geo'&&mapUI?.cancelVerify())return true
  if(page==='reader'){
   if(!frame?.contentWindow?.goBack?.())readerAction('back')
   return true

@@ -388,6 +388,7 @@ function campusMap(m,data,onPoint){
   }
  }
  function set(a,b,list,r,reset=true){
+  if(r!==selected)cancelVerify()
   stopRun();$("play").disabled=!r;
   A=a;B=b;routes=list;selected=r;probe=null;profile=[];dist=0
   document.querySelector('#probe').textContent=r?'拖动剖面，查看沿线位置':'未计算出路线'
@@ -430,6 +431,9 @@ function campusMap(m,data,onPoint){
  }
  cv.onpointerup=e=>{
   fingers.delete(e.pointerId)
+  if(first&&!guideActive&&verifying){
+   verifyPoint(world(...first));first=null;return
+  }
   if(first&&!guideActive){let best=18,hit=null
    if(scale>=.21)for(let p of m.places){let [x,y]=screen(pts[p.id]),d=Math.hypot(x-first[0],y-first[1]);if(d<best){best=d;hit=p}}
    if(layer===4&&instant&&pickFeature(world(...first))){first=null;return}
@@ -518,6 +522,69 @@ function campusMap(m,data,onPoint){
   showFeature(found)
   return true
  }
+ let verifying=false
+ const checkKey='lx.shadeChecks.v1'
+ const shadeNames={tree:'树荫',building:'楼影',hill:'地形遮挡',sun:'日晒',other:'有阴影，来源不明'}
+ const knownShade=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(shadeNames,k)
+ function checks(){
+  const list=read(checkKey,[])
+  return Array.isArray(list)?list.filter(r=>r&&Number.isSafeInteger(r.at)&&r.at>0&&r.at<8640000000000000&&knownShade(r.seen)&&knownShade(r.expected)):[]
+ }
+ function cancelVerify(){
+  if(!verifying)return false
+  verifying=false
+  $('cancelVerify').hidden=true
+  $('cfVerify').setAttribute('aria-pressed','false')
+  $('cfVerify').textContent='现场核验遮阴'
+  cv.style.cursor=''
+  return true
+ }
+ $('cancelVerify').onclick=cancelVerify
+ $('cfVerify').onclick=()=>{
+  if(cancelVerify())return
+  if(!selected||!instant)return toast('请先选择一条有效路线')
+  if(forecast.frame(Date.now(),'remote').alt<=0)return toast('当前已无直射阳光，请在白天现场核验')
+  verifying=true
+  $('cancelVerify').hidden=false
+  $('cfVerify').setAttribute('aria-pressed','true')
+  $('cfVerify').textContent='取消选点'
+  cv.style.cursor='crosshair'
+  cv.scrollIntoView({block:'nearest'})
+  toast('请放大地图，点选路线上你现在所在的位置')
+ }
+ function verifyPoint([x,y]){
+  if(!verifying||!selected||layer!==4)return
+  const spot=campusFuture.alongRoute(selected.path.map(i=>pts[i]),[['probe',null,null,null,x,y,[]]])[0]
+  if(!spot||spot.gap>10||spot.gap*scale>18)return toast('请放大后点选路线，或点取消选点')
+  const at=Date.now(),expected=forecast.shadeAt(...spot.onRoute,forecast.frame(at,'remote'))
+  if(expected==='unknown')return toast('选点落在建筑范围内，请换一个室外路段')
+  cancelVerify()
+  if(expected==='night')return toast('当前已无直射阳光')
+  openSheet('现场核验遮阴','<p>距起点约 '+Math.round(spot.at)+' 米 · '+stamp(at)+' 北京时间</p><p>请在晴天按眼前情况选择。阴天、树影斑驳难辨或不在现场时，请关闭退出。</p><form id="shadeForm"><label>路面实际情况<select id="shadeSeen" required><option value="">请选择</option>'+Object.entries(shadeNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><button class="primary">保存并对照</button></form><p id="shadeStatus" role="status">按选点当下的太阳位置和含遥感估高模型计算，与预览时间无关。本机只记时间、估计和观察，不保存坐标或路线。</p>')
+  $('shadeForm').onsubmit=e=>{
+   e.preventDefault()
+   const seen=$('shadeSeen').value,age=Date.now()-at
+   if(!knownShade(seen))return
+   if(age<0||age>120000){$('shadeStatus').textContent='时间已变化，请关闭后重新选点。';return}
+   if(!write(checkKey,[{at,expected,seen},...checks()])){$('shadeStatus').textContent='未保存，请检查本机存储。';return}
+   showChecks()
+  }
+ }
+ function showChecks(){
+  const rows=checks(),diff=r=>(r.seen==='sun')!==(r.expected==='sun')
+  openSheet('遮阴记录','<p>'+ (rows.length?'本机共 '+rows.length+' 条，其中 '+rows.filter(diff).length+' 条遮挡判断不同。只比较有无遮挡，不评估来源是否正确。':'暂无记录。白天在现场点「现场核验遮阴」，再点地图上的所选路线。')+'</p><div id="checkRows"></div><small id="checkStatus">记录只用于个人对照，不影响选路。</small>')
+  rows.forEach((r,i)=>{
+   const row=document.createElement('div')
+   row.innerHTML='<span><strong>'+(diff(r)?'遮挡不符':'遮挡一致')+'</strong><small>'+cn(r.at).replace('T',' ')+'</small>估计'+esc(shadeNames[r.expected])+' · 现场'+esc(shadeNames[r.seen])+'</span><button>删除</button>'
+   row.querySelector('button').onclick=()=>{
+    if(JSON.stringify(checks())!==JSON.stringify(rows))return showChecks()
+    if(write(checkKey,rows.filter((_,j)=>i!==j)))showChecks()
+    else $('checkStatus').textContent='未能删除，请检查本机存储。'
+   }
+   $('checkRows').append(row)
+  })
+ }
+ $('cfChecks').onclick=()=>{cancelVerify();showChecks()}
  const fieldKey='lx.field.v1'
  const fieldOptions={gate:['可通过','限制通行','已关闭','标注有误'],steps:['存在台阶','有替代坡道','施工封闭','标注有误'],toilets:['开放','暂未开放','标注有误']}
  const featureId=f=>f.slice(0,3).join('/')
@@ -838,7 +905,7 @@ function campusMap(m,data,onPoint){
   $('geo').classList.toggle('forecasting',k===4)
   const leaving=layer===4&&k!==4
   layer=k
-  if(leaving){instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
+  if(leaving){cancelVerify();instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
@@ -856,7 +923,7 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ return {cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   scope=area?{...area,avoid}:null
   if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
