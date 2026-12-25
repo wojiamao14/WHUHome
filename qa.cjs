@@ -50,6 +50,59 @@ if(process.argv.includes('--reader')){
  }
  await send('Browser.close');return
 }
+// Exercise the actual Pages file over HTTP, with only this artifact exposed on loopback.
+if(flags.includes('--artifact')){
+ const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
+ const html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
+ const server=require('node:http').createServer((req,res)=>{
+  if(req.url!=='/WHUHome/'){res.writeHead(404);res.end();return}
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
+  res.end(html)
+ })
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(new Error('offline fixture'))"})
+ await size(320,640)
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/WHUHome/'})
+ await pause(1100)
+ await check('release footer',`document.querySelector('footer').textContent.includes('${version}')&&page==='lobby'`)
+ if(!native)await check('standalone keys isolated',`(()=>{
+  localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]))
+  return !nowPlans().length&&write('lx.walkPrefs.v1',{detour:10,effort:5})&&!localStorage.getItem('lx.walkPrefs.v1')&&!!localStorage.getItem('whuhome.web.lx.walkPrefs.v1')
+ })()`)
+ await check('save local preference',`(()=>{
+  $('openFuture').click();$('cfPrefs').click()
+  $('shadeLimit').value='20';$('slopeWeight').value='30';$('walkForm').requestSubmit()
+  return !modal.open&&walkPrefs.detour===20
+ })()`)
+ await send('Page.reload');await pause(1100)
+ await check('preferences restored after reload',`walkPrefs.detour===20&&walkPrefs.effort===30&&!nowPlans().length`)
+ await check('midnight course fixture',`(()=>{
+  const at=Date.parse(cn(Date.now()+2*86400000).slice(0,10)+'T00:03:00+08:00')
+  const p={name:'跨日课程与教学楼长名称排版验收'.repeat(3),courseSeries:'qa',id:'qa1',at,until:at+3600000,placeId:byName('万林艺术博物馆').id,location:'万林'}
+  write('whu.plans',[p]);openClasses(at);document.querySelector('.classDeparture').click()
+  $('cfApply').click()
+  return !$('cfLeave').hidden&&$('cfDate').value===cn(at-86400000).slice(0,10)&&$('cfTime').textContent.includes('23:')&&!guideActive
+ })()`)
+ for(const [w,h] of [[320,640],[390,844],[740,360]]){
+  await size(w,h)
+  await run('$("cfLeave").scrollIntoView({block:"center"});true')
+  await check('release layout '+w,`(()=>{
+   const fit=id=>$(id).scrollWidth<=$(id).clientWidth+1
+   return document.documentElement.scrollWidth<=innerWidth&&['cfLeave','cfLive','cfApply','cfPace','campForecast'].every(fit)
+  })()`)
+  await shot('release-'+w)
+  for(const button of ['cfPrefs','cfAlong','cfRecords','cfChecks']){
+   await check(button+' layout '+w,`(()=>{
+    $('${button}').click()
+    const result=modal.open&&modal.scrollWidth<=modal.clientWidth+1&&modal.getBoundingClientRect().height<=innerHeight
+    goBack();return result&&!modal.open
+   })()`)
+  }
+ }
+ await check('course return intact',`goBack()&&page==='classesPage'&&nowPlans().length===1`)
+ server.close()
+ await send('Browser.close');return
+}
 await size(390,884)
 await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiamao14.github.io/WHUHome/':require('url').pathToFileURL(path.resolve(native?'assets/home.html':'release/WHUHome.html')).href})
 await pause(1000)

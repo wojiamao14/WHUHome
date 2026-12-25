@@ -43,3 +43,14 @@ assert.equal(wx.departure({...spec,now:deadline}),null)
 assert.equal(wx.departure({...spec,project:()=>({q:{},wx:null})}).time,now+50*min)
 assert.equal(wx.departure({...spec,project:time=>({q:{energy:time===now+50*min?100:0},wx:{feel:24,chance:0,wet:false}})}).time,now+45*min)
 console.log('Departure: deadlines, rain, timetable conflicts, sun and fallback OK')
+
+const midnight=Date.parse('2027-01-01T00:03:00+08:00')
+const crossYear={deadline:midnight,walk:7,buffer:5,now:midnight-60*min,project:()=>({q:{},wx:null})}
+const latest=midnight-12*min
+assert.equal(wx.departure(crossYear).time,latest)
+assert.equal(wx.departure({...crossYear,now:latest}).time,latest)
+assert.equal(wx.departure({...crossYear,now:latest+1}),null)
+assert.equal(wx.departure({...crossYear,busy:[{at:latest-min,end:latest}]}).arrival,midnight-5*min)
+assert.equal(wx.departure({...crossYear,busy:[{at:latest-min,end:latest+1}]}),null)
+assert.equal(wx.departure({...crossYear,busy:[{at:midnight,end:midnight+min}]}).time,latest)
+console.log('Cross-year departure and exact conflict boundaries OK')

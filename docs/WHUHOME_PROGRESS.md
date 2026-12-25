@@ -189,3 +189,9 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 合并版本配置，新增 python bundle.py --check 和 python verify_release.py。先用旧下载文件确认检查能阻断，再运行 python verify_release.py --stage 同步网页和 APK，复查通过。签名证书与 2.8.0 一致。工具目录 WHU_TOOLCHAIN 为 C:/Users/xiaoz/Documents/Codex/2026-12-17/new-chat/work/apk。
 - python build.py、python scan.test.py、网页及安卓桥模拟全量测试通过。长会话曾断开，现分独立浏览器依次验收核心与跨模块，两组均通过。WHU_REBUILD=1 的 python deliver.py delivery/v29-offline 在临时目录重建验证通过。日志 delivery/v29-build.log、v29-scan.log、v29-stage.log、v29-gate*.log、v29-deliver.log。
 - 当前仅本地待发布。接下来检查实际 Pages 产物、移动端布局与时间边界，并在稳定后统一推送一次，复查线上网页和 APK 哈希。若再改业务源码需重新构建与验收。当前没有现场或安卓真机测试。
+
+## 2026-12-26 夜间第九批 · 发布目录与跨日验收
+
+- 新增 python verify_release.py --ui，在独立 Edge 配置中直接测试 docs/index.html 与签名包对应的安卓入口。对照截图确认窄屏与横屏布局，验证存储隔离、偏好重载、跨日课前建议与四个地图弹窗。
+- python verify_release.py --ui 及 node forecast.test.cjs 均退出 0。证据 delivery/v29-ui-check.log、delivery/v29-boundary.log、release/web-release-320.png、release/native-release-740.png。网页和 APK 哈希与第八批保持一致。未新增业务代码或改动签名文件。
+- 下一批可复查在线天气与离线回退、面向发布的外部数据可用性，并做好线上一致性校验。尚未推送。保留 M10/M11 门禁，避免重复发版。

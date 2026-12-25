@@ -62,6 +62,7 @@ def verify_pages():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", action="store_true")
+    parser.add_argument("--ui", action="store_true", help="Exercise the staged web and Android screens in Edge")
     args = parser.parse_args()
     subprocess.run([sys.executable, 'bundle.py', '--check'], check=True)
     verify_build()
@@ -69,4 +70,7 @@ if __name__ == "__main__":
         pages.prepare()
         shutil.copyfile(candidate, published)
     verify_pages()
+    if args.ui:
+        for flags in ([], ["--native"]):
+            subprocess.run(["node", "qa.cjs", "--artifact", *flags], check=True)
     print("Verified", PACKAGE, VERSION, VERSION_CODE)

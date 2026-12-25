@@ -83,3 +83,9 @@ G、node campus.test.cjs、node qa.cjs --future、node qa.cjs 和 node qa.cjs --
 - 版本与版本号由 release_info.py 提供。python build.py 后、同步下载目录前，python verify_release.py 检出了旧版 docs/Luoxu-P1.apk。python verify_release.py --stage 同步后复查通过。验证项包括源文件与生成文件一致、APK 签名证书、包名、版本、内置资源、网页存储隔离、扩展内容和 README 链接。
 - 网页和安卓桥模拟全量测试的长会话曾在后段断开。默认 node qa.cjs 与 node qa.cjs --native 各自依次执行独立的 --core 与 --cross，两段均须成功退出，断开或失败将中止。使用 --continuous 可诊断单会话。网页和模拟安卓两组完整重跑通过。
 - 归档后在临时目录使用独立测试签名重新构建，对照入口、清单、DEX 和资源表。完整签名 APK 以本地发布证书签发的 docs/Luoxu-P1.apk 为准。
+
+### 发布目录离线验收与跨日回归
+
+运行 python verify_release.py --ui。脚本先校验 APK 内置页面和签名，再分别运行 node qa.cjs --artifact 和 node qa.cjs --native --artifact。测试用回环地址只返回待发布的 docs/index.html 或已与签名包比对的 assets/home.html，模拟离线，使用独立浏览器配置。检查网页和独立珞知存储互不干扰、路线偏好重载、跨日出发时刻与返回课表。以 320×640、390×844、740×360 检查长课程名、步速、提前量、两个操作按钮与四个弹窗。此项不证明首次离线打开网站可用，也不代表 Android 真机通过。
+
+node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前后 1 毫秒、上一日程恰好结束或多占用 1 毫秒、下一日程从上课时刻开始的边界。
