@@ -666,3 +666,9 @@ body.walking{overflow:hidden}
 #alongRows small{display:block;margin-top:4px;color:#47645a}
 
 #cancelVerify:not([hidden]){position:absolute;z-index:4;left:50%;top:60px;transform:translateX(-50%);padding:8px 14px;border-radius:22px;white-space:nowrap;color:white;background:#104e45;box-shadow:0 2px 10px #102e2524;font-size:13px;min-height:40px}
+
+#cfPace{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+#cfPace label{min-width:0;display:grid;gap:4px}
+#cfLeave .fieldLinks{margin:0}
+#cfLeave .fieldLinks button{font-size:13px;padding:7px 4px;min-height:44px}
+#cfLeave #cfLive{background:#d7f6dc}

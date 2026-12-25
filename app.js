@@ -214,7 +214,7 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
+window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();courseArrival();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
 const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,direct_radiation&forecast_days=7&timezone=Asia%2FShanghai'
@@ -318,6 +318,10 @@ function setSelect(el){
  }
 }
 let openingMap=false
+function previousLesson(plan){
+ return nowPlans().filter(x=>x.courseSeries&&x.id!==plan.id&&endOf(x)<=plan.at&&plan.at-endOf(x)<3600000)
+  .sort((a,b)=>endOf(b)-endOf(a))[0]
+}
 function openGeo(plan){
  exitFinder()
  answer('')
@@ -347,7 +351,7 @@ function openGeo(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
   if(p){
-   const prev=plan.courseSeries&&nowPlans().filter(x=>x.courseSeries&&endOf(x)<=plan.at&&plan.at-endOf(x)<3600000).pop()
+   const prev=plan.courseSeries&&previousLesson(plan)
    const from=places.find(x=>x.id===prev?.placeId)
    if(from)$('origin').value=from.n
    $('target').value=p.n
@@ -510,7 +514,7 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
 $('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
 function updateDeadline(){
- if(finder||guideActive||!$('campForecast').hidden)timing()
+ if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
  else recalc(false)
 }
 $('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
@@ -830,16 +834,16 @@ function exitFinder(){
  $('findWhere').value='';$('findList').hidden=true
  clearFix()
 }
-function enterFinder(goal=null,focus=false){
+function enterFinder(goal=null,focus=false,mode=0,lessonId=classOrigin?.courseId){
  openGeo()
- finder={goal,start:null,pending:false,at:0,manual:false}
+ finder={goal,start:null,pending:false,at:0,manual:false,lessonId}
  movePlanner(true)
  $('geo').classList.add('finding')
  if(goal){appendRoutePoint(goal);$('target').value=goal.n}
  $('findWhere').value=goal?.n||''
  $('findClear').hidden=!goal
  $('findList').hidden=true
- currentMode=0
+ currentMode=mode
  mapUI.set(null,goal,[],null,false)
  $('wide').click()
  $('locate').click()
@@ -867,7 +871,17 @@ function finderStatus(message){
  if(ready)drawChoices()
 }
 function manualName(){return finder?.manual&&finder.start?finder.start.n:'我的位置'}
+function courseArrival(){
+ if(!finder?.goal||!finder.start||!selected||guideActive||finder.pending||!finder.lessonId)return
+ const plan=nowPlans().find(p=>p.id===finder.lessonId&&finder.goal.id===p.placeId)
+ if(!plan)return
+ const now=Date.now(),eta=now+engine.estimate(selected,+$('speed').value)*60000
+ const spare=Math.floor((plan.at-eta)/60000)
+ const hint=endOf(plan)<=now?'课程已结束':plan.at<=now?'课程已开始':spare<0?'预计迟到 '+(-spare)+' 分钟':spare<+$('buffer').value?'仅提前 '+spare+' 分钟':'提前 '+spare+' 分钟'
+ $('findStatus').textContent=cn(plan.at).slice(0,10)===cn(now).slice(0,10)?'现在走约 '+cn(eta).slice(11)+' 到楼 · '+hint:stamp(plan.at)+' 上课 · 按现在选路'
+}
 function drawChoices(){
+ courseArrival()
  const box=$('routeChoices')
  box.replaceChildren()
  for(const r of routes){

@@ -53,6 +53,38 @@ if(process.argv.includes('--departure')){
  await check('preview time',`$('cfApply').click();$('cfTime').textContent.includes('13:')&&$('cfHint').textContent.includes('树荫')&&$('cfKey').innerText.includes('楼影')`)
  await run('$("cfLeave").scrollIntoView({block:"center"});true')
  await shot('class-departure')
+ await check('departure pace and buffer',`(()=>{
+  $('cfSpeed').value='55';$('cfSpeed').onchange()
+  $('cfBuffer').value='15';$('cfBuffer').onchange()
+  if($('speed').value!=='55'||$('buffer').value!=='15'||$('cfApply').hidden)return false
+  return /提前 (1[5-9]|[2-9]\\d) 分钟/.test($('cfReason').textContent)&&$('cfFrom').textContent.includes('核对')
+ })()`)
+ await check('class route conflict and previous classroom',`(()=>{
+  const p=nowPlans()[0],prev={...p,id:'qa0',name:'上节课',placeId:byName($('origin').value).id,at:p.at-3600000,until:p.at-60000}
+  write('whu.plans',[prev,p]);$('cfBuffer').onchange()
+  const ok=$('cfApply').hidden&&!$('cfLive').hidden&&$('cfReason').textContent.includes('冲突')&&$('cfFrom').textContent.includes('上节课')
+  write('whu.plans',[p]);$('cfBuffer').onchange()
+  return ok&&!$('cfApply').hidden
+ })()`)
+ await check('selected lesson live routes with manual fallback',`(()=>{
+  Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:(yes,no)=>{window.refuse=no}}})
+  const mode=currentMode,p=nowPlans()[0],from=byName($('origin').value)
+  $('cfLive').click();refuse({code:1})
+  if(finder.goal.id!==p.placeId||finder.start||guideActive||currentMode!==mode)return false
+  manualStart(from)
+  return !guideActive&&!$('routeTray').hidden&&$('findStatus').innerText.includes('上课')&&currentMode===mode
+ })()`)
+ await check('arrival warning uses current walking time',`(()=>{
+  const clock=Date.now,plan=nowPlans()[0],walk=engine.estimate(selected,+$('speed').value)
+  try{
+   Date.now=()=>plan.at-(walk+3)*60000
+   courseArrival()
+   if(!$('findStatus').textContent.includes('仅提前 3 分钟'))return false
+   Date.now=()=>plan.at-(walk-1)*60000
+   courseArrival()
+   return $('findStatus').textContent.includes('预计迟到 1 分钟')
+  }finally{Date.now=clock}
+ })()`)
  await check('return to class','goBack()&&page==="classesPage"&&nowPlans().length===1')
  await send('Browser.close');return
 }

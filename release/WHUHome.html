@@ -668,6 +668,12 @@ body.walking{overflow:hidden}
 #alongRows small{display:block;margin-top:4px;color:#47645a}
 
 #cancelVerify:not([hidden]){position:absolute;z-index:4;left:50%;top:60px;transform:translateX(-50%);padding:8px 14px;border-radius:22px;white-space:nowrap;color:white;background:#104e45;box-shadow:0 2px 10px #102e2524;font-size:13px;min-height:40px}
+
+#cfPace{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+#cfPace label{min-width:0;display:grid;gap:4px}
+#cfLeave .fieldLinks{margin:0}
+#cfLeave .fieldLinks button{font-size:13px;padding:7px 4px;min-height:44px}
+#cfLeave #cfLive{background:#d7f6dc}
 /* Shared section header and first-level navigation in both WebViews. */
 .newsSwitch:not([hidden]),#studyTabs,#nav44,#hubTabs{
  display:flex;gap:4px;padding:4px;background:#e6efea;border-radius:16px;margin:0 0 12px
@@ -1017,7 +1023,9 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
    <small id="cfLesson"></small>
    <strong id="cfWhen"></strong>
    <div id="cfReason"></div>
-   <button id="cfApply">预览建议时刻</button>
+   <small id="cfFrom"></small>
+   <div id="cfPace"><label>步速<select id="cfSpeed"></select></label><label>提前到楼<select id="cfBuffer"></select></label></div>
+   <div class="fieldLinks"><button id="cfApply">预览建议时刻</button><button id="cfLive">从我的位置选路</button></div>
   </section>
   <button type="button" id="cfPrefs">路线偏好</button>
   <div id="cfHint" role="status"></div>
@@ -2547,17 +2555,42 @@ function campusMap(m,data,onPoint){
   }
   $('cfAdvice').textContent=tips.join('。')
  }
+ for(const [local,main] of [['cfSpeed','speed'],['cfBuffer','buffer']]){
+  $(local).innerHTML=$(main).innerHTML
+  $(local).onchange=()=>{
+   $(main).value=$(local).value
+   if(main==='speed')replanPreview()
+   else{timing();suggestDeparture()}
+  }
+ }
  function suggestDeparture(){
   const panel=$('cfLeave'),now=Date.now(),plans=nowPlans()
   const assigned=classOrigin?.courseId
   const lesson=plans.find(p=>p.courseSeries&&p.at>now&&p.placeId===B?.id&&(!assigned||p.id===assigned))
   panel.hidden=!lesson&&!assigned
   if(panel.hidden)return
-  const apply=$('cfApply')
+  const apply=$('cfApply'),live=$('cfLive')
   apply.hidden=true;apply.onclick=null
+  live.hidden=!lesson;live.onclick=null
+  $('cfPace').hidden=!lesson
+  $('cfSpeed').value=$('speed').value
+  $('cfBuffer').value=$('buffer').value
   $('cfLesson').textContent=lesson?lesson.name+' · '+stamp(lesson.at)+' 上课':'课前出发建议'
-  $('cfWhen').textContent=lesson?'请先选择可达的起点':'请选回课程对应的教学楼'
+  const linked=assigned&&plans.find(p=>p.id===assigned)
+  $('cfWhen').textContent=lesson?'请先选择可达的起点':!linked?'课程已移除':linked.at<=now?'已过上课时间':'请选回课程对应的教学楼'
   $('cfReason').textContent=''
+  $('cfFrom').textContent=''
+  if(!lesson)return
+  const previous=previousLesson(lesson)
+  $('cfFrom').textContent=(previous&&previous.placeId===A?.id?'起点与上节课地点一致，请核对。':'请核对上方起点，预览不会自动定位。')+'步行时间不含进楼。'
+  live.onclick=()=>{
+   if(!nowPlans().some(p=>p.id===lesson.id&&p.at===lesson.at&&p.placeId===B.id&&p.at>Date.now())){
+    redrawFuture();return
+   }
+   const destination=B,mode=currentMode
+   enterFinder(destination,false,mode,lesson.id)
+   $('mapPanel').scrollIntoView({block:'start'})
+  }
   if(lesson&&A&&B&&A.id===B.id){
    $('cfWhen').textContent='起点已在目标教学楼'
    $('cfReason').textContent='如需从其他位置出发，请修改上方起点。'
@@ -2569,7 +2602,9 @@ function campusMap(m,data,onPoint){
   const choice=tripWeather.departure({deadline:lesson.at,walk,buffer,busy,now,project:t=>projection(selected,t)})
   if(!choice){
    $('cfWhen').textContent='当前路线没有合适的出发时间'
-   $('cfReason').textContent='步行约 '+walk+' 分钟，需提前 '+buffer+' 分钟到楼。请检查课间空档或换一条更短的路线。'
+   const latest=lesson.at-(walk+buffer)*60000
+   const conflict=busy.some(p=>p.at<lesson.at&&p.end>latest)
+   $('cfReason').textContent='步行约 '+walk+' 分钟，需提前 '+buffer+' 分钟到楼。'+(latest<now?'已过最晚出发时间。':conflict?'与已有日程冲突，请检查课间空档。':'请尝试更短的路线。')
    return
   }
   const {time,arrival:eta,wx,q,complete}=choice
@@ -2746,7 +2781,7 @@ function campusMap(m,data,onPoint){
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
-   if(course&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
+   if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
    else if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else replanPreview()
   }
@@ -3200,7 +3235,7 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
+window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();courseArrival();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
 const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,direct_radiation&forecast_days=7&timezone=Asia%2FShanghai'
@@ -3304,6 +3339,10 @@ function setSelect(el){
  }
 }
 let openingMap=false
+function previousLesson(plan){
+ return nowPlans().filter(x=>x.courseSeries&&x.id!==plan.id&&endOf(x)<=plan.at&&plan.at-endOf(x)<3600000)
+  .sort((a,b)=>endOf(b)-endOf(a))[0]
+}
 function openGeo(plan){
  exitFinder()
  answer('')
@@ -3333,7 +3372,7 @@ function openGeo(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
   if(p){
-   const prev=plan.courseSeries&&nowPlans().filter(x=>x.courseSeries&&endOf(x)<=plan.at&&plan.at-endOf(x)<3600000).pop()
+   const prev=plan.courseSeries&&previousLesson(plan)
    const from=places.find(x=>x.id===prev?.placeId)
    if(from)$('origin').value=from.n
    $('target').value=p.n
@@ -3496,7 +3535,7 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
 $('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
 function updateDeadline(){
- if(finder||guideActive||!$('campForecast').hidden)timing()
+ if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
  else recalc(false)
 }
 $('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
@@ -3816,16 +3855,16 @@ function exitFinder(){
  $('findWhere').value='';$('findList').hidden=true
  clearFix()
 }
-function enterFinder(goal=null,focus=false){
+function enterFinder(goal=null,focus=false,mode=0,lessonId=classOrigin?.courseId){
  openGeo()
- finder={goal,start:null,pending:false,at:0,manual:false}
+ finder={goal,start:null,pending:false,at:0,manual:false,lessonId}
  movePlanner(true)
  $('geo').classList.add('finding')
  if(goal){appendRoutePoint(goal);$('target').value=goal.n}
  $('findWhere').value=goal?.n||''
  $('findClear').hidden=!goal
  $('findList').hidden=true
- currentMode=0
+ currentMode=mode
  mapUI.set(null,goal,[],null,false)
  $('wide').click()
  $('locate').click()
@@ -3853,7 +3892,17 @@ function finderStatus(message){
  if(ready)drawChoices()
 }
 function manualName(){return finder?.manual&&finder.start?finder.start.n:'我的位置'}
+function courseArrival(){
+ if(!finder?.goal||!finder.start||!selected||guideActive||finder.pending||!finder.lessonId)return
+ const plan=nowPlans().find(p=>p.id===finder.lessonId&&finder.goal.id===p.placeId)
+ if(!plan)return
+ const now=Date.now(),eta=now+engine.estimate(selected,+$('speed').value)*60000
+ const spare=Math.floor((plan.at-eta)/60000)
+ const hint=endOf(plan)<=now?'课程已结束':plan.at<=now?'课程已开始':spare<0?'预计迟到 '+(-spare)+' 分钟':spare<+$('buffer').value?'仅提前 '+spare+' 分钟':'提前 '+spare+' 分钟'
+ $('findStatus').textContent=cn(plan.at).slice(0,10)===cn(now).slice(0,10)?'现在走约 '+cn(eta).slice(11)+' 到楼 · '+hint:stamp(plan.at)+' 上课 · 按现在选路'
+}
 function drawChoices(){
+ courseArrival()
  const box=$('routeChoices')
  box.replaceChildren()
  for(const r of routes){
@@ -5919,7 +5968,7 @@ return {f,...LX.contestDates(f,live)}
    act(footer,'移除',()=>remove(p))
    if(place){
     const b=act(footer,'导航到教学楼',()=>{
-     classOrigin={y:scrollY,button:b}
+     classOrigin={y:scrollY,button:b,courseId:p.id}
      enterFinder(place)
     },'classGo')
     b.title=place.n

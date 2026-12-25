@@ -710,17 +710,42 @@ function campusMap(m,data,onPoint){
   }
   $('cfAdvice').textContent=tips.join('。')
  }
+ for(const [local,main] of [['cfSpeed','speed'],['cfBuffer','buffer']]){
+  $(local).innerHTML=$(main).innerHTML
+  $(local).onchange=()=>{
+   $(main).value=$(local).value
+   if(main==='speed')replanPreview()
+   else{timing();suggestDeparture()}
+  }
+ }
  function suggestDeparture(){
   const panel=$('cfLeave'),now=Date.now(),plans=nowPlans()
   const assigned=classOrigin?.courseId
   const lesson=plans.find(p=>p.courseSeries&&p.at>now&&p.placeId===B?.id&&(!assigned||p.id===assigned))
   panel.hidden=!lesson&&!assigned
   if(panel.hidden)return
-  const apply=$('cfApply')
+  const apply=$('cfApply'),live=$('cfLive')
   apply.hidden=true;apply.onclick=null
+  live.hidden=!lesson;live.onclick=null
+  $('cfPace').hidden=!lesson
+  $('cfSpeed').value=$('speed').value
+  $('cfBuffer').value=$('buffer').value
   $('cfLesson').textContent=lesson?lesson.name+' · '+stamp(lesson.at)+' 上课':'课前出发建议'
-  $('cfWhen').textContent=lesson?'请先选择可达的起点':'请选回课程对应的教学楼'
+  const linked=assigned&&plans.find(p=>p.id===assigned)
+  $('cfWhen').textContent=lesson?'请先选择可达的起点':!linked?'课程已移除':linked.at<=now?'已过上课时间':'请选回课程对应的教学楼'
   $('cfReason').textContent=''
+  $('cfFrom').textContent=''
+  if(!lesson)return
+  const previous=previousLesson(lesson)
+  $('cfFrom').textContent=(previous&&previous.placeId===A?.id?'起点与上节课地点一致，请核对。':'请核对上方起点，预览不会自动定位。')+'步行时间不含进楼。'
+  live.onclick=()=>{
+   if(!nowPlans().some(p=>p.id===lesson.id&&p.at===lesson.at&&p.placeId===B.id&&p.at>Date.now())){
+    redrawFuture();return
+   }
+   const destination=B,mode=currentMode
+   enterFinder(destination,false,mode,lesson.id)
+   $('mapPanel').scrollIntoView({block:'start'})
+  }
   if(lesson&&A&&B&&A.id===B.id){
    $('cfWhen').textContent='起点已在目标教学楼'
    $('cfReason').textContent='如需从其他位置出发，请修改上方起点。'
@@ -732,7 +757,9 @@ function campusMap(m,data,onPoint){
   const choice=tripWeather.departure({deadline:lesson.at,walk,buffer,busy,now,project:t=>projection(selected,t)})
   if(!choice){
    $('cfWhen').textContent='当前路线没有合适的出发时间'
-   $('cfReason').textContent='步行约 '+walk+' 分钟，需提前 '+buffer+' 分钟到楼。请检查课间空档或换一条更短的路线。'
+   const latest=lesson.at-(walk+buffer)*60000
+   const conflict=busy.some(p=>p.at<lesson.at&&p.end>latest)
+   $('cfReason').textContent='步行约 '+walk+' 分钟，需提前 '+buffer+' 分钟到楼。'+(latest<now?'已过最晚出发时间。':conflict?'与已有日程冲突，请检查课间空档。':'请尝试更短的路线。')
    return
   }
   const {time,arrival:eta,wx,q,complete}=choice
@@ -909,7 +936,7 @@ function campusMap(m,data,onPoint){
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
-   if(course&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
+   if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
    else if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else replanPreview()
   }

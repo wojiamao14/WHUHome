@@ -63,7 +63,7 @@
    act(footer,'移除',()=>remove(p))
    if(place){
     const b=act(footer,'导航到教学楼',()=>{
-     classOrigin={y:scrollY,button:b}
+     classOrigin={y:scrollY,button:b,courseId:p.id}
      enterFinder(place)
     },'classGo')
     b.title=place.n
