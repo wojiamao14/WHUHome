@@ -670,14 +670,35 @@ function campusMap(m,data,onPoint){
   const t=preview?Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000:NaN
   return {model:forecast,mode:preview?$('cfModel').value:'remote',time:Number.isFinite(t)?t:Date.now(),speed:+$('speed').value}
  }
+ // The slider can fire dozens of inputs per gesture. Commit on release or a short pause.
+ let sliderTimer=null
+ function clearSlider(){
+  clearTimeout(sliderTimer)
+  sliderTimer=null
+  $('cfRoutes').removeAttribute('aria-busy')
+ }
  function replanPreview(){
+  clearSlider()
   if(layer===4&&A&&B&&!guideActive)recalc(false)
   else redrawFuture()
  }
+ // Route identity changes on replan. Do not retain routes after they leave the map.
+ const projections=new WeakMap()
  function projection(route,time){
   const speed=+$('speed').value
   const wx=tripWeather.trip(hourlyWeather,time,route.length*60000/speed)
-  return {time,wx,q:forecast.estimate(route.path,pts,time,speed,instant.mode,wx?hourlyWeather:null)}
+  const weather=wx?hourlyWeather:null
+  const key=time+'|'+speed+'|'+instant.mode
+  let cache=projections.get(route)
+  if(!cache||cache.weather!==weather){
+   cache={weather,items:new Map()}
+   projections.set(route,cache)
+  }
+  if(!cache.items.has(key)){
+   if(cache.items.size>=20)cache.items.delete(cache.items.keys().next().value)
+   cache.items.set(key,forecast.estimate(route.path,pts,time,speed,instant.mode,weather))
+  }
+  return {time,wx,q:cache.items.get(key)}
  }
  function tripSummary(current,choices){
   const wx=current?.wx,q=current?.q
@@ -797,7 +818,7 @@ function campusMap(m,data,onPoint){
  $('cfRefresh').onclick=()=>{forecastRefresh(true);redrawFuture()}
  $('cfCompare').ontoggle=compareTimes
  function redrawFuture(){
-  if(layer!==4)return
+  if(layer!==4||sliderTimer!==null)return
   if(!forecast)shadePlan()
   for(const [local,main] of [['cfA','origin'],['cfB','target']]){
    if($(local).innerHTML!==$(main).innerHTML)$(local).innerHTML=$(main).innerHTML
@@ -848,6 +869,7 @@ function campusMap(m,data,onPoint){
  }
  let followClock=true
  function setFuture(ms,follow=false){
+  clearSlider()
   followClock=follow
   const iso=cn(ms)
   $('cfDate').value=iso.slice(0,10)
@@ -858,7 +880,19 @@ function campusMap(m,data,onPoint){
  }
  $('cfNow').onclick=()=>setFuture(Date.now(),true)
  $('cfLater').onclick=()=>setFuture((instant?.time??Date.now())+7200000)
- $('cfSlider').oninput=$('cfDate').onchange=()=>{followClock=false;replanPreview()}
+ const slider=$('cfSlider')
+ slider.oninput=()=>{
+  followClock=false
+  clearSlider()
+  const mins=+slider.value
+  $('cfTime').textContent=pad(Math.floor(mins/60))+':'+pad(mins%60)+' · 待更新'
+  $('cfRoutes').setAttribute('aria-busy','true')
+  sliderTimer=setTimeout(()=>page==='geo'&&layer===4?replanPreview():clearSlider(),150)
+ }
+ slider.onchange=()=>{
+  if(sliderTimer!==null)replanPreview()
+ }
+ $('cfDate').onchange=()=>{followClock=false;replanPreview()}
  $('cfModel').onchange=replanPreview
  $('cfTilt').onclick=()=>{
   raised=!raised;$('cfTilt').setAttribute('aria-pressed',String(raised));request()
@@ -932,7 +966,7 @@ function campusMap(m,data,onPoint){
   $('geo').classList.toggle('forecasting',k===4)
   const leaving=layer===4&&k!==4
   layer=k
-  if(leaving){cancelVerify();instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
+  if(leaving){clearSlider();cancelVerify();instant=null;if(A&&B&&!guideActive&&!openingMap&&!finder)recalc(false,null,false)}
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)

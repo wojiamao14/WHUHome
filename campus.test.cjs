@@ -111,3 +111,16 @@ assert.equal(mock.shadeAt(5,-22,f),'sun')
 assert.equal(mock.shadeAt(5,-12,{alt:-1}),'night')
 assert.deepEqual(near[1].onRoute,[20,0])
 console.log('Shade field check classification and route snapping OK')
+
+const scoredPaths=new Set()
+const countedModel={estimate(...args){
+ if(args[6]){
+  const key=[args[2],...args[0]].join()
+  assert.ok(!scoredPaths.has(key),'duplicate full-route shade calculation')
+  scoredPaths.add(key)
+ }
+ return planted.estimate(...args)
+}}
+const ranked=m.alternatives(a,b,false,{...settings,model:countedModel})
+assert.ok(scoredPaths.size>=ranked.length&&scoredPaths.size<=4)
+console.log('Distinct route scores',scoredPaths.size)

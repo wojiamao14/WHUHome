@@ -107,10 +107,15 @@ function createSense(data){
   if(plan){
    const {model,time,speed,mode,deadline}=plan
    const depart=r=>deadline?deadline-estimate(r,speed)*60000:time
+   // The shortest, gentle and two shade searches can converge on identical paths.
+   const scored=new Map()
    const score=r=>{
     const start=depart(r)
+    const key=start+'|'+r.path.join()
+    if(scored.has(key)){r.shadow=scored.get(key);return r}
     const q=model.estimate(r.path,pts,start,speed,mode,null,true)
     r.shadow={start,parts:q.parts,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
+    scored.set(key,r.shadow)
     return r
    }
    base.forEach(score)

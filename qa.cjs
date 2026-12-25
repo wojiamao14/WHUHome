@@ -92,7 +92,7 @@ if(process.argv.includes('--weather-live')){
  await run('$("openFuture").click();true')
  for(let i=0;i<65&&await run('waitingWeather');i++)await pause(250)
  await check('live hourly response','tripWeather.usable(hourlyWeather)&&!weatherFailed&&Object.keys(hourlyWeather.rows).length>=24')
- await run(`$('cfDate').value=cn(Date.now()+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput();$('cfCompare').open=true;true`)
+ await run(`$('cfDate').value=cn(Date.now()+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput();$('cfSlider').onchange();$('cfCompare').open=true;true`)
  await pause(300)
  await check('tomorrow at noon',`$('cfConditions').innerText.includes('体感')&&$('cfSlots').innerText.includes('%')&&$('cfHint').innerText.includes('地表')`)
  await shot('weather-live')
@@ -377,8 +377,17 @@ if(process.argv.includes('--future')){
   const series=n=>time.map(()=>n)
   receive(151,JSON.stringify({utc_offset_seconds:28800,current:{time:cn(now),precipitation:0,temperature_2m:25,cloud_cover:24},
    hourly:{time,temperature_2m:series(26),apparent_temperature:series(28),precipitation_probability:series(75),precipitation:series(1),direct_radiation:series(500),cloud_cover:series(55)}}),'')
-  $('cfDate').value=cn(now+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput()
+  $('cfDate').value=cn(now+86400000).slice(0,10);$('cfSlider').value=720;$('cfSlider').oninput();$('cfSlider').onchange()
   return $('cfConditions').innerText.includes('75%')&&$('cfAdvice').innerText.includes('带伞')&&$('cfRoutes').innerText.includes('爬升')&&$('cfHint').innerText.includes('地表')
+ })()`)
+ await check('new forecast invalidates projection cache',`(()=>{
+  const model=mapUI.shadePlan().model,old=model.estimate,cache=hourlyWeather
+  let calls=0
+  model.estimate=(...args)=>{calls++;return old(...args)}
+  try{
+   hourlyWeather={...cache};mapUI.refreshForecast()
+   return calls>0&&$('cfConditions').innerText.includes('75%')
+  }finally{model.estimate=old;hourlyWeather=cache}
  })()`)
  await check('weather fallback','(receive(151,"","offline"),$("cfStatus").innerText.includes("更新失败")&&$("cfConditions").innerText.includes("75%"))')
  await check('weather offline cache, reconnect and stale response',`(()=>{
@@ -406,10 +415,10 @@ if(process.argv.includes('--future')){
    stopWeather('timeout')
   }
  })()`)
- await check('expired forecast','(hourlyWeather.at-=10800001,$("cfSlider").oninput(),$("cfConditions").innerText.includes("离线")&&!$("cfAdvice").innerText.includes("带伞"))')
+ await check('expired forecast','(hourlyWeather.at-=10800001,$("cfSlider").oninput(),$("cfSlider").onchange(),$("cfConditions").innerText.includes("离线")&&!$("cfAdvice").innerText.includes("带伞"))')
  await run('hourlyWeather=null;weatherFailed=false;true')
 }
-await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]||b[6]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
+await check('real forecast','$("cfDate").value="2026-12-21";$("cfSlider").value=900;$("cfSlider").oninput();$("cfSlider").onchange();$("cfSky").textContent.includes(DATA.campus.rows.filter(b=>b[2]||b[3]||b[6]).length+"/"+DATA.campus.rows.length)&&$("cfRoutes").children.length===routes.length')
 await pause(400)
 await shot('campus-future')
 await check('shade beats shortest',`(()=>{
@@ -508,16 +517,40 @@ await run('$("cfCompare").open=true;true')
 await pause(300)
 await shot('departure-slots')
 await check('compare times',`$('cfBest').textContent.length>0&&$('cfSlots').children.length===6&&($('cfSlots').children[2].click(),selected.modes.includes(1)&&selected.path.join()!==sunPath&&($('cfLater').click(),true)&&$('cfTime').innerText.includes('14:00'))`)
-await run('$("cfCompare").open=false;$("cfSlider").value=900;$("cfSlider").oninput();true')
+await run('$("cfCompare").open=false;$("cfSlider").value=900;$("cfSlider").oninput();$("cfSlider").onchange();true')
+await check('slider burst coalesced on release',`(()=>{
+ const slider=$('cfSlider'),old=engine.alternatives
+ let count=0
+ engine.alternatives=(...args)=>{count++;return old(...args)}
+ try{
+  for(let i=0;i<36;i++){slider.value=865+i;slider.dispatchEvent(new Event('input'))}
+  if(count!==0||!$('cfTime').textContent.includes('15:00')||!$('cfRoutes').hasAttribute('aria-busy'))return false
+  slider.dispatchEvent(new Event('change'));slider.dispatchEvent(new Event('change'))
+  return count===1&&!$('cfRoutes').hasAttribute('aria-busy')&&selected.path.join()===sunPath
+ }finally{engine.alternatives=old}
+})()`)
+await run('$("cfSlider").value=865;$("cfSlider").dispatchEvent(new Event("input"));true')
+await pause(320)
+await check('slider idle commit',`!$('cfRoutes').hasAttribute('aria-busy')&&$('cfTime').textContent.includes('14:25')&&cn(selected.shadow.start).endsWith('14:25')`)
+await run('$("cfSlider").value=900;$("cfSlider").oninput();$("cfSlider").onchange();true')
+await check('unchanged projection reuse',`(()=>{
+ const model=mapUI.shadePlan().model,old=model.estimate
+ let calls=0
+ model.estimate=(...args)=>{calls++;return old(...args)}
+ try{
+  mapUI.refreshForecast();mapUI.refreshForecast()
+  return calls===0&&$('cfHint').textContent.includes('树荫')
+ }finally{model.estimate=old}
+})()`)
 await check('future whatif','$("cfModel").value="whatif";$("cfModel").onchange();$("cfTilt").click();$("cfSky").innerText.includes("假设模拟")&&$("cfTime").textContent.includes("15:00")')
 await check('future endpoints','$("cfA").value="武汉大学牌楼";$("cfA").onchange();$("cfB").value="工学部图书馆";$("cfB").onchange();$("cfRoutes").lastElementChild.click();selected===routes.at(-1)&&$("cfB").value===$("target").value')
-await check('night fallback','$("cfSlider").value=0;$("cfSlider").oninput();$("cfSky").textContent.includes("夜间")&&$("cfRoutes").textContent.includes("无直射光")')
+await check('night fallback','$("cfSlider").value=0;$("cfSlider").oninput();$("cfSlider").onchange();$("cfSky").textContent.includes("夜间")&&$("cfRoutes").textContent.includes("无直射光")')
 await check('layer restore','$("cfModel").value="levels";$("cfTilt").click();$("cfNow").click();mapUI.choose(0);$("campForecast").hidden&&goBack()')
 await check('no forecast history','JSON.stringify(read("home.route",null))===previousRoute')
 if(process.argv.includes('--future')){
  for(const w of [320,375,430,768,1366]){
   await size(w,w<500?760:950)
-  await check('campus width '+w,'$("openFuture").click();$("cfModel").value="whatif";$("cfModel").onchange();$("cfSlider").value=540;$("cfSlider").oninput();$("cfTilt").click();document.body.scrollWidth<=innerWidth&&$("campForecast").scrollWidth<=$("campForecast").clientWidth')
+  await check('campus width '+w,'$("openFuture").click();$("cfModel").value="whatif";$("cfModel").onchange();$("cfSlider").value=540;$("cfSlider").oninput();$("cfSlider").onchange();$("cfTilt").click();document.body.scrollWidth<=innerWidth&&$("campForecast").scrollWidth<=$("campForecast").clientWidth')
   await shot('campus-'+w)
   await run('goBack()')
  }
