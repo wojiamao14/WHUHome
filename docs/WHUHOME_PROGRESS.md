@@ -183,3 +183,9 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 未来预览时间轴先更新标签，释放或停顿后再计算。单次选路中合并重复的整条路线遮阴评分。对同一条路线复用最多 20 个时段摘要，天气变化后重新计算。
 - 首轮 --future 测试中的天气样例只发送拖动输入就读取结果，调整为模拟完整释放，并单独验证暂停提交。python bundle.py、campus.test.cjs、网页和安卓桥模拟 --future、网页 --departure、--core --no-shots 通过，日志 delivery/fast-*.log。模拟连续 36 次输入并释放只发起 1 次选路，含重复刷新和预报更新测试。未做真机帧率测试。
 - 下一轮建议整理发布流程和网页、APK 版本一致性自动检查，执行全量回归，排查残留问题后统一发布一次。当前线上 2.8.0，本机七批改动待发布。
+
+## 2026-12-26 夜间第八批 · 2.9.0 候选版本（25），本地发布验收
+
+- 合并版本配置，新增 python bundle.py --check 和 python verify_release.py。先用旧下载文件确认检查能阻断，再运行 python verify_release.py --stage 同步网页和 APK，复查通过。签名证书与 2.8.0 一致。工具目录 WHU_TOOLCHAIN 为 C:/Users/xiaoz/Documents/Codex/2026-12-17/new-chat/work/apk。
+- python build.py、python scan.test.py、网页及安卓桥模拟全量测试通过。长会话曾断开，现分独立浏览器依次验收核心与跨模块，两组均通过。WHU_REBUILD=1 的 python deliver.py delivery/v29-offline 在临时目录重建验证通过。日志 delivery/v29-build.log、v29-scan.log、v29-stage.log、v29-gate*.log、v29-deliver.log。
+- 当前仅本地待发布。接下来检查实际 Pages 产物、移动端布局与时间边界，并在稳定后统一推送一次，复查线上网页和 APK 哈希。若再改业务源码需重新构建与验收。当前没有现场或安卓真机测试。

@@ -2,11 +2,13 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.8.0 · 树冠遮阴与课前出发建议
+## 2.9.0 · 步行偏好、沿途设施与课前选路
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.8.0) · [下载 whuhome 2.8.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.8.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.9.0) · [下载 whuhome 2.9.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.9.0)
 
-在「课表」里给课程关联教学楼，点「查看课前出发建议」。请核对起点和所选路线，预报缺失时仍可查看课表与步速推算的出发时间。
+在「未来预览」设置遮阴绕行上限和缓行偏好，查看沿途设施、历史校门通知及本机现场记录。白天可点选路线核验遮阴，记录不会上传。消息中心支持筛选待核对的变更和查阅赛事日期提取片段。
+
+在「课表」里给课程关联教学楼，点「查看课前出发建议」。可调整步速和提前量，点「从我的位置选路」后再决定是否开始导航。请核对起点和所选路线，预报缺失时仍可查看课表与步速推算的出发时间。
 
 选「遮阴」会按预计经过各路段时的建筑、树冠与地表投影规划。默认在不超过最短路 1.3 倍的候选里优先遮阴占比高的路线。同样遮阴时选更短路线，夜间自动合并到最短路。绿线为树荫、蓝紫为楼影、青色为地表遮挡、橙色为可能日晒、灰色为未知。树冠由 [Meta 与 WRI 高分辨率树冠高度图](https://registry.opendata.aws/dataforgood-fb-forests/) 聚合估算，未逐棵核验。
 
@@ -20,7 +22,7 @@
 
 在「今日速览 → 课表 → 智慧珞珈课表」发起本次同步。在[校方门户](https://zhlj.whu.edu.cn/)自行登录并打开个人课表，保持课程表格可见。首次核对学期和节次后确认。可选自动保存已匹配课程的无冲突变化。登录、验证码仍由校方处理。不会在后台代登录。
 
-- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.8.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
+- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.9.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
 - 仅读取支持的课程表格，按日期和开始时间比对同名课程。完整版学期课表优先，换时段、退课请人工核对旧条目。未识别课程不会清空本地日历。尚未在真实登录页和安卓设备验收，不保证所有校方页面都能识别。此为个人开发的本地工具。
 - 学校页面不提供具体时间时需核对节次。网页版无扩展时仍保留原文件和粘贴入口。
 
@@ -93,7 +95,7 @@
 
 ## 网页部署
 
-GitHub Pages 发布 main 分支的 docs 目录。更新前运行 python bundle.py 和 python pages.py，提交生成的 release/WHUHome.html 和 docs/index.html。后者为在线版设置独立的本地存储键。
+GitHub Pages 发布 main 分支的 docs 目录。网页单独预览可运行 python bundle.py 和 python pages.py。正式发版时在 release_info.py 递增版本和安卓版本号，同步 README 下载链接和演示文档。设置 WHU_TOOLCHAIN 后运行 python build.py，再用 python verify_release.py --stage 核对签名、包名、版本和内置资源，并生成 docs/index.html 和 docs/Luoxu-P1.apk。最后运行 python verify_release.py 复查网页、扩展和 APK。网页使用独立本地存储键。
 
 ### 校园轮廓与周边
 点「全区」查看校界与周边简图。构建直接使用 context.json。要重算轮廓或执行完整交付验证，请额外安装 numpy 和 opencv-python，再运行 python context.py、python bundle.py。data/surround.npy 是周边地表分类，data/avenues.json 仅保留道路等级与折线，查询见 data/context-query.txt。来源与许可详见 WHUHome.md。

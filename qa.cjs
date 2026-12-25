@@ -1,4 +1,17 @@
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
+// Keep the two existing suites independent. Long headless sessions can disconnect
+// near the handoff. Propagate every failure, including a premature browser exit.
+const flags=process.argv.slice(2)
+if(flags.every(arg=>['--native','--no-shots'].includes(arg))){
+ const {spawnSync}=require('child_process')
+ for(const part of ['--core','--cross']){
+  console.log('Running',part,...flags)
+  const result=spawnSync(process.execPath,[__filename,...flags,part],{stdio:'inherit'})
+  if(result.error)throw result.error
+  if(result.status!==0)process.exit(result.status||1)
+ }
+ process.exit(0)
+}
 const native=process.argv.includes('--native'),name=native?'native':'web'
 const folder=fs.mkdtempSync(path.join(require('os').tmpdir(),'whu-test-'))
 const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--enable-precise-memory-info','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{windowsHide:true})

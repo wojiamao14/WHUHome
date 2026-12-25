@@ -1,10 +1,20 @@
+from release_info import VERSION, VERSION_CODE
 from pathlib import Path as P
 from split_luo import embedded
 import json,base64,sys,zipfile,hashlib
 def read(n):return P(n).read_text(encoding='utf-8-sig')
-def write(n,s):P(n).write_text(s,encoding='utf8')
-for dir in ['assets','classes','dex','res/drawable','src','original','release']:P(dir).mkdir(exist_ok=True,parents=True)
-if P('../apk').exists() and not P('original/luo.html').exists():
+check='--check' in sys.argv
+def emit(n,data):
+ path=P(n)
+ if check:
+  if not path.exists() or path.read_bytes()!=data:raise SystemExit('Stale generated file: '+n)
+ else:path.write_bytes(data)
+def write(n,s):
+ import os
+ emit(n,s.replace('\n',os.linesep).encode('utf8'))
+if not check:
+ for dir in ['assets','classes','dex','res/drawable','src','original','release']:P(dir).mkdir(exist_ok=True,parents=True)
+if not check and P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
 data={k:json.loads(read(f+'.json')) for k,f in [('canopy','canopy'),('campus','campus-buildings'),('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup')]}
@@ -16,19 +26,19 @@ snapshot=read('original/browser.html')
 rows=json.JSONDecoder().raw_decode(snapshot.split('const items=',1)[1])[0]
 data['notices']=[{k:v for k,v in row.items() if k in ('t','d','u','s','c','deadline','event','body','digest')} for row in rows]
 data['noticeFeed']=snapshot.split("const FEED='",1)[1].split("'",1)[0]
-P('assets/schedule-table.js').write_bytes(P('schedule-table.js').read_bytes())
+emit('assets/schedule-table.js',P('schedule-table.js').read_bytes())
 for native in (True,False):
- content=read('home.html')
+ content=read('home.html').replace('{{WHU_VERSION}}', VERSION)
  blob='' if native else base64.b64encode(embedded('browser')).decode()
  for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('hub.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
-P('assets/index.html').write_bytes(embedded('luo'))
+emit('assets/index.html',embedded('luo'))
 
 def transform(s):return s.replace('cn.whuknow.campus','cn.whuhome.preview')
 s=transform(read('original/AndroidManifest.xml'))
-s=s.replace('versionCode="13"','versionCode="24"').replace('versionName="4.5.0"','versionName="2.8.0"').replace('android:label="珞知"','android:label="WHUHome"')
+s=s.replace('versionCode="13"',f'versionCode="{VERSION_CODE}"').replace('versionName="4.5.0"',f'versionName="{VERSION}"').replace('android:label="珞知"','android:label="WHUHome"')
 s=s.replace('<activity android:name=".Main" android:exported="true"','<activity android:name=".Main" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Home" android:exported="true"')
 s=s.replace('<activity android:name=".Reader"', '<activity android:name=".School" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>\n<activity android:name=".Reader"')
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
