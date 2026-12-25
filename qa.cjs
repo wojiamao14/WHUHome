@@ -324,6 +324,31 @@ if(process.argv.includes('--future')){
   return $('cfConditions').innerText.includes('75%')&&$('cfAdvice').innerText.includes('带伞')&&$('cfRoutes').innerText.includes('爬升')&&$('cfHint').innerText.includes('地表')
  })()`)
  await check('weather fallback','(receive(151,"","offline"),$("cfStatus").innerText.includes("更新失败")&&$("cfConditions").innerText.includes("75%"))')
+ await check('weather offline cache, reconnect and stale response',`(()=>{
+  const original=window.fetch,bridge=window.Campus?.request,cache=hourlyWeather
+  try{
+   Object.defineProperty(navigator,'onLine',{configurable:true,value:false})
+   updateWeather(false)
+   if(waitingWeather||!$('cfStatus').innerText.includes('缓存')||!$('cfConditions').innerText.includes('75%'))return false
+   window.fetch=()=>new Promise(()=>{})
+   if(native)Campus.request=()=>{}
+   Object.defineProperty(navigator,'onLine',{configurable:true,value:true})
+   window.dispatchEvent(new Event('online'))
+   const first=weatherRequest?.id
+   if(!waitingWeather||!(first<0))return false
+   window.dispatchEvent(new Event('offline'))
+   if(waitingWeather||weatherRequest)return false
+   updateWeather(false)
+   receive(first,'','offline')
+   if(!waitingWeather||weatherRequest.id===first)return false
+   stopWeather('timeout')
+   return !waitingWeather&&!$('cfRefresh').disabled&&hourlyWeather===cache
+  }finally{
+   delete navigator.onLine;window.fetch=original
+   if(native)Campus.request=bridge
+   stopWeather('timeout')
+  }
+ })()`)
  await check('expired forecast','(hourlyWeather.at-=10800001,$("cfSlider").oninput(),$("cfConditions").innerText.includes("离线")&&!$("cfAdvice").innerText.includes("带伞"))')
  await run('hourlyWeather=null;weatherFailed=false;true')
 }
@@ -614,6 +639,26 @@ await check('no auto launch','gYes(testCoords(9));!guideActive&&selected.path[0]
 await check('stale fix refresh','finder.at=0;$("findGo").click();gYes(testCoords(8));!guideActive&&!$("routeTray").hidden')
 await check('trial chosen',' $("findTrial").click();nav.demo&&goBack()')
 await check('denied prevents launch','home();$("sense").click();chooseDestination(places[0]);gNo({code:1});!guideActive&&!finder.start&&$("findStatus").textContent.includes("权限")')
+await check('failed fix preserves manual choice',`(()=>{
+ manualStart(places[1]);$('locate').click()
+ const delayed=gYes
+ gNo({code:3});delayed(testCoords(8))
+ return finder.manual&&finder.start===places[1]&&selected.path[0]===places[1].id&&!guideActive&&!$('routeTray').hidden
+})()`)
+await check('old location requires explicit confirmation',`(()=>{
+ $('locate').click();gYes(testCoords(9));$('locate').click();gYes({coords:null})
+ if(finder.start||!$('routeTray').hidden||guideActive)return false
+ $('findOrigin').click()
+ if(!$('reusePoint')||!$('reusePoint').textContent.includes('非实时'))return false
+ $('reusePoint').click()
+ return finder.manual&&finder.start.id===900&&!guideActive&&!finder.previous
+})()`)
+await check('expired previous point blocked',`(()=>{
+ $('locate').click();gYes(testCoords(9));$('locate').click();gNo({code:3})
+ $('findOrigin').click();finder.previous.at-=16*60000;$('reusePoint').click()
+ $('findOrigin').click();const blocked=!$('reusePoint')&&!finder.start;goBack()
+ return blocked&&!guideActive
+})()`)
 await check('manual fallback','manualStart(places[1]);$("findGo").click();guideActive&&selected.path[0]===places[1].id&&goBack()')
 await check('preview from route','home();$("sense").click();manualStart(places[0]);chooseDestination(places[1]);$("routeGrip").click();$("cfTrip").click();!finder&&!$("campForecast").hidden&&$("cfA").value===places[0].n&&$("cfB").value===places[1].n')
 await check('explicit planner','home();$("sense").click();window.lateFix=gYes;manualStart(places[0]);chooseDestination(places[1]);$("routeGrip").click();$("walkTools").click();lateFix(testCoords(15));!finder&&!fixPoint&&document.activeElement===$("ask")')
@@ -625,6 +670,15 @@ await run('window.coordAt=(i,accuracy,dx=0)=>{let {mx,my,west,north}=DATA.raster
 await run('ask("从梅园食堂到万林艺术博物馆，树多些");true')
 await check('guide start','$("guideStart").click();guideActive&&typeof gWatch==="function"&&!$("guideBar").hidden&&$("guideStart").hidden')
 await check('expired watch','gWatch({...coordAt(selected.path[0],10),timestamp:Date.now()-30000});nav.stale&&$("navMain").innerText.includes("过期")')
+await check('GPS dropout and reordered samples',`(()=>{
+ const at=Date.now(),i=selected.path[0]
+ gWatch({coords:null})
+ if(!nav.stale||!$('navMain').innerText.includes('不完整'))return false
+ gWatch({...coordAt(i,10),timestamp:at})
+ const previous=guideLastXY
+ gWatch({...coordAt(i,10,65),timestamp:at-1000})
+ return !nav.stale&&guideLastXY===previous&&nav.count===0
+})()`)
 await check('guide progress','gWatch(coordAt(selected.path[0],10));$("guideInfo").textContent.includes("剩余")||$("guideInfo").textContent.includes("前方")')
 await run(`window.feedBearing=d=>{
  if(native)window.campusBearing(window.sensorSession,d)

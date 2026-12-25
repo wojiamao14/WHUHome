@@ -687,7 +687,7 @@ function campusMap(m,data,onPoint){
   $('cfConditions').textContent=wx?wx.temp+'℃ · 体感 '+Math.round(wx.feel)+'℃ · '+(wx.hours>1?'最高降水概率 ':'降水概率 ')+wx.chance+'%':
    !current?'请选择路线':!valid?(waitingWeather?'正在获取校园预报':'暂无有效预报 · 离线推演'):'所选时段超出预报范围'
   $('cfStatus').textContent=(wx?'云量 '+wx.cloud+'% · '+wx.rain+' mm · ':'')+
-   (weatherFailed?'更新失败 · ':'')+(valid?'Open-Meteo · '+stamp(hourlyWeather.at)+' 获取':'仅使用地形和太阳位置')
+   (navigator.onLine===false?'离线 · ':weatherFailed?'更新失败 · ':'')+(valid?((weatherFailed||navigator.onLine===false)?'缓存 · ':'')+'Open-Meteo · '+stamp(hourlyWeather.at)+' 获取':'仅推演路线和遮阴')
   const tips=[]
   if(wx){
    if(wx.wet||wx.chance>=50)tips.push(wx.wet?'预计途中有降水，建议带伞':'降水概率较高，建议带伞')

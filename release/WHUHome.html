@@ -2524,7 +2524,7 @@ function campusMap(m,data,onPoint){
   $('cfConditions').textContent=wx?wx.temp+'℃ · 体感 '+Math.round(wx.feel)+'℃ · '+(wx.hours>1?'最高降水概率 ':'降水概率 ')+wx.chance+'%':
    !current?'请选择路线':!valid?(waitingWeather?'正在获取校园预报':'暂无有效预报 · 离线推演'):'所选时段超出预报范围'
   $('cfStatus').textContent=(wx?'云量 '+wx.cloud+'% · '+wx.rain+' mm · ':'')+
-   (weatherFailed?'更新失败 · ':'')+(valid?'Open-Meteo · '+stamp(hourlyWeather.at)+' 获取':'仅使用地形和太阳位置')
+   (navigator.onLine===false?'离线 · ':weatherFailed?'更新失败 · ':'')+(valid?((weatherFailed||navigator.onLine===false)?'缓存 · ':'')+'Open-Meteo · '+stamp(hourlyWeather.at)+' 获取':'仅推演路线和遮阴')
   const tips=[]
   if(wx){
    if(wx.wet||wx.chance>=50)tips.push(wx.wet?'预计途中有降水，建议带伞':'降水概率较高，建议带伞')
@@ -3210,12 +3210,36 @@ function forecastRefresh(force=false){
  updateWeather(false)
 }
 let weather=read('home.weather',null),waitingWeather=false
-function fresh(){return weather&&Math.abs(Date.now()-weather.time)<5400000}
+// Reserve negative bridge IDs for weather so a late reply cannot replace a newer forecast.
+let weatherSequence=0,weatherRequest=null
+function stopWeather(reason){
+ const active=weatherRequest
+ if(!active)return
+ active.controller?.abort()
+ receive(active.id,'',reason)
+}
+window.addEventListener('offline',()=>{
+ stopWeather('offline')
+ showWeather()
+ if(page==='geo'&&!$('campForecast').hidden)mapUI?.refreshForecast()
+})
+window.addEventListener('online',()=>{
+ showWeather()
+ if(page==='geo'&&!$('campForecast').hidden&&!document.hidden){
+  if(weatherFailed||!tripWeather.usable(hourlyWeather))forecastRefresh(true)
+  else mapUI?.refreshForecast()
+ }
+})
+function fresh(){return weather&&[weather.time,weather.temperature,weather.rain,weather.cloud].every(Number.isFinite)&&Math.abs(Date.now()-weather.time)<5400000}
 function showWeather(){
- $('weather').querySelector('span').textContent=waitingWeather?'查询中…':fresh()?weather.temperature+'°C · '+(weather.rain>0?'有降水':weather.cloud>75?'云量较多':'暂无降水'):'查看校园天气'
+ $('weather').querySelector('span').textContent=waitingWeather?'查询中…':fresh()?(navigator.onLine===false?'缓存 · ':'')+weather.temperature+'°C · '+(weather.rain>0?'有降水':weather.cloud>75?'云量较多':'暂无降水'):'查看校园天气'
 }
 function receive(id,text,err){
- if(id!==151){window.lxReceive?.(id,text,err);return}
+ if(id<0){
+  if(id!==weatherRequest?.id)return
+  clearTimeout(weatherRequest.timer)
+  weatherRequest=null
+ }else if(id!==151){window.lxReceive?.(id,text,err);return}
  waitingWeather=false
  try{
   if(err)throw Error(err)
@@ -3228,19 +3252,31 @@ function receive(id,text,err){
   if(decoded){hourlyWeather=decoded;write('lx.hourly.v1',decoded)}
   weatherFailed=!decoded
   if(weatherDialog&&page==='lobby'&&!modal.open)weatherSheet()
- }catch{weatherFailed=true;if(weatherDialog)toast('天气暂不可用，仍可离线规划路线')}
+ }catch{
+  weatherFailed=true
+  if(weatherDialog&&fresh()&&page==='lobby'&&!modal.open)weatherSheet()
+  else if(weatherDialog)toast('天气暂不可用，仍可离线规划路线')
+ }
  weatherDialog=false;showWeather();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
 }
 function updateWeather(dialog=true){
  weatherDialog=weatherDialog||dialog
  if(waitingWeather)return
  waitingWeather=true;weatherTried=Date.now();showWeather()
- if(native){try{Campus.request(151,WEATHER,'','')}catch{receive(151,'','offline')}return}
- const controller=new AbortController(),guard=setTimeout(()=>controller.abort(),14000)
- fetch(WEATHER,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>receive(151,s,'')).catch(()=>receive(151,'','offline')).finally(()=>clearTimeout(guard))
+ const id=--weatherSequence
+ const request=weatherRequest={id}
+ if(navigator.onLine===false)return stopWeather('offline')
+ request.timer=setTimeout(()=>{if(weatherRequest===request)stopWeather('timeout')},15000)
+ try{
+  if(native){Campus.request(id,WEATHER,'','');return}
+  request.controller=new AbortController()
+  fetch(WEATHER,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:request.controller.signal})
+   .then(r=>{if(!r.ok)throw Error();return r.text()})
+   .then(s=>receive(id,s,'')).catch(()=>receive(id,'','offline'))
+ }catch{receive(id,'','offline')}
 }
 function weatherSheet(){
- openSheet('校园天气','<p>'+weather.temperature+' ℃　·　降水 '+weather.rain+' mm　·　云量 '+weather.cloud+'%</p><p>时间 '+stamp(weather.time)+'（北京）</p><small>Open-Meteo 模型数据，使用武大固定坐标。不能反映某条小路的实况。</small><button class="primary" id="again">刷新天气</button>')
+ openSheet('校园天气',(navigator.onLine===false||weatherFailed?'<p>正在显示本机缓存，请留意预报时间。</p>':'')+'<p>'+weather.temperature+' ℃　·　降水 '+weather.rain+' mm　·　云量 '+weather.cloud+'%</p><p>时间 '+stamp(weather.time)+'（北京）</p><small>Open-Meteo 模型数据，使用武大固定坐标。不能反映某条小路的实况。</small><button class="primary" id="again">刷新天气</button>')
  $('again').onclick=()=>{modal.close();updateWeather()}
 }
 $('weather').onclick=()=>fresh()?weatherSheet():updateWeather()
@@ -3527,7 +3563,7 @@ function renderRoutes(reset,persist=true){
   $('navGoal').textContent='去 '+b.n
   $('navStats').textContent=engine.estimate(selected,speed)+' 分钟 · '+Math.round(selected.length)+' 米 · '+(currentMode===1?shadeLabel(selected):modes[currentMode])
  }
- if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
+ if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY&&!nav?.stale){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
  $('notice').textContent=''
  if(!selected){
   $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
@@ -3614,6 +3650,7 @@ $('locate').onclick=()=>{
  clearFix()
  if(finder){
   selected=null;routes=[];routePlan=null
+  if(finder.start)finder.previous={point:finder.start,manual:finder.manual,at:finder.at}
   finder.start=null;finder.manual=false;finder.pending=true
   mapUI.set(null,finder.goal,[],null,false)
   finderStatus('正在获取你的位置…')
@@ -3631,8 +3668,9 @@ $('locate').onclick=()=>{
   if(id!==fixId)return
   finish(e.code===1?'未获得定位权限。可在系统或浏览器设置中允许定位，也可在地图上点选起点。':e.code===3?'定位超时。请移至室外重试，或点选起点。':'无法获取位置，请检查系统定位服务或点选起点。')
  }
- function found({coords:c,timestamp}){
+ function found({coords:c,timestamp}={}){
   if(id!==fixId)return
+  if(!c||![c.latitude,c.longitude,c.accuracy].every(Number.isFinite))return fail({})
   if(Number.isFinite(timestamp)&&Math.abs(Date.now()-timestamp)>30000)return finish('定位时间过旧，请重新定位或手动选点。')
   const {west,north,mx,my,w,h}=DATA.raster
   const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
@@ -3851,10 +3889,16 @@ function finderFix(msg,xy,accuracy){
  if(!f||guideActive)return
  f.pending=false
  if(!fixPoint||accuracy>40){
-  finderStatus(fixPoint?'定位精度不足，请重新定位或选择起点':msg.replace('，已保留原路线',''))
+  if(f.previous?.manual){
+   const p=f.previous.point
+   manualStart(p)
+   toast('定位未成功，已保留手选起点「'+p.n+'」')
+   return
+  }
+  finderStatus(reusablePoint(f)?'定位未成功，可在「选起点」中确认上次路点':fixPoint?'定位精度不足，请重新定位或选择起点':msg.replace('，已保留原路线',''))
   return
  }
- f.start=fixPoint;f.xy=xy;f.acc=accuracy;f.at=Date.now()
+ f.previous=null;f.start=fixPoint;f.xy=xy;f.acc=accuracy;f.at=Date.now()
  f.label='我的位置 · 精度约 '+Math.ceil(accuracy)+' 米'
  appendRoutePoint(f.start)
  $('origin').value=f.start.n
@@ -3954,7 +3998,7 @@ $('walkTools').onclick=()=>{
 function manualStart(p){
  const f=finder
  clearFix()
- f.pending=false;f.manual=true;f.start=p;f.label='从 '+p.n+' 出发'
+ f.previous=null;f.pending=false;f.manual=true;f.start=p;f.label='从 '+p.n+' 出发'
  appendRoutePoint(p);$('origin').value=p.n
  $('findList').hidden=true
  mapUI.set(null,f.goal,[],null,false)
@@ -3962,8 +4006,26 @@ function manualStart(p){
  finderStatus(f.label)
  if(f.goal)chooseDestination(f.goal)
 }
+function reusablePoint(f){
+ const prior=f?.previous
+ if(!prior||prior.manual)return null
+ const age=Date.now()-prior.at
+ return age>=0&&age<=15*60000?prior:null
+}
 $('findOrigin').onclick=()=>{
  openSheet('选择起点','<div class="lx"><button id="usePosition">重新定位</button><label>校园地点<select id="manualSpot"><option value="">请选择起点</option></select></label><p>也可关闭此面板，在地图上点选路口。</p></div>')
+ const prior=reusablePoint(finder)
+ if(prior){
+  const button=document.createElement('button')
+  button.textContent='手动使用 '+stamp(prior.at)+' 的'+prior.point.n+'（非实时）'
+  button.id='reusePoint'
+  button.onclick=()=>{
+   modal.close()
+   if(reusablePoint(finder)!==prior)return toast('上次路点已失效，请重新选择起点')
+   manualStart(prior.point)
+  }
+  $('usePosition').after(button)
+ }
  setSelect($('manualSpot'))
  $('manualSpot').onchange=e=>{const p=byName(e.target.value);if(p){modal.close();manualStart(p)}}
  $('usePosition').onclick=()=>{modal.close();$('locate').click()}
@@ -4345,10 +4407,13 @@ function beginNav(demo){
  try{
   guideWatch=navigator.geolocation.watchPosition(pos=>{
    if(nav!==session||nav.ended)return
+   if(!pos?.coords||![pos.coords.longitude,pos.coords.latitude,pos.coords.accuracy].every(Number.isFinite))return navProblem('定位数据不完整','等待新的定位结果')
+   if(Number.isFinite(pos.timestamp)&&pos.timestamp<=nav.lastGps)return
    if(Number.isFinite(pos.timestamp)&&Math.abs(Date.now()-pos.timestamp)>15000)return navProblem('位置已过期','等待新的定位结果')
    const {west,north,mx,my,w,h}=DATA.raster,c=pos.coords
    const x=(c.longitude-west)*12000*mx,y=(north-c.latitude)*12000*my
    if(![x,y,c.accuracy].every(Number.isFinite)||c.accuracy<0||x<0||y<0||x>=w*mx||y>=h*my)return navProblem('超出地图范围','当前仅支持武汉大学校园路网')
+   if(Number.isFinite(pos.timestamp))nav.lastGps=pos.timestamp
    guideLastXY=[x,y];guideLastAcc=c.accuracy
    const course=Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360&&c.speed>=.8&&c.accuracy<=20?c.heading*Math.PI/180:null
    guidePaint(guideLastXY,guideLastAcc,course)

@@ -158,3 +158,10 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 只在本机记录时间与两项分类，不存点位或行程，支持删除。未采集实地样本，未做真机验收，不推断准确率。详细口径与手测步骤见 DATA_SOURCES.md 和 ACCEPTANCE.md。
 - python bundle.py、campus.test.cjs、guide.test.cjs、forecast.test.cjs、domain.test.cjs、test.cjs，网页与安卓桥模拟 --future、网页 --core --no-shots 均退出 0，日志 delivery/verify-*.log。包括模拟时间与观察、取消、超时、隐私字段和删除回归。
 - 后续继续定位与断网回退。当前三批暂存本机，完整发布门禁、网页与签名 APK 更新及线上校验待统一执行。
+
+## 2026-12-26 夜间 M09 第四批 · 定位及断网回退，本地验收
+
+- 重新定位失败保留手选起点。对最近 15 分钟的定位路点只提供显式手动确认，超时或切换会话失效。补充导航异常坐标、重复及乱序回调防护。
+- 天气查询增加超时释放、缓存提示、前台重连重试和迟到回调隔离。网页需要已经加载，未增加网站离线冷启动支持。
+- python bundle.py、node forecast.test.cjs、node guide.test.cjs，网页和安卓桥模拟 --future 与 --core --no-shots 均退出 0，日志 delivery/offline-*.log。模拟了断网、过期、重连、回调延迟、重定位失败和信号恢复。未验证真机网络切换和 GPS。
+- 下一批继续课前建议与地图联动。待统一构建、签名与发布。
