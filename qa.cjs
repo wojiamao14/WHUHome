@@ -160,6 +160,19 @@ if(flags.includes('--gap')){
  await shot('gap-selected')
  await check('choose earlier break',`$('gapSlot').selectedIndex=1;$('gapSlot').onchange();$('lxFrom').value==='武汉大学图书馆'&&$('lxTo').value==='梅园食堂'&&$('lxFree').value==='15'`)
  await check('return to class day',`goBack()&&page==='classesPage'&&document.activeElement.className==='classGap'`)
+ await check('future itinerary',`document.querySelector('.classGap').click();$('lxMatches').firstElementChild.click();$('gapSave').click();!!$('gapCommit')&&nowPlans().length===3`)
+ await check('no writes on reject',`$('gapCancel').click();!!$('gapSave')&&nowPlans().length===3`)
+ await check('new conflict before commit',`$('gapSave').click();window.beforeGap=nowPlans();write('whu.plans',[...beforeGap,{at:beforeGap[1].until,name:'临时安排'}]);$('gapCommit').click();$('gapStatus').textContent.includes('重叠')&&!nowPlans().some(p=>p.gapTrip)`)
+ await check('save once',`write('whu.plans',beforeGap);$('gapCommit').click();nowPlans().length===4&&nowPlans().filter(p=>p.gapTrip).length===1&&!!$('gapRemove')&&!!document.querySelector('.gapResume')`)
+ const savedAt=await run('nowPlans().find(p=>p.gapTrip).at')
+ await send('Page.reload')
+ await pause(1200)
+ await check('persist and resume',`window.realNow=Date.now;Date.now=()=>${savedAt}+40*60000;paintLobby();$('today-plan-0').click();!!$('gapBack')&&!!$('gapDirect')&&$('gapStatus').textContent.includes('最晚')`)
+ await shot('gap-late')
+ await check('continue via today',`$('gapBack').click();page==='geo'&&$('target').value==='文理学部第五教学楼'&&goBack()&&page==='lobby'&&!!$('gapRemove')`)
+ await check('class rescheduled',`goBack();window.changed=nowPlans();changed[3].at+=60000;write('whu.plans',changed);$('today-plan-0').click();$('gapStatus').textContent.includes('更改')&&!$('gapBack')`)
+ await check('remove only itinerary',`$('gapRemove').click();$('gapRemoveConfirm').click();!modal.open&&nowPlans().length===3&&!nowPlans().some(p=>p.gapTrip)`)
+ await run('Date.now=realNow;true')
  await send('Browser.close');return
 }
 if(process.argv.includes('--departure')){

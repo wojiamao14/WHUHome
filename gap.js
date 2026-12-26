@@ -91,6 +91,37 @@ const CampusGap=(()=>{
   const fitsNode=id=>minutes(left.dist[id])+minutes(right.dist[id])+stay+buffer<=budget
   return {from,to,depart,finish,budget,direct,stay,speed,avoid,buffer,fits,nearest:rows[0],paths,fitsNode}
  }
- return {plan,windowAt,question,breaks}
+ // Store public graph node IDs only. Don't copy class names, coordinates,
+ // queries, route geometry or personal location fixes into an itinerary.
+ function draft(trip,row,next){
+  const {from,to,depart,finish,buffer,speed,stay,avoid}=trip
+  const anchor=next&&down(next.at)===finish?{id:next.id??null,at:next.at,placeId:next.placeId??null}:null
+  return {at:depart,until:finish,name:'课间 · '+row.p.n+' → '+to.n,early:-1,notified:false,url:'',
+   gapTrip:{v:1,from:from.id,stop:row.p.id,to:to.id,buffer,speed,stay,avoid,anchor,leaveBy:row.leaveBy}}
+ }
+ function conflict(candidate,plans,now,existing=false){
+  const g=candidate.gapTrip
+  if(!existing&&now>candidate.at)return '已过计划出发时间，请重新计算。'
+  if(!existing&&plans.some(p=>p.gapTrip&&p.at===candidate.at&&p.gapTrip.stop===g.stop))return '这段安排已经保存。'
+  if(g.anchor&&!plans.some(p=>(p.id??null)===g.anchor.id&&p.at===g.anchor.at&&(p.placeId??null)===g.anchor.placeId))
+   return '下一项安排已更改或移除，请重新核对。'
+  if(plans.some(p=>(!existing||p.id!==candidate.id)&&p.at<candidate.until&&end(p)>candidate.at))
+   return '与其他日程重叠，请重新计算。'
+  return ''
+ }
+ function restore(engine,candidate){
+  const g=candidate?.gapTrip,find=id=>engine.places.find(p=>p.id===id)
+  if(g?.v!==1||typeof g.avoid!=='boolean')return null
+  const stop=find(g.stop)
+  if(!stop||!['自习','地标','展览','运动','用餐'].includes(stop.kind)||stop.n.includes('教工'))return null
+  try{
+   const trip=plan(engine,{from:find(g.from),to:find(g.to),depart:candidate.at,free:(candidate.until-candidate.at)/minute,
+    stay:g.stay,buffer:g.buffer,avoid:g.avoid,speed:g.speed,stops:[stop]})
+   const row=trip.fits[0]
+   if(row&&row.leaveBy===g.leaveBy)return {trip,row}
+  }catch{}
+  return null
+ }
+ return {plan,windowAt,question,breaks,draft,conflict,restore}
 })()
 if(typeof module!=='undefined')module.exports=CampusGap

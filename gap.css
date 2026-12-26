@@ -52,3 +52,8 @@
 
 #classesPage .classGap{display:block;width:100%;min-height:44px;border-radius:15px;background:#dfefe8;color:#125548;font-size:14px;font-weight:600}
 .gapPage #gapSlot{margin:7px 0;font-size:14px;font-weight:600;color:#125c50}
+
+.gapPage button.gapResume{display:block;text-align:left;width:100%;margin:0 0 12px;background:#185f51;color:white}
+.gapTrip #gapSave{border:1px solid #aacabc}
+#gapConfirm{border-radius:14px;background:#f0f6f2;padding:10px}
+#gapConfirm p{margin-top:0}

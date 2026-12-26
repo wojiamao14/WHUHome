@@ -219,3 +219,10 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 3. 把课间和已有学习目标打通。用一段确定能用的时间找出可做完的珞习任务，支持在原有专注页继续，处理暂停、返回、临近上课及空结果。对竞赛备赛联动，优先处理已有任务和截止日期，避免空泛话术。
 4. 重点补 M09 真实校园活动缺口。核查公开公告及已有通知快照，做来源可追溯的活动提取、复核与可达性判断。严格分离个人草稿、模拟事件、历史证据和已核实活动。有时间可继续做「这场讲座来得及吗」联动前后课程与冲突，未许可或无明确信息不发布假活动。尽量优先完成端到端场景，勿堆入口。
 5. 最晚 08:15 进入统一回归与发布，按 README 与 verify_release.py 核验新版本、签名、Pages、移动端与公开下载一致性。当前已发布 2.9.0（25），计划 2.10.0（26）。每个阶段更新这里，记录新证据与下一优先项。
+
+## 2026-12-27 00:11 · M09 第二阶段本地验收 · 行程中断后能继续
+
+- 课间页确认保存一项两段行程。通过今日速览或课间页的已存记录恢复。预计到达中途地点后突出下一段，时间不够时另给直达入口。按时间提示，不根据位置判断是否已到。新冲突、重复、取消、课程改期或更换楼栋均有处理。允许单独移除，不动课表。旧日历同时间编辑保留关联。
+- 修改 gap.js、gap-ui.js、gap.css、hub.js、app.js、today.js、split_luo.py、gap.test.cjs、qa.cjs、README 与演示/架构文档。新增的可选字段、时间编辑降级见 ARCHITECTURE.md。无新增依赖，无默认提醒。
+- python build.py、python pages.py、python scan.test.py 退出 0。node qa.cjs --gap、--today、--messages 和 --no-shots 全套均在 Web 与 --native 桥模拟通过。验证确认前冲突、拒绝无写入、保存刷新、今日速览接下一段、改期拦截和移除后旧日程还在。证据 delivery/night2-b1.log、delivery/night2--gap.log、delivery/night2--native--no-shots.log、release/web-gap-late.png。时间推进为受控测试，未宣称手机和校内实测。
+- 下一步继续上方顺序第 1 项的地图入口，随后做第 2 项时变遮阴取舍，不重复已做的保存和课表入口。可复用 CampusGap.plan、mountGap、showGapTrip 与 mapUI.shadePlan，明确真实和模拟来源，注意地图原本还能手动选点，勿把定位写入行程。原 app.js 中 useNext 仍按原路往返。工作树里的 assets/home.html、assets/index.html、release/WHUHome.html、docs/index.html 是以上构建生成，先留至最终 2.10.0（26）一次性提交并发布。当前公开网页与 APK 仍为 2.9.0。构建工具目录沿用 C:/Users/xiaoz/Documents/Codex/2026-12-17/new-chat/work/apk。M09 继续，保留 M10/M11 真实数据门禁。

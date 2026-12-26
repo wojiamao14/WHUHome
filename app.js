@@ -34,7 +34,8 @@ function backToHub(){
  const link=hubReturn
  hubReturn=null
  exitFinder();clearFix();mapUI?.stopRun()
- proceed(link.page);scrollTo(0,link.y);link.restore(link.id);hubReturn=null
+ if(link.page==='lobby')home();else proceed(link.page)
+ scrollTo(0,link.y);link.restore(link.id);hubReturn=null
 }
 $('lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(page==='lobby'&&b?.id&&b.getClientRects().length){lastEntry=b.id;lobbyScroll=scrollY}},true)
 // One browser history entry per excursion. Nested views unwind through goBack.
@@ -191,7 +192,11 @@ function paintLobby(){
  if(n?.trip&&n.until>n.at&&String(n.name).startsWith('出发 · ')){
   let button=document.createElement('button');button.textContent='查看已存路线';button.onclick=()=>openGeo(n);$('next').append(button)
  }
- if(n&&n.at>now&&!String(n.name).startsWith('出发 · ')){
+ if(n?.gapTrip&&cn(n.at).slice(0,10)>cn(now).slice(0,10)){
+  const button=document.createElement('button')
+  button.textContent='查看课间安排';button.onclick=()=>openSavedGap(n.id);$('next').append(button)
+ }
+ if(n&&n.at>now&&!n.gapTrip&&!String(n.name).startsWith('出发 · ')){
   let button=document.createElement('button');button.textContent='按下项日程规划到达时间';button.onclick=()=>openGeo(n);$('next').append(button)
  }
  showWeather()

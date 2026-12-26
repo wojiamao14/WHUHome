@@ -33,7 +33,7 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
    </details>
    <button id="lxGo" type="submit">算算来得及去哪儿</button>
   </form>
-  <section class="gapResults" aria-label="可达地点"><div id="lxReason" role="status"></div><div id="lxMatches"></div></section>
+  <section class="gapResults" aria-label="可达地点"><div id="gapSaved"></div><div id="lxReason" role="status"></div><div id="lxMatches"></div></section>
  </div>`
  const form=$('gapForm'),list=$('lxMatches'),msg=$('lxReason')
  const from=$('lxFrom'),to=$('lxTo'),ask=$('lxAsk'),free=$('lxFree'),stay=$('lxStay'),taste=$('lxTaste')
@@ -62,7 +62,15 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
   turn++;list.replaceChildren();msg.textContent='条件已变，请重新计算。'
   if(e.target!==ask)ask.value=''
  }
+ function savedList(){
+  const box=$('gapSaved')
+  box.replaceChildren()
+  for(const p of nowPlans().filter(q=>q.gapTrip&&q.until>Date.now())){
+   button(box,stamp(p.at)+' · '+p.name+' ›',()=>openSavedGap(p.id),'gapResume')
+  }
+ }
  function run(){
+  savedList()
   const token=++turn,c=context()
   const chosen=slots.find(s=>s.depart===+slot.value)
   if(chosen&&(Date.now()>=chosen.finish||Math.floor(c.next?.at/M)*M!==chosen.finish)){
@@ -104,7 +112,7 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
      '到'+nearest.p.n+'停留 '+trip.stay+' 分钟还差 '+(-nearest.spare)+' 分钟。'+(nearest.maxStay>0?'最多能停 '+nearest.maxStay+' 分钟。':'建议不绕路。')
     const text=document.createElement('p');text.textContent=cause;msg.append(text)
     if(nearest?.maxStay>0)button(msg,'调整为 '+nearest.maxStay+' 分钟',()=>{stay.value=nearest.maxStay;run()})
-    if(a.id!==b.id&&finish>depart)button(msg,'看直达路线',()=>openLeg(a,b,depart,finish,trip.buffer,()=>run()))
+    if(a.id!==b.id&&finish>depart)button(msg,'看直达路线',()=>gapLeg(trip,a,b,depart,finish,trip.buffer,()=>run()))
     return
    }
    const total=document.createElement('small')
@@ -119,31 +127,8 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
      '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">查看 ›</span>'
    }
   }
-  function openLeg(start,end,at,until,early,restore){
-   linkHub(start.id,restore)
-   openGeo({gap:true,at,until,trip:{from:start.n,to:end.n,mode:0,speed:trip.speed,avoid:trip.avoid,buffer:early}})
-   answer('课间安排 · '+when(at)+' 从'+start.n+'出发，目标 '+when(until)+' 到'+end.n+'。改走其他路线请重新核对用时。')
-  }
   function inspect(row){
-   const p=row.p
-   const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'前往'+b.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+(trip.buffer+row.spare)+' 分到']]
-   openSheet(p.n,`<div class="lx gapTrip">
-    <p>两段共约 ${row.metres} 米 · 步行 ${row.walk} 分钟</p>
-    <canvas id="gapMap" width="720" height="376" aria-label="两段步行路线和可停留的路网范围"></canvas>
-    <div class="gapLegend"><span>去程</span><span>下一站</span><span>可停留节点</span></div>
-    <ol>${timeline.map(([t,name,label])=>'<li><time>'+when(t)+'</time><b>'+esc(name)+'</b><span>'+label+'</span></li>').join('')}</ol>
-    <div class="lxPair" id="gapLegs"></div>
-    <small id="gapStatus" role="status"></small>
-    <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分和最短路估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
-    <div id="gapExtra"></div></div>`)
-   paintGapMap($('gapMap'),engine,trip,row)
-   const restore=()=>inspect(row)
-   button($('gapLegs'),'去这里',()=>openLeg(a,p,depart,row.leaveBy-trip.stay*M,0,restore),'route').id='gapOut'
-   button($('gapLegs'),a.id===b.id?'回到起点':'去下一站',()=>openLeg(p,b,row.leave,finish,trip.buffer,restore)).id='gapBack'
-   if(Date.now()>row.leaveBy)$('gapStatus').textContent='已过最晚离开时间，请核对下一项安排。'
-   else if(Date.now()>depart+row.spare*M)$('gapStatus').textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
-   button($('gapExtra'),'地点与来源',()=>detail('place:'+p.id))
-   button($('gapExtra'),'重新计算',()=>{modal.close();run()})
+   showGapTrip(trip,row,{button,next:c.next,detail,recalculate:()=>{modal.close();run()}})
   }
   paint(fits,'本地路网估算')
   if(rank&&fits.length)button(msg,'AI 按偏好排序',async e=>{
@@ -155,6 +140,7 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
   })
  }
  form.onsubmit=e=>{e.preventDefault();run()}
+ form.refreshGap=run
  run()
 }
 
@@ -205,4 +191,89 @@ function paintGapMap(canvas,engine,trip,row){
  const metres=[10,20,50,100,200,500].filter(d=>d*z<125).pop()||5
  ctx.fillStyle='#334b42';ctx.font='20px sans-serif';ctx.fillText('北 ↑',w-42,24)
  ctx.fillRect(24,h-17,metres*z,3);ctx.textAlign='left';ctx.fillText(metres+' m',24,h-34)
+}
+
+function gapLeg(trip,start,end,at,until,early,restore){
+ const source={id:start.id,restore,y:scrollY,page}
+ at=Math.max(at,Date.now())
+ openGeo({gap:true,at,until,trip:{from:start.n,to:end.n,mode:0,speed:trip.speed,avoid:trip.avoid,buffer:early}})
+ hubReturn=source
+ const late=selected&&at+(engine.estimate(selected,trip.speed)+early)*60000>until
+ answer('课间安排 · '+stamp(at)+' 从'+start.n+'出发，目标 '+stamp(until)+' 到'+end.n+'。'+(late?'当前出发已赶不上原定提前量，请重新安排。':'改走其他路线请重新核对用时。'))
+}
+function showGapTrip(trip,row,{button,next,detail,recalculate,saved}){
+ const {from:a,to:b,depart,finish}=trip,M=60000
+ const when=t=>cn(t).slice(0,10)===cn(depart).slice(0,10)?cn(t).slice(11):stamp(t)
+ const p=row.p
+ const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'前往'+b.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+(trip.buffer+row.spare)+' 分到']]
+ openSheet(p.n,`<div class="lx gapTrip">
+  <p>两段共约 ${row.metres} 米 · 步行 ${row.walk} 分钟</p>
+  <canvas id="gapMap" width="720" height="376" aria-label="两段步行路线和可停留的路网范围"></canvas>
+  <div class="gapLegend"><span>去程</span><span>下一站</span><span>可停留节点</span></div>
+  <ol>${timeline.map(([t,name,label])=>'<li><time>'+when(t)+'</time><b>'+esc(name)+'</b><span>'+label+'</span></li>').join('')}</ol>
+  <div class="lxPair" id="gapLegs"></div>
+  <small id="gapStatus" role="status"></small>
+  <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分和最短路估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
+  <div id="gapExtra"></div></div>`)
+ paintGapMap($('gapMap'),engine,trip,row)
+
+ const candidate=saved||CampusGap.draft(trip,row,next)
+ const restore=()=>saved?openSavedGap(saved.id):showGapTrip(trip,row,{button,next,detail,recalculate})
+ const status=$('gapStatus'),extra=$('gapExtra'),now=Date.now()
+ const late=now>depart+row.spare*M
+ const stale=CampusGap.conflict(candidate,nowPlans(),saved?now:depart,!!saved)
+ const backFirst=!!saved&&now>=row.arrive
+ const checkLeg=fn=>()=>{
+  const changed=CampusGap.conflict(candidate,nowPlans(),depart,!!saved)
+  if(saved&&!nowPlans().some(p=>p.id===saved.id&&p.gapTrip?.stop===row.p.id)){status.textContent='行程已移除或更改。';return}
+  if(changed){status.textContent=changed;return}
+  fn()
+ }
+ if(!stale){
+  button($('gapLegs'),'去这里',checkLeg(()=>gapLeg(trip,a,p,depart,row.leaveBy-trip.stay*M,0,restore)),backFirst?'':'route').id='gapOut'
+  button($('gapLegs'),a.id===b.id?'回到起点':'去下一站',checkLeg(()=>gapLeg(trip,p,b,row.leave,finish,trip.buffer,restore)),backFirst?'route':'').id='gapBack'
+  if(late&&a.id!==b.id)button(extra,'还没出发？看直达路线',checkLeg(()=>gapLeg(trip,a,b,Date.now(),finish,trip.buffer,restore))).id='gapDirect'
+ }
+ if(stale)status.textContent=stale
+ else if(now>row.leaveBy)status.textContent='已过最晚离开时间，请核对下一项安排。'
+ else if(backFirst)status.textContent='如果已到'+p.n+'，最晚 '+when(row.leaveBy)+' 离开。'
+ else if(late)status.textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
+ if(saved){
+  button(extra,'移除这段安排',()=>confirmGapRemoval(saved,restore,button)).id='gapRemove'
+ }else{
+  if(!stale)button(extra,'保存到日程',()=>{
+   const check=document.createElement('div');check.id='gapConfirm'
+   check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+'</p><small>在本机日历保存一条完整行程，包含提前量。可在课间页或今日速览继续查看。不会开启系统提醒。</small>'
+   extra.replaceChildren(check)
+   button(check,'确认保存',()=>{
+    const plans=nowPlans(),warning=CampusGap.conflict(candidate,plans,Date.now())
+    if(warning){status.textContent=warning;return}
+    const item={...candidate,id:String(Date.now())}
+    if(plans.some(q=>q.id===item.id)||!write('whu.plans',[...plans,item].sort((x,y)=>x.at-y.at))){
+     status.textContent='未能保存，请检查本机存储。';return
+    }
+    $('gapForm')?.refreshGap?.()
+    openSavedGap(item.id)
+   },'primary').id='gapCommit'
+   button(check,'取消',restore).id='gapCancel'
+   check.scrollIntoView({block:'nearest'})
+  }).id='gapSave'
+  button(extra,'地点与来源',()=>detail('place:'+p.id))
+  button(extra,'重新计算',recalculate)
+ }
+}
+function confirmGapRemoval(item,restore,button){
+ openSheet('移除课间安排？','<div class="lx" id="removeGap"><p>'+esc(item.name)+' · '+stamp(item.at)+'</p><p>只移除这一条行程，保留课表和其他日程。</p></div>')
+ button($('removeGap'),'确认移除',()=>{
+  const plans=nowPlans(),index=plans.findIndex(p=>p.id===item.id&&p.at===item.at&&p.gapTrip?.stop===item.gapTrip.stop)
+  if(index<0||JSON.stringify(plans[index])!==JSON.stringify(item)){toast('安排有变，请重新打开。');return}
+  plans.splice(index,1)
+  if(!write('whu.plans',plans)){toast('无法写入本机日历。');return}
+  if(native&&item.notified)Campus.remind(item.id,0,'')
+  modal.close()
+  if(page==='lobby')paintLobby()
+  else $('gapForm')?.refreshGap?.()
+  toast('已移除本次课间安排')
+ },'primary').id='gapRemoveConfirm'
+ button($('removeGap'),'取消',restore)
 }
