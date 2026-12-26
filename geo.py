@@ -76,7 +76,8 @@ for kind,numbers in {
   else:co=pt(w)
   dist,idx=min((math.dist(co,p),j) for j,p in enumerate(pts))
   if dist>110: print('excluded',name,round(dist));continue
-  places.append(dict(n=name,kind=kind,id=idx,offset=round(dist),xy=co))
+  # The old library houses the university history exhibition. Preserve node IDs and order.
+  places.append(dict(n=name,kind='展览' if name=='老图书馆' else kind,id=idx,offset=round(dist),xy=co))
 dump('places.json',places)
 print(len(pts),len(lines),len(shapes),len(places),len(groups),sum(e[2] for e in lines),round(z.min(),2),round(z.max(),2),collections.Counter(land.flatten()))
 print(sorted([(p['offset'],p['n']) for p in places],reverse=True)[:7])

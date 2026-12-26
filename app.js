@@ -449,9 +449,10 @@ function windowQuery(preferredStop){
   else message+='当前条件下没有可达地点。'
   const summary=document.createElement('p');summary.textContent=message
   $('result').replaceChildren(summary)
+  skippedStops($('result'),reach.excluded,null,!reach.fit.length)
   for(let c of reach.fit.slice(0,4)){
    let b=document.createElement('button')
-   b.innerHTML=esc(c.p.n)+'<span>单程 '+c.walk+' 分 · 余 '+c.spare+' 分</span>'
+   b.innerHTML=esc(c.p.n)+'<span>单程 '+c.walk+' 分 · 余 '+c.spare+' 分 · '+(c.access.state==='regular'?'常规时段内':'开放待核实')+'</span>'
    b.onclick=()=>{pick(c);showReach()}
    if(c.p.n===$('target').value)b.style.fontWeight='bold'
    $('result').append(b)
@@ -536,10 +537,11 @@ function ask(q){
   answer('已识别两处地点 · '+modes[mode]+'优先。请核对起终点。')
  }else if(kind!=='未知'){
   if(matches.length)$('origin').value=matches[0].n
-  let nearby=engine.nearby(byName($('origin').value),kind,$('avoid').checked).slice(0,3)
-  if(!nearby.length){answer('当前条件下没有可达的'+kind+'地点。');return}
+  const all=engine.nearby(byName($('origin').value),kind,$('avoid').checked)
+  const nearby=all.filter(({p,d})=>engine.eligibleStop(p)&&engine.hours.visit(p,Date.now()+Math.ceil(d/Number($('speed').value))*60000,durations[kind]||0).state!=='skip').slice(0,3)
+  if(!nearby.length){answer('当前路网与常规时段下没有合适的'+kind+'地点，可直接搜索地点名查看路线。');return}
   $('target').value=nearby[0].p.n
-  answer('本地识别为「'+kind+'」。按路网距离排序，不含实时开放、座位或噪声信息。')
+  answer('本地识别为「'+kind+'」。按当前出发和常规时段初筛，距离优先。无实时开放、座位或噪声信息。')
   for(let {p,d} of nearby){
    let b=document.createElement('button');b.textContent=p.n+' '+Math.round(d)+'m';b.onclick=()=>{$('target').value=p.n;recalc()};$('choices').append(b)
   }

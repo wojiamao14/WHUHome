@@ -120,6 +120,35 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--hours')){
+ await size(360,800)
+ const query=(date,stay=20,kind='展览')=>`(()=>{
+  window.hoursStart=Date.parse('${date}:00+08:00')
+  Date.now=()=>hoursStart
+  $('lx-gap').click()
+  $('lxFrom').value='武汉大学图书馆';$('lxTo').value='文理学部第五教学楼'
+  $('lxFree').value=90;$('lxStay').value=${stay};$('lxTaste').value='${kind}'
+  $('gapKnown').checked=true
+  $('lxGo').click()
+  return $('lxMatches').childElementCount
+ })()`
+ await check('no study at history museum',query('2026-12-27T10:00',20,'自习')+'===2&&!document.querySelector(\'[data-stop="4464"]\')')
+ await check('night exam limited access',query('2026-12-27T23:00',20,'自习')+'===0&&$("lxReason").innerText.includes("3C 创客空间")&&$("lxReason").innerText.includes("入馆资格")')
+ await check('expired exam exception',query('2027-01-17T23:00',20,'自习')+'===0&&!$("lxReason").innerText.includes("考试季局部")')
+ await check('Monday no museum',query('2026-12-28T10:00')+'===0&&$("lxReason").textContent.includes("周一闭馆")')
+ await check('admission at 16:30 excluded',query('2026-12-27T16:25')+'===0&&$("lxReason").textContent.includes("16:30")')
+ await check('can shorten before closing',query('2026-12-27T16:24',45)+'===0&&$("lxReason").innerText.includes("改停 31 分钟")')
+ await run('$("lxReason").scrollIntoView({block:"center"});true')
+ await shot('hours-miss')
+ await check('try without saving',`document.querySelector('#lxReason .skippedStops button').click();$('lxStay').value==='31'&&$('lxMatches').children.length===1&&$('lxMatches').innerText.includes('17:00')&&!nowPlans().length`)
+ await check('proof on sheet',`$('lxMatches').firstElementChild.click();modal.querySelector('.visitRule').scrollIntoView({block:'center'});modal.innerText.includes('武汉文明网')&&modal.innerText.includes('16:30')&&modal.innerText.includes('17:00')&&!!$('gapSave')`)
+ await shot('hours-rule')
+ await check('late launch stops at entry cutoff',`$('gapSave').click();$('gapCommit').click();Date.now=()=>hoursStart+60000;$('gapOut').click();modal.open&&$('gapStatus').innerText.includes('入馆时限')&&nowPlans().length===1&&goBack()`)
+ await check('keep onward walk',`openSavedGap(nowPlans()[0].id);$('gapBack').click();page==='geo'&&$('origin').value==='万林艺术博物馆'&&goBack()&&modal.open&&goBack()`)
+ await check('place entry evidence',`$('lx-places').click();document.querySelector('[data-item="place:4464"]').click();modal.innerText.includes('樱顶校史馆')&&!!modal.querySelector('.route')&&goBack()`)
+ await check('round trip excludes closed venue',`home();write('whu.plans',[]);openGeo();$('origin').value='武汉大学图书馆';toggleTime(true);setMapGap(false);$('kind').value='展览';$('stayFor').value=20;$('free').value=90;windowQuery();$('result').textContent.includes('16:30')&&!areaResult.fit.some(x=>x.p.id===3732)`)
+ await send('Browser.close');return
+}
 if(flags.includes('--talks')){
  await size(360,790)
  await check('recent only',`(()=>{

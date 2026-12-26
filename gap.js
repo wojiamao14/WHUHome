@@ -58,7 +58,7 @@ const CampusGap=(()=>{
   return {total,stay:stay?engine.duration(stay[1]):null,kind,avoid:parsed.avoid,shade:parsed.mode===1,
    from:destinationOnly?null:matches[0],to:destinationOnly?matches[0]:matches.length>1?matches[matches.length-1]:null}
  }
- function plan(engine,{from,to,depart,free,stay,speed=72,buffer=5,avoid=false,deadline=null,stops,kind='不限'}){
+ function plan(engine,{from,to,depart,free,stay,speed=72,buffer=5,avoid=false,deadline=null,stops,kind='不限',knownOnly=false}){
   if(!allowed(from)||!allowed(to)||![from,to].every(p=>Number.isInteger(p.id)&&!!engine.pts[p.id]))throw Error('请选择可用的起点和最后要到的地点。')
   if(!Number.isFinite(depart)||deadline!==null&&!Number.isFinite(deadline)||!Number.isInteger(free)||free<5||free>360||
     !Number.isInteger(stay)||stay<1||stay>180||![55,72,90].includes(speed)||![0,5,10,15].includes(buffer))throw Error('空档填 5–360 分钟，停留填 1–180 分钟。')
@@ -68,15 +68,20 @@ const CampusGap=(()=>{
   const left=engine.solve(from.id,0,avoid),right=from.id===to.id?left:engine.solve(to.id,0,avoid)
   const minutes=d=>Math.ceil(d/speed)
   const direct=minutes(left.dist[to.id])
-  const rows=[]
+  const rows=[],excluded=[]
   for(const p of stops){
    if(!engine.eligibleStop(p)||p.id===from.id||p.id===to.id||kind!=='不限'&&kind!==p.kind)continue
    const a=left.dist[p.id],b=right.dist[p.id]
    if(!Number.isFinite(a+b))continue
    const out=minutes(a),back=minutes(b),walk=out+back
-   const maxStay=budget-walk-buffer,spare=maxStay-stay,arrive=depart+out*minute
-   const leaveBy=finish-(buffer+back)*minute
-   rows.push({p,out,back,walk,extra:walk-direct,maxStay,spare,arrive,leaveBy,metres:Math.round(a+b),
+   const arrive=depart+out*minute,access=engine.hours.visit(p,arrive,stay)
+   const maxStay=Math.min(budget-walk-buffer,access.max??Infinity)
+   if(access.state==='skip'||knownOnly&&access.state!=='regular'){
+    excluded.push({p,arrive,access,shorter:access.max&&maxStay>0?maxStay:null})
+    continue
+   }
+   const spare=maxStay-stay,leaveBy=arrive+maxStay*minute
+   rows.push({p,out,back,walk,access,extra:walk-direct,maxStay,spare,arrive,leaveBy,metres:Math.round(a+b),
     leave:arrive+stay*minute,reach:arrive+(stay+back)*minute})
   }
   rows.sort((a,b)=>b.spare-a.spare||a.metres-b.metres||a.p.id-b.p.id)
@@ -89,7 +94,7 @@ const CampusGap=(()=>{
   const paths=r=>r.legs?r.legs.map(l=>l.path):[path(left,r.p.id).reverse(),path(right,r.p.id)]
   // Both legs must fit. A one-way reachable radius would overstate the area.
   const fitsNode=id=>minutes(left.dist[id])+minutes(right.dist[id])+stay+buffer<=budget
-  return {from,to,depart,finish,budget,direct,stay,speed,avoid,buffer,fits,nearest:rows[0],paths,fitsNode}
+  return {from,to,depart,finish,budget,direct,stay,speed,avoid,buffer,knownOnly,excluded,fits,nearest:rows[0],paths,fitsNode}
  }
  // Compare the feasible combinations, not a single shade route retraced
  // backwards. The second search starts after the first walk and the visit.
@@ -101,9 +106,11 @@ const CampusGap=(()=>{
    .filter(r=>r.modes.includes(0)||r.modes.includes(1))
   for(const first of choices(from,p,depart)){
    const out=engine.estimate(first,speed),arrive=depart+out*minute,leave=arrive+stay*minute
+   const access=engine.hours.visit(p,arrive,stay)
+   if(access.state==='skip'||trip.knownOnly&&access.state!=='regular')continue
    if(!second.has(leave))second.set(leave,choices(p,to,leave))
    for(const last of second.get(leave)){
-    const back=engine.estimate(last,speed),walk=out+back,maxStay=budget-walk-buffer,spare=maxStay-stay
+    const back=engine.estimate(last,speed),walk=out+back,maxStay=Math.min(budget-walk-buffer,access.max??Infinity),spare=maxStay-stay
     const legs=[first,last],length=first.length+last.length
     const sum=key=>first.shadow[key]+last.shadow[key]
     const day=sum('day'),unknown=sum('unknown'),covered=sum('covered')
@@ -111,8 +118,8 @@ const CampusGap=(()=>{
     const shade={ratio:day>0?covered/length:null,day,covered,unknown,sun:Math.max(0,day-covered-unknown),
      detour,modes:legs.map(l=>l.modes.includes(0)?0:1)}
     if(spare<0){over.push({need:-spare,ratio:shade.ratio});continue}
-    options.push({p,legs,shade,out,back,walk,maxStay,spare,extra:walk-trip.direct,metres:Math.round(length),
-     arrive,leave,leaveBy:finish-(buffer+back)*minute,reach:leave+back*minute})
+    options.push({p,legs,shade,out,back,walk,access,maxStay,spare,extra:walk-trip.direct,metres:Math.round(length),
+     arrive,leave,leaveBy:arrive+maxStay*minute,reach:leave+back*minute})
    }
   }
   const baseline=options.find(r=>r.shade.modes.every(m=>m===0))
@@ -158,15 +165,18 @@ const CampusGap=(()=>{
     stay:g.stay,buffer:g.buffer,avoid:g.avoid,speed:g.speed,stops:[stop]})
    const row=trip.fits[0]
    if(!row)return null
+   // Older plans used only the next class to limit departure. Recompute
+   // the earlier closing bound, without modifying that calendar item.
+   const matches=r=>r.leaveBy===g.leaveBy||r.access.limit===r.leaveBy&&trip.finish-(trip.buffer+r.back)*minute===g.leaveBy
    if(g.shade){
     const {detour,out,modes}=g.shade
     if(!Array.isArray(modes)||modes.length!==2||!modes.includes(1)||!modes.every(x=>x===0||x===1)||!Number.isInteger(detour))return null
     const comparison=compare(engine,trip,row,model,detour)
     const picked=comparison?.options.find(x=>x.shade.modes.every((m,i)=>m===modes[i]))
-    if(!picked||picked.leaveBy!==g.leaveBy||picked.out!==out)return null
+    if(!picked||!matches(picked)||picked.out!==out)return null
     return {trip,row:picked,comparison}
    }
-   if(row.leaveBy===g.leaveBy)return {trip,row}
+   if(matches(row))return {trip,row}
   }catch{}
   return null
  }

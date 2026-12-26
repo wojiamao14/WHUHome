@@ -99,3 +99,11 @@
 #lxFilters.compact #talkScope{display:block;grid-column:1/-1}
 #lxFilters.compact:not(.expanded) input[type=date]{display:none}
 #lxFilters.compact input[type=date]{grid-column:1/-1;min-width:0}
+
+.visitRule,.skippedStops{padding:10px 12px;border-radius:12px;background:#f3f6f3;margin:8px 0;font-size:13px;line-height:1.6;color:#37594e;overflow-wrap:anywhere}
+.visitRule>*{display:block}
+.visitRule a{color:#0e664e;font-weight:600;width:fit-content;padding:5px 0}
+.skippedStops summary{cursor:pointer;padding:4px 0;font-weight:600}
+.skippedStops>div{border-top:1px solid #dce7df;margin:5px 0;padding-top:6px}
+.skippedStops button{display:block}
+.skippedStops .visitRule{background:#fff}

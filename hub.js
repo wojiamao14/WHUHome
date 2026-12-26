@@ -275,12 +275,13 @@ return {f,...LX.contestDates(f,live)}
  function detail(id){
   const x=get(id)
   if(!x)return toast('来源已不可用')
-  const rows=x.publicTalk?[['主题',x.topic],['主讲人',x.speaker],['开讲',dateText(x.start)],['结束',x.end.at?dateText(x.end):'公告未列明'],['地点',x.venue+(x.place?'':' · 暂无对应路网地点')],['发布单位',x.organizer],['发布日期',x.issued],['入场要求','请核对原文与现场安排']]:x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['认定说明','历史认定不代表当届资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约','待核实，仅限公开区域'],['照片','暂无授权照片']]
+  const hours=x.place&&!x.start?CampusHours.rule(x.place):null
+  const rows=x.publicTalk?[['主题',x.topic],['主讲人',x.speaker],['开讲',dateText(x.start)],['结束',x.end.at?dateText(x.end):'公告未列明'],['地点',x.venue+(x.place?'':' · 暂无对应路网地点')],['发布单位',x.organizer],['发布日期',x.issued],['入场要求','请核对原文与现场安排']]:x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['认定说明','历史认定不代表当届资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约',hours?'请核对下方场馆说明':'待核实，仅限公开区域'],['照片','暂无授权照片']]
   const url=LX.link(x.url)
   const src=x.publicTalk?(x.verified?'武汉大学官网 · 已核对开讲时间和地点':'武汉大学公告快照 · 自动提取，仅供回看'):x.historical?'《'+DATA.recognition.title+'》第 '+x.page+' 页，表内第 '+x.row+' 条（不含表头）':x.demo?'本地模拟样例 · 无官方通知':x.place?'OpenStreetMap contributors · 坐标参考':'本机 Markdown · 来源发布时间 '+dateText(x.published)
   const revised=noticeChanged(x)
   const changed=nowPlans().some(p=>p.sourceId===x.id&&(x.cancelled||x.start&&(p.at!==x.start.at||!x.publicTalk&&p.until!==x.end.at||p.location!==(x.place?.n||x.venue))))
-  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(revised?'<p>通知索引和快照有差异，已暂停添加。请核对原文及已有日程。</p>':changed?'<p>关联日程与预告有差异，请核对。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
+  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+hoursInfo(hours)+extensionInfo(hours&&CampusHours.extension(x.place,Date.now()))+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(revised?'<p>通知索引和快照有差异，已暂停添加。请核对原文及已有日程。</p>':changed?'<p>关联日程与预告有差异，请核对。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
   const acts=$('lxActs'),follow=x.edition?'关注':'收藏'
   button(acts,(saved(id)?'取消':'')+follow,()=>{
    if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){followChange(id);detail(id);if(page==='hub')view?.()}else toast('存储不可用')
@@ -509,7 +510,8 @@ return {f,...LX.contestDates(f,live)}
   if(!engine)engine=createSense(DATA)
   const result=CampusGap.restore(engine,saved,saved.gapTrip.shade?campusProjection():null)
   if(!result){
-   openSheet('请重新规划','<div class="lx" id="badGap"><p>原路线或地点已变化，无法按原计划继续。</p></div>')
+   openSheet('请重新规划','<div class="lx" id="badGap"><p>原路线、时段或地点已变化，无法按原计划继续。</p></div>')
+   $('badGap').insertAdjacentHTML('beforeend',hoursInfo(CampusHours.rule(places.find(p=>p.id===saved.gapTrip.stop))))
    button($('badGap'),'移除这段安排',()=>confirmGapRemoval(saved,()=>openSavedGap(id),button))
    return
   }

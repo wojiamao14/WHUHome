@@ -13,6 +13,7 @@ function sunPosition(date,hour,lon=114.359,latitude=30.538){
 }
 createSense.sunPosition=sunPosition
 function createSense(data){
+ const hours=typeof module==='undefined'?CampusHours:require('./hours.js')
  const {pts,lines,names}=data.net,{mx,my,w,h}=data.raster,places=data.places
  const decode=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0))
  const land=decode(data.raster.land),dem=decode(data.raster.dem)
@@ -270,17 +271,19 @@ function solarSummary(mask,r){
 function eligibleStop(p){
  return !p.closed&&p.open!==false&&!['restricted','closed','private','no'].includes(p.access)&&!p.n.includes('教工')
 }
-function windowFind(a,kind,available,stay,speed,avoid,buffer=5){
+function windowFind(a,kind,available,stay,speed,avoid,buffer=5,depart=Date.now()){
  // Network is undirected; for the same way back use twice the rounded outward time.
  const budget=Math.max(0,Math.floor((available-stay-buffer)/2)*speed)
  let {dist}=solve(a.id,0,avoid)
  const candidates=places.filter(p=>p.id!==a.id&&p.kind===kind&&eligibleStop(p)&&isFinite(dist[p.id])).map(p=>{
   let d=dist[p.id],walk=Math.ceil(d/speed)
-  return {p,d,walk,spare:available-buffer-walk*2-stay}
+  const access=hours.visit(p,depart+walk*60000,stay)
+  return {p,d,walk,access,spare:available-buffer-walk*2-stay}
  }).sort((a,b)=>a.d-b.d)
- return {dist,budget,fit:candidates.filter(c=>c.spare>=0),nearest:candidates[0]}
+ const ok=candidates.filter(c=>c.access.state!=='skip')
+ return {dist,budget,fit:ok.filter(c=>c.spare>=0),nearest:ok[0],excluded:candidates.filter(c=>c.access.state==='skip')}
 }
- return {parseClock,duration,clockPattern,places,pts,edges,route,solve,nearby,alternatives,parse,classify,estimate,land,dem,green,elevation,value,examples,sunPosition,sunMask,solarSummary,eligibleStop,windowFind}
+ return {parseClock,duration,clockPattern,places,pts,edges,route,solve,nearby,alternatives,parse,classify,estimate,land,dem,green,elevation,value,examples,sunPosition,sunMask,solarSummary,eligibleStop,windowFind,hours}
 }
 if(typeof module!=='undefined')module.exports=createSense
 
