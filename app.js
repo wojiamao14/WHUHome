@@ -386,7 +386,8 @@ function showPoint(p){
  openSheet(p.n,'<p>'+p.kind+' · 地点参考点距路网节点约 '+p.offset+' 米。</p><p>接入处地表高程约 '+Math.round(engine.elevation(...engine.pts[p.id]))+' 米。请核对实际出入口。</p><button class="primary" id="useTo">设为终点</button><button class="alt" id="useFrom">设为起点</button>')
  for(let [id,field] of [['useTo','target'],['useFrom','origin']])$(id).onclick=()=>{modal.close();toggleTime(false);appendRoutePoint(p);$(field).value=p.n;answer('');recalc()}
 }
-function answer(text){$('answer').textContent=text;$('choices').replaceChildren()}
+let askedDeparture=null
+function answer(text){askedDeparture=null;$('answer').textContent=text;$('choices').replaceChildren()}
 const durations={'用餐':15,'自习':20,'展览':20,'运动':20,'教学':15,'地标':5,'活动':15}
 let areaResult=null
 const mapGapTrail=[]
@@ -395,20 +396,24 @@ function setMapGap(active){
  const menu=$('kind')
  if(active&&!menu.querySelector('[value="不限"]'))menu.add(new Option('不限','不限'))
  if(!active)menu.querySelector('[value="不限"]')?.remove()
- $('mapGapPick').hidden=!active
+ $('mapGapPick').hidden=$('mapGapTimes').hidden=!active
+ if(!active){
+  $('mapGapStart').value=$('mapGapLimit').value=''
+  $('mapGapTimes').open=false
+ }
  $('useNext').setAttribute('aria-pressed',String(active))
  $('useNext').textContent=active?'改为原路往返':'用下一项日程'
  $('compute').textContent=active?'重新计算':'查找可达地点'
 }
 function rememberGapMap(restore){
- const fields=['origin','target','speed','buffer','arrival','kind','free','stayFor','mapGapEnd']
+ const fields=['origin','target','speed','buffer','arrival','kind','free','stayFor','mapGapEnd','mapGapStart','mapGapLimit']
  const previousStop=areaResult?.stop?.id,shade=mapGapShade
  const values=fields.map(id=>$(id).value),avoid=$('avoid').checked,mode=currentMode,y=scrollY
  mapGapTrail.push(()=>{
   exitFinder();clearFix();mapUI.stopRun()
   fields.forEach((id,i)=>$(id).value=values[i])
   currentMode=mode;$('avoid').checked=avoid
-  toggleTime(true);setMapGap(true);mapGapShade=shade;answer('');windowQuery(previousStop)
+  toggleTime(true);setMapGap(true);$('mapGapTimes').open=!!($('mapGapStart').value||$('mapGapLimit').value);mapGapShade=shade;answer('');windowQuery(previousStop)
   scrollTo(0,y);restore()
  })
 }
@@ -438,7 +443,9 @@ function windowQuery(preferredStop){
   $('why').textContent='打开中途地点，可分别查看去程和下一段。退出课间计算后恢复普通路线。'
   const to=byName($('mapGapEnd').value)
   mapUI.set(a,to||a,[],null)
-  return showMapGap({preferredStop,preferShade:mapGapShade,from:a,to,kind,free:duration,stay,speed,avoid,buffer:+$('buffer').value})
+  const when={start:$('mapGapStart').value,limit:$('mapGapLimit').value}
+  const context=CampusGap.schedule(nowPlans(),Date.now(),places,when)
+  return showMapGap({when,context,preferredStop,preferShade:mapGapShade,from:a,to,kind,free:duration,stay,speed,avoid,buffer:+$('buffer').value})
  }
  const reach=engine.windowFind(a,kind,duration,stay,speed,avoid)
  const showReach=()=>{
@@ -470,19 +477,30 @@ function windowQuery(preferredStop){
  }
  showReach()
 }
-$('timeTool').onclick=()=>{let open=$('timePane').hidden;toggleTime(open);if(open)windowQuery();else recalc()}
+$('timeTool').onclick=()=>{let open=$('timePane').hidden;toggleTime(open);if(open){askedDeparture=null;windowQuery()}else recalc()}
 $('compute').onclick=windowQuery
 $('kind').onchange=()=>{$('stayFor').value=durations[$('kind').value]??10;windowQuery()}
 $('free').oninput=$('stayFor').oninput=()=>{endExplore();$('result').textContent='调整完毕请重新查找。'}
 $('mapGapEnd').onchange=windowQuery
+for(const id of ['mapGapStart','mapGapLimit'])$(id).oninput=()=>{
+ endExplore();$('result').textContent='时刻已改，请重新计算。'
+}
 function beginMapGap(question){
  mapGapShade=!!question?.shade
  setMapGap(true)
- const c=CampusGap.windowAt(nowPlans(),Date.now(),places)
+ const when=question?.when||{}
+ $('mapGapStart').value=when.start||'';$('mapGapLimit').value=when.limit||''
+ $('mapGapTimes').open=!!(when.start||when.limit)
+ const c=CampusGap.schedule(nowPlans(),Date.now(),places,when)
  const menu=$('mapGapEnd')
  menu.replaceChildren(new Option('请选最后要到的地点',''),...places.map(p=>new Option(p.n,p.n)))
- menu.value=question?.to?.n||(!c.overlap&&c.to?.n)||''
- if(c.available!=null)$('free').value=Math.max(5,Math.min(c.available,240))
+ menu.value=question?.to?.n||(!c.manualEnd&&!c.overlap&&c.to?.n)||''
+ if((when.start||when.limit)&&!c.error){
+  if(!question.from&&c.from)$('origin').value=c.from.n
+  if(!question.to&&!menu.value&&(!c.next||c.manualEnd))menu.value=question.from?.n||$('origin').value
+  if(c.available==null||c.available>240)$('free').value=40
+ }
+ if(c.available!=null&&(c.available<=240||!when.start&&!when.limit))$('free').value=Math.max(5,Math.min(c.available,240))
  if(question){
   const kind=['用餐','地标','自习','运动','展览'].includes(question.kind)?question.kind:'不限'
   if(question.from)$('origin').value=question.from.n
@@ -502,21 +520,27 @@ function ask(q){
  exitFinder()
  toggleTime(false)
  let {matches,mode,avoid,kind,similarity}=engine.parse(q)
- let requested=engine.parseClock(q)
- let clock=q.match(engine.clockPattern)
- if(clock&&(!requested||engine.clockPattern.test(q.slice(clock.index+clock[0].length)))){
-  $('arrival').value='';timing();answer('请给出一个有效时间，例如明早八点三十分。');return
+ const when=CampusGap.timeRequest(engine,q,Date.now(),nowPlans())
+ const reject=reason=>{
+  $('arrival').value='';selected=null;routes=[];timing();answer(reason)
+  $('navQuick').hidden=$('guideStart').disabled=$('navDemo').disabled=true
+  $('options').replaceChildren();$('why').textContent=reason
+  const a=byName($('origin').value);mapUI.set(a,a,[],null)
  }
- const departure=clock&&/^(?:整)?(?:从.{1,12}?)?(?:出发|动身|开走)/.test(q.slice(clock.index+clock[0].length).trim())
+ if(when.error)return reject(when.error)
+ if(when.rest!==undefined)q=when.rest
+ const requested=when.start||when.limit,departure=!!when.start
+ const departAt=departure?Date.parse(when.start+':00+08:00'):null
  let sunWanted=/阳光|晒太阳|日照/.test(q)
  let quiet=/安静|噪声|没人|人少|打视频/.test(q)
- if(!clock&&!quiet&&(/下(?:一)?节课|课间|下个安排|下一项日程/.test(q)||matches.length>=2&&engine.duration(q)!=null)){
-  const question=CampusGap.question(engine,q)
-  if((question.total!=null||question.stay!=null||/课间|来得及|去哪|空档/.test(q))&&
-     (question.to||/下(?:一)?节课|课间|下个安排|下一项日程/.test(q))){
-   toggleTime(true);beginMapGap(question);return
-  }
+ const gapQuestion=CampusGap.question(engine,q)
+ const between=/下(?:一)?节课|课间|下个安排|下一项日程|空档/.test(q)
+ const windowLength=gapQuestion.total!=null||gapQuestion.stay!=null
+ if(!quiet&&(between&&(windowLength||requested||/课间|来得及|去哪|空档/.test(q))||
+    matches.length>=2&&windowLength||requested&&windowLength&&kind!=='未知'||when.start&&when.limit)){
+  toggleTime(true);beginMapGap({...gapQuestion,when});return
  }
+ if(when.start&&when.limit)return reject('请用课间查询核对两个时刻。')
  if(quiet&&kind==='未知'&&!matches.length){answer('没有实时噪声或人流数据，无法判断哪里适合通话。可搜索地标或图书馆再自行核实。');return}
  answer('')
  if(!matches.length&&kind==='未知'&&!/台阶|遮阴|少晒|避晒|阴凉|防晒|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
@@ -537,13 +561,35 @@ function ask(q){
   answer('已识别两处地点 · '+modes[mode]+'优先。请核对起终点。')
  }else if(kind!=='未知'){
   if(matches.length)$('origin').value=matches[0].n
-  const all=engine.nearby(byName($('origin').value),kind,$('avoid').checked)
-  const nearby=all.filter(({p,d})=>engine.eligibleStop(p)&&engine.hours.visit(p,Date.now()+Math.ceil(d/Number($('speed').value))*60000,durations[kind]||0).state!=='skip').slice(0,3)
-  if(!nearby.length){answer('当前路网与常规时段下没有合适的'+kind+'地点，可直接搜索地点名查看路线。');return}
+  const source=byName($('origin').value),stairs=$('avoid').checked
+  const all=engine.nearby(source,kind,stairs)
+  const speed=+$('speed').value,buffer=+$('buffer').value,now=Date.now()
+  const by=when.limit?Date.parse(when.limit+':00+08:00')-buffer*60000:null
+  const nearby=[]
+  for(const {p,d} of all){
+   if(!engine.eligibleStop(p))continue
+   let walk=Math.ceil(d/speed)
+   if(requested&&mode!==0){
+    const alternatives=engine.alternatives(source,p,stairs,{...mapUI.shadePlan(),...walkPrefs,time:departAt||now,deadline:by})
+    const goal=alternatives.find(r=>r.modes.includes(mode))||alternatives[0]
+    if(!goal)continue
+    walk=engine.estimate(goal,speed)
+   }
+   const arrived=by??(departAt||now)+walk*60000
+   if(by&&by-walk*60000<=now)continue
+   const access=engine.hours.visit(p,arrived,durations[kind]||0)
+   if(access.state==='skip')continue
+   nearby.push({p,d,arrived})
+   if(nearby.length===3)break
+  }
+  if(!nearby.length)return reject('所选时段与路网下没有合适的'+kind+'地点，请调整时间或直接搜索地点名查看路线。')
   $('target').value=nearby[0].p.n
-  answer('本地识别为「'+kind+'」。按当前出发和常规时段初筛，距离优先。无实时开放、座位或噪声信息。')
-  for(let {p,d} of nearby){
-   let b=document.createElement('button');b.textContent=p.n+' '+Math.round(d)+'m';b.onclick=()=>{$('target').value=p.n;recalc()};$('choices').append(b)
+  answer('本地识别为「'+kind+'」。按预计到达和停留 '+(durations[kind]||0)+' 分钟筛选，距离优先。无实时开放、座位或噪声信息。')
+  for(const {p,d,arrived} of nearby){
+   const b=document.createElement('button')
+   b.textContent=p.n+' '+Math.round(d)+'m'+(requested?' · '+cn(arrived).slice(11)+' 到':'')
+   b.onclick=()=>{$('target').value=p.n;calculateChoice()}
+   $('choices').append(b)
   }
  }else if(matches.length){$('target').value=matches[0].n;answer('目的地已设为'+matches[0].n+'。')}
  else answer('已更新当前路线偏好。')
@@ -553,13 +599,12 @@ function ask(q){
   $('solarHour').value=requested?Number(requested.slice(11,13)):12
   $('answer').textContent+=' 已打开光照实验，参考'+$('solarHour').value+'时的地表遮挡，无法推断室内采光。'
  }
- recalc(true,departure?Date.parse(requested+':00+08:00'):null)
- if(departure&&selected){
-  const offset=engine.estimate(selected,+$('speed').value)+Number($('buffer').value)
-  $('arrival').value=cn(Date.parse(requested+':00+08:00')+offset*60000)
-  timing()
-  $('answer').textContent+=' 按 '+requested.replace('T',' ')+' 出发推算到达时间，含提前量。切换路线后以到达时间为准。'
+ function calculateChoice(){
+  askedDeparture=departAt
+  recalc(true,departAt)
  }
+ calculateChoice()
+ if(departure&&selected)$('answer').textContent+=' 按 '+requested.replace('T',' ')+' 出发推算到达时间，含提前量。'
  if(sunWanted)mapUI.choose(3);else mapUI.updateSun()
 }
 $('askForm').onsubmit=e=>{e.preventDefault();let q=$('ask').value.trim();if(q)ask(q);$('ask').blur()}
@@ -581,13 +626,13 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
   $('mapGapEnd').value=$('target').value;windowQuery();return
  }
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
-$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
+$('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false,askedDeparture);if(finder&&selected)drawChoices()}
 function updateDeadline(){
  if(!$('mapGapPick').hidden){windowQuery();return}
  if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
- else recalc(false)
+ else recalc(false,askedDeparture)
 }
-$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{updateDeadline();mapUI.updateSun()}
+$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{if(askedDeparture)answer('已按手动修改的到达时刻重算。');updateDeadline();mapUI.updateSun()}
 const prefsKey='lx.walkPrefs.v1'
 const savedWalk=read(prefsKey,null)
 let walkPrefs={detour:[0,10,20,30,50].includes(savedWalk?.detour)?savedWalk.detour:30,effort:[5,13,30].includes(savedWalk?.effort)?savedWalk.effort:13}
@@ -606,7 +651,7 @@ function showWalkPrefs(){
   const saved=write(prefsKey,walkPrefs)
   modal.close()
   paintWalkPrefs()
-  recalc(false,null,false)
+  recalc(false,askedDeparture,false)
   if(finder&&selected)drawChoices()
   if(!saved)toast('存储不足，本次设置仅在当前页面生效')
  }
@@ -676,6 +721,9 @@ function renderRoutes(reset,persist=true){
  }
  if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  const extra=Math.round(selected.length-routes[0].length),sun=selected.shadow
+ if(askedDeparture&&sun.start===askedDeparture){
+  $('arrival').value=cn(askedDeparture+(engine.estimate(selected,speed)+Number($('buffer').value))*60000)
+ }
  const gain=Math.round((sun.ratio-routes[0].shadow.ratio)*100)
  let note=selected===routes[0]?'当前是距离最短的走法。':'相比最短路多走 '+extra+' 米。'
  if(sun.metres===null)note+='当前时段无直射光，遮阴偏好沿用最短路。'

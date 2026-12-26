@@ -178,3 +178,47 @@ if(process.argv.includes('--matrix')){
  assert.equal(gap.focusWindow({...row,leaveBy:row.arrive+M},tasks,depart).minutes,1)
  console.log('Visit study respects both walks, deadlines and arrival buffer')
 }
+
+{
+ const raw=(text,ps=[])=>gap.timeRequest(engine,text,day,ps)
+ assert.equal(raw('两小时后从梅园去教五，想尽量走阴凉处').start,'2026-12-27T11:30')
+ assert.equal(raw('一个半小时后到教五').limit,'2026-12-27T11:00')
+ assert.equal(raw('半小时后去吃饭').rest,'去吃饭')
+ assert.equal(raw('一刻钟后去看展').start,'2026-12-27T09:45')
+ assert(raw('半小时后或两个小时后去看展').error)
+ assert.deepEqual(raw('下午三点去食堂，想尽量走阴凉处'),{start:'2026-12-27T15:00'})
+ assert.deepEqual(raw('下午三点前到教五'),{limit:'2026-12-27T15:00'})
+ assert.deepEqual(raw('明天下午三点出发，四点半前到教五'),{start:'2026-12-28T15:00',limit:'2026-12-28T16:30'})
+ assert.deepEqual(raw('今晚十一点出发，明天凌晨一点到教五'),{start:'2026-12-27T23:00',limit:'2026-12-28T01:00'})
+ assert.deepEqual(raw('下午三点前往食堂'),{start:'2026-12-27T15:00'})
+ assert.deepEqual(raw('明早八点三十分出发，从梅园去教五'),{start:'2026-12-28T08:30'})
+ for(const text of ['明天13:00或15:30','今天九点去食堂','明天25:00去食堂','明早十八点出发','后天去看展','下午四点出发，下午三点到教五','下周四去教三','明天课间'])
+  assert(raw(text).error,text)
+ const ps=busy.map(p=>({...p,at:p.at+86400000,until:p.until+86400000}))
+ assert(raw('明天课间',ps).error)
+ assert.deepEqual(raw('明天第一段课间',ps),{start:'2026-12-28T09:30',limit:'2026-12-28T09:45'})
+ const schedule=(start,limit)=>gap.schedule(busy,day,places,{start,limit})
+ const s=schedule('2026-12-27T09:30','2026-12-27T10:30')
+ assert.equal(s.deadline,day+15*M)
+ assert.equal(s.available,15)
+ assert(s.capped)
+ assert(schedule('2026-12-27T09:45').error)
+ assert(schedule('2026-12-27T09:29').error)
+ assert(schedule('2026-12-27T09:30','2026-12-27T09:25').error)
+ assert(schedule('2026-12-27T09:30','2026-12-27T09:42').manualEnd)
+ assert(schedule('2026-02-30T02:30').error)
+ assert.equal(gap.question(engine,'下午三点出发，四点三十分前到教五，吃饭20分钟').total,null)
+ assert.equal(gap.question(engine,'八点三十分出发，吃饭30分钟，空档40分钟').total,40)
+ console.log('Explicit Shanghai departure, arrival and break constraints OK')
+}
+
+{
+ const midnight=Date.parse('2026-12-31T00:00:00+08:00')
+ for(let i=0;i<1440;i++){
+  const time=String(Math.floor(i/60)).padStart(2,'0')+':'+String(i%60).padStart(2,'0')
+  const wanted='2027-01-01T'+time
+  assert.equal(gap.timeRequest(engine,'明天'+time+'出发',midnight).start,wanted)
+  assert.equal(gap.timeRequest(engine,'明天'+time+'前到教五',midnight).limit,wanted)
+ }
+ console.log('All 2880 minute/role queries across Shanghai year boundary OK')
+}

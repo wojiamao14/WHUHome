@@ -107,3 +107,10 @@
 .skippedStops>div{border-top:1px solid #dce7df;margin:5px 0;padding-top:6px}
 .skippedStops button{display:block}
 .skippedStops .visitRule{background:#fff}
+
+.visitTimes{display:grid;gap:6px;margin:10px 0;color:#365a50;font-size:13px}
+.visitTimes small{line-height:1.55}
+.visitTimes label,.gapForm .visitTimes label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;margin:0;gap:8px}
+.visitTimes input,.gapForm .visitTimes input{max-width:100%;width:100%;min-width:0;box-sizing:border-box;margin:0;height:42px;border:1px solid #d2ded7;background:white;padding:5px;border-radius:10px;font:inherit}
+#mapGapTimes summary{cursor:pointer;color:#175746;font-weight:600;font-size:13px;padding:6px 0}
+@media(max-width:360px){.visitTimes label,.gapForm .visitTimes label{grid-template-columns:minmax(0,1fr);gap:3px}}

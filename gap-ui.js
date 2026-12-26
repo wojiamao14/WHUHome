@@ -37,10 +37,10 @@ function skippedStops(parent,excluded,retry,show=false){
 function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}){
  const M=60000,clock=t=>cn(t).slice(11),prefs=read('home.route',{})||{}
  const now=Date.now(),slots=CampusGap.breaks(nowPlans(),now).filter(s=>s.depart<now+7*86400000||s.depart===startAt)
- const context=()=>CampusGap.windowAt(nowPlans(),Math.max(Date.now(),+$('gapSlot').value),places)
+ const context=()=>CampusGap.schedule(nowPlans(),Date.now(),places,{start:slot.value!=='0'?cn(+slot.value):start.value,limit:limit.value})
  const opts=places.map(p=>'<option>'+esc(p.n)+'</option>').join('')
  const types=['不限','用餐','自习','展览','地标','运动']
- const near=c=>c.next&&(c.available<=360||+slot.value>0)
+ const near=c=>!c.manualEnd&&c.next&&(c.available<=360||+slot.value>0)
  const target=c=>near(c)?(!c.overlap&&c.to?.n||''):'return'
  const time=(t,start)=>cn(t).slice(0,10)===cn(start).slice(0,10)?clock(t):stamp(t)
  root.innerHTML=`<div class="lx gapPage">
@@ -60,8 +60,13 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     <label>空档 / 分<input id="lxFree" type="number" inputmode="numeric" min="5" max="360" required></label>
     <label>停留 / 分<input type="number" id="lxStay" inputmode="numeric" value="10" min="1" max="180" required></label>
    </div>
-   <details><summary id="gapMore">用一句话安排 · 开放时段与步速</summary>
+   <details><summary id="gapMore">指定时间 · 一句话安排 · 开放时段</summary>
     <input id="lxAsk" aria-label="自然语言" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
+    <div class="visitTimes">
+     <label>指定出发<input type="datetime-local" id="gapStart"></label>
+     <label>最迟到达<input type="datetime-local" id="gapLimit"></label>
+     <small>北京时间，可只填一项。空档和下一项日程仍会限制可用时间。</small>
+    </div>
     <div class="lxPair"><label>步速<select id="gapSpeed"><option value="55">慢走 55 米/分</option><option value="72">正常 72 米/分</option><option value="90">快走 90 米/分</option></select></label>
     <label>提前到达<select id="gapBuffer">${[0,5,10,15].map(v=>'<option value="'+v+'">'+v+' 分钟</option>').join('')}</select></label></div>
     <label><input type="checkbox" id="gapAvoid"> 避开已标注台阶</label>
@@ -83,21 +88,29 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
   to.value=target(c)
   free.value=near(c)?Math.min(360,Math.max(5,c.available)):40
  }
- const slot=$('gapSlot')
+ const slot=$('gapSlot'),start=$('gapStart'),limit=$('gapLimit')
  if(startAt)slot.value=String(startAt)
  if(slot.selectedIndex<0)slot.value='0'
- preset(context())
- slot.onchange=()=>{ask.value='';preset(context());run()}
+ if(!context().error)preset(context())
+ slot.onchange=()=>{
+  ask.value=start.value=limit.value=''
+  const c=context()
+  if(!c.error)preset(c)
+  run()
+ }
  function contextLine(c){
   const start=(c.active?'当前安排结束后 ':'')+time(c.depart,Date.now())+' 出发'
   const next=near(c)?(c.overlap?'同时有多个安排，请核对终点':c.next.name||'下一项日程'):'手动安排'
   $('gapContext').textContent=start+' · '+(near(c)?time(c.next.at,c.depart)+' ':'')+next+
+   (c.capped?' · 按更早的日程截止':'')+
+   (limit.value?' · 要求 '+time(Date.parse(limit.value+':00+08:00'),c.depart)+' 前到':'')+
    (near(c)&&c.to&&to.value!==c.to.n?' · 已自选终点，请核对':'')+
    (c.from?.n===from.value?'。起点沿用上一项地点，请核对。':'。请核对起点。')
  }
  form.oninput=e=>{
   turn++;list.replaceChildren();msg.textContent='条件已变，请重新计算。'
   if(e.target!==ask)ask.value=''
+  if(e.target===start||e.target===limit)slot.value='0'
  }
  function savedList(){
   const box=$('gapSaved')
@@ -108,13 +121,26 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
  }
  function run(){
   savedList()
-  const token=++turn,c=context()
-  const chosen=slots.find(s=>s.depart===+slot.value)
-  if(chosen&&(Date.now()>=chosen.finish||Math.floor(c.next?.at/M)*M!==chosen.finish)){
-   list.replaceChildren();msg.textContent='课间已过或安排有变，请重新选择时段。';return
+  const token=++turn
+  const reject=reason=>{list.replaceChildren();$('gapContext').textContent='';msg.textContent=reason}
+  const text=ask.value.trim(),timeSpec=CampusGap.timeRequest(engine,text,Date.now(),nowPlans())
+  if(timeSpec.error)return reject(timeSpec.error)
+  if(timeSpec.start||timeSpec.limit){
+   slot.value='0'
+   start.value=timeSpec.start||'';limit.value=timeSpec.limit||''
+   $('gapMore').parentElement.open=true
   }
-  if(ask.value.trim()){
-   const q=CampusGap.question(engine,ask.value)
+  const c=context()
+  if(c.error)return reject(c.error)
+  const chosen=slots.find(s=>s.depart===+slot.value)
+  if(chosen&&(Date.now()>=chosen.finish||Math.floor(c.next?.at/M)*M!==chosen.finish))return reject('课间已过或安排有变，请重新选择时段。')
+  if(text){
+   const q=CampusGap.question(engine,timeSpec.rest??text)
+   if(timeSpec.start||timeSpec.limit){
+    if(c.from)from.value=c.from.n
+    to.value=target(c)
+    free.value=c.available!==null&&c.available<=360?Math.max(5,c.available):40
+   }
    if(q.total!=null)free.value=q.total
    if(q.stay!=null)stay.value=q.stay
    if(q.from)from.value=q.from.n
@@ -132,7 +158,7 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
   onOrigin(from.value)
   let trip
   try{
-   trip=CampusGap.plan(engine,{from:a,to:b,depart:c.depart,deadline:c.next?.at??null,free:+free.value,stay:+stay.value,
+   trip=CampusGap.plan(engine,{from:a,to:b,depart:c.depart,deadline:c.deadline,free:+free.value,stay:+stay.value,
     buffer:+buffer.value,speed:+speed.value,avoid:avoid.checked,stops,kind:taste.value,knownOnly:$('gapKnown').checked})
   }catch(e){msg.textContent=e.message;return}
   const {depart,finish,budget,direct,nearest,fits}=trip
@@ -368,20 +394,22 @@ function confirmGapRemoval(item,restore,button){
 // one-leg route remains active while the two-leg preview is on screen.
 function renderMapGap(options,button,stops){
  const result=$('result'),{from,to,kind,stay}=options
- const c=CampusGap.windowAt(nowPlans(),Date.now(),places)
+ const c=options.context||CampusGap.windowAt(nowPlans(),Date.now(),places)
  const line=text=>{const p=document.createElement('p');p.textContent=text;result.append(p)}
  const restart=()=>{if(modal.open)modal.close();windowQuery()}
- if(c.next)line((c.active?'当前安排结束后出发 · ':'')+stamp(c.next.at)+' '+(c.next.name||'下一项日程')+(c.overlap?' · 有同一时刻的多项安排，请核对终点':''))
- else line('暂无后续日程，请指定终点和空档。')
+ if(c.error){line(c.error);return}
+ if(options.when?.start||options.when?.limit)line(stamp(c.depart)+' 出发'+(options.when.limit?' · 最迟 '+stamp(Date.parse(options.when.limit+':00+08:00'))+' 到':'')+(c.capped?' · 已按更早的日程缩短':''))
+ if(c.next&&!c.manualEnd)line((c.active?'当前安排结束后出发 · ':'')+stamp(c.next.at)+' '+(c.next.name||'下一项日程')+(c.overlap?' · 有同一时刻的多项安排，请核对终点':''))
+ else if(!to)line('请指定终点和空档。')
  if(!to){line('没有唯一的已知终点，请在上方选择最后要到的地点。');return}
  $('target').value=to.n
- if(c.to&&to.id!==c.to.id)line('已自选终点，请确认与日程地点一致。')
+ if(!c.manualEnd&&c.to&&to.id!==c.to.id)line('已自选终点，请确认与日程地点一致。')
  if(!stay){line('请至少预留 1 分钟停留。');return}
  if(kind!=='不限'&&!stops.some(p=>p.kind===kind)){
   line('课间停留支持用餐、自习、展览、运动或地标。普通往返模式可查询其他类别。');return
  }
  let trip
- try{trip=CampusGap.plan(engine,{...options,stops,depart:c.depart,deadline:c.next?.at??null})}
+ try{trip=CampusGap.plan(engine,{...options,stops,depart:c.depart,deadline:c.deadline??c.next?.at??null})}
  catch(e){line(e.message);return}
  const {fits,nearest,budget,direct,depart,finish,buffer}=trip
  if(!Number.isFinite(direct)){line('当前条件下无法到达最后一站，请核对台阶限制与地点。');return}

@@ -48,10 +48,82 @@ const CampusGap=(()=>{
   }
   return result
  }
+ // Keep explicit times separate from an inferred free window. All inputs
+ // and displayed values use the campus time zone, even on a foreign phone.
+ const local=t=>new Date(t+480*minute).toISOString().slice(0,16)
+ function readTime(value){
+  if(!value)return null
+  const ms=Date.parse(value+':00+08:00')
+  return Number.isFinite(ms)&&local(ms)===value?ms:NaN
+ }
+ function timeRequest(engine,text,now=Date.now(),plans=[]){
+  const q=text.trim(),error='请写明一个有效时刻，或分别标出出发和到达时间。'
+  if(/(?:周|星期)[日天一二三四五六]|[0-9一二三四五六七八九十]月|\d{4}[-/]\d|昨天|大后天/.test(q))
+   return {error:'请用今天、明天或后天，加上具体时刻。其他日期可手动选。'}
+  const matches=[...q.matchAll(new RegExp(engine.clockPattern.source,'g'))]
+  const relative=[...q.matchAll(/(?:[零〇一二两三四五六七八九十\d]+个?(?:半)?小时(?:[零〇一二两三四五六七八九十\d]+分钟?)?|半个?小时|一刻钟|[零〇一二两三四五六七八九十\d]+分钟?)\s*(?:以)?后/g)]
+  if(relative.length){
+   const m=relative[0],prefix=q.slice(0,m.index),suffix=q.slice(m.index+m[0].length).trim()
+   if(relative.length>1||matches.length||/明天|后天|明早|明晚/.test(q)||/吃饭|自习|看展|停留/.test(prefix))return {error}
+   const delta=engine.duration(m[0])
+   if(!Number.isInteger(delta)||delta<1||delta>1440)return {error:'请填写 1 分钟至 24 小时内的相对时间。'}
+   const end=/^(?:到|回到|赶到|抵达|上课)/.test(suffix)
+   return {[end?'limit':'start']:local(up(now+delta*minute)),rest:prefix+suffix}
+  }
+  if(!matches.length){
+   if(/明天|后天|明早|明晚/.test(q)){
+    if(/课间/.test(q)){
+     const day=local(now+(/后天/.test(q)?2:1)*86400000).slice(0,10)
+     const slots=breaks(plans,now).filter(s=>local(s.depart).startsWith(day))
+     if(!slots.length)return {error:'当天没有明确的两课间空档，请核对课表或填写出发时刻。'}
+     if(slots.length>1&&!/第一(?:个|段|次)/.test(q))return {error:'当天有多段课间，请选具体时段，或说“第一段课间”。'}
+     return {start:local(slots[0].depart),limit:local(slots[0].finish)}
+    }
+    return {error:'请补充具体时刻，例如明天下午三点出发。'}
+   }
+   return {}
+  }
+  if(matches.length>2)return {error}
+  const result={}
+  let dayText='',part=''
+  for(let i=0;i<matches.length;i++){
+   const m=matches[i],before=q.slice(i?matches[i-1].index+matches[i-1][0].length:0,m.index)
+   const after=q.slice(m.index+m[0].length,matches[i+1]?.index).trim().replace(/^整/,'')
+   const dates=(before+m[0]).match(/今天|今早|今晚|明天|明早|明晚|后天/g)||[]
+   if(dates.length>1)return {error}
+   if(dates.length)dayText=dates[0].startsWith('明')?'明天':dates[0]==='后天'?'后天':'今天'
+   if(m[1])part=m[1]
+   else if(dates.length)part=''
+   const inferred=i&&!m[1]&&m[3]==='点'&&/下午|晚上|傍晚|明晚|今晚|明天晚/.test(part)?'下午':''
+   const value=engine.parseClock(dayText+inferred+m[0],now)
+   if(!value||value.slice(11)>='24:00'||/^(?:上午|早上|凌晨|明早|今早)/.test(m[0].trim())&&+value.slice(11,13)>12)return {error}
+   const by=/^(?:前|之前|到|赶到|抵达|上课|回到)/.test(after)||/(?:到达|抵达|截止|最迟|最晚)\s*$/.test(before)
+   const leave=/^(?:出发|动身|开走|去|从|前往|走)/.test(after)||/出发(?:时间)?\s*$/.test(before)
+   const role=by&&!after.startsWith('前往')?'limit':leave?'start':null
+   if(matches.length===2&&!role)return {error}
+   const key=role||'limit'
+   if(result[key])return {error}
+   result[key]=value
+  }
+  if(result.start&&result.limit&&result.start>=result.limit)return {error:'到达时间须晚于出发时间，跨日请明确写明日期。'}
+  if(result.start&&readTime(result.start)<now||result.limit&&readTime(result.limit)<=now)return {error:'指定时刻已过，请调整时间或明确写明明天。'}
+  return result
+ }
+ function schedule(plans,now,places,{start='',limit=''}={}){
+  const at=readTime(start),by=readTime(limit)
+  if(Number.isNaN(at)||Number.isNaN(by))return {error:'请检查日期和时间。'}
+  if(at!==null&&at<now||by!==null&&by<=now)return {error:'指定时刻已过，请重新选择。'}
+  const c=windowAt(plans,at??now,places)
+  if(at!==null&&c.active)return {error:'指定出发时刻与日程重叠，请调整时间。'}
+  const deadline=Math.min(by??Infinity,c.next?.at??Infinity)
+  if(deadline<=c.depart)return {error:'当前安排结束后已赶不上指定时间，请另选时段。'}
+  return {...c,deadline:Number.isFinite(deadline)?deadline:null,available:Number.isFinite(deadline)?Math.floor((deadline-c.depart)/minute):null,
+   capped:by!==null&&deadline<by,manualEnd:by!==null&&by<(c.next?.at??Infinity)}
+ }
  function question(engine,text){
   const q=text.trim(),parsed=engine.parse(q),matches=parsed.matches
   const stay=q.match(/(?:停留|逛|留出|待|坐|自习|学习|学|读书|吃饭|休息|看展|运动)\s*([零〇一二两三四五六七八九十\d]+\s*分钟?|半个?小时|一刻钟)/)
-  const total=engine.duration(stay?q.replace(stay[1],''):q)
+  const total=engine.duration((stay?q.replace(stay[0],''):q).replace(new RegExp(engine.clockPattern.source,'g'),''))
   const destinationOnly=matches.length===1&&!/从|我在|起点/.test(q)&&/到|回|终点|赶去|去.{0,12}上课/.test(q)
   const kind=/食堂|吃饭|用餐|干饭|早饭|午饭|晚饭|午餐|晚餐/.test(q)?'用餐':
    /自习|读书|背单词|学习/.test(q)?'自习':/看展|展览/.test(q)?'展览':/运动|打球|跑步/.test(q)?'运动':parsed.kind
@@ -190,6 +262,6 @@ const CampusGap=(()=>{
    .sort((a,b)=>due(a)-due(b)||priority(a)-priority(b)||a.cost-b.cost)
   return {start,stop,minutes,fits,ready:now>=row.arrive&&minutes>0}
  }
- return {plan,windowAt,question,breaks,draft,conflict,restore,compare,focusWindow}
+ return {plan,windowAt,question,timeRequest,schedule,breaks,draft,conflict,restore,compare,focusWindow}
 })()
 if(typeof module!=='undefined')module.exports=CampusGap

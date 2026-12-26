@@ -120,6 +120,42 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--gap-time')){
+ await size(360,800)
+ await check('time fixture',`(()=>{
+  window.morning=Date.parse('2026-12-27T06:00:00+08:00')
+  window.three=morning+9*3600000
+  Date.now=()=>morning
+  write('whu.plans',[])
+  openGeo()
+  $('origin').value='武汉大学图书馆'
+  ask('下午三点去食堂，想尽量走阴凉处')
+  return currentMode===1&&selected.shadow.start===three&&routePlan.at===three&&byName($('target').value).kind==='用餐'
+ })()`)
+ await check('second destination same clock',`$('choices').children[1].click();selected.shadow.start===three&&routePlan.at===three`)
+ await check('switch route keeps departure',`ask('下午三点出发，从总图去教五，想走阴凉处');$('options').firstElementChild.click();$('speed').value='55';$('speed').onchange();routePlan.at===three&&selected.shadow.start===three`)
+ await check('manual deadline releases departure',`$('arrival').value=cn(three+3600000);$('arrival').oninput();!askedDeparture&&routePlan.at!==three&&routePlan.until===three+3600000`)
+ await check('two hours later means departure not budget',`ask('两小时后从总图去教五，想尽量走阴凉处');$('timePane').hidden&&routePlan.at===morning+7200000&&selected.shadow.start===routePlan.at`)
+ await check('actual deadline',`ask('下午三点前到食堂，想走阴凉处');arrival()===three&&routePlan.at<three&&selected.shadow.start===routePlan.at`)
+ await check('Sunday museum at intended time',`ask('下午三点去看展');$('choices').innerText.includes('万林艺术博物馆')&&routePlan.at===three`)
+ await check('Monday museum omitted',`ask('明天下午三点去看展');!$('choices').innerText.includes('万林艺术博物馆')`)
+ await check('past invalid clears old route',`ask('今天五点出发去食堂');!routePlan&&!selected&&$('answer').innerText.includes('已过')&&$('add').disabled`)
+ await check('reject multiple clocks',`ask('下午三点或四点去食堂');!routePlan&&$('answer').innerText.includes('有效时刻')`)
+ await check('future both legs',`ask('下午三点出发，从总图到教五，四点前到，吃饭12分钟，走阴凉处');$('mapGapStart').value.endsWith('T15:00')&&$('mapGapLimit').value.endsWith('T16:00')&&$('free').value==='60'&&!!areaResult?.legs`)
+ await check('future first leg and return',`document.querySelector('.gapMapChoice').click();$('gapOut').click();selected.shadow.start===three&&goBack()&&$('mapGapStart').value.endsWith('T15:00')&&modal.open&&goBack()`)
+ await check('future conflict',`write('whu.plans',[{at:three,name:'同一时刻'}]);windowQuery();$('result').innerText.includes('重叠')&&!selected&&!areaResult&&goBack()`)
+ await check('constrain by lesson',`write('whu.plans',[{id:'after',name:'计算机基础',at:three+45*60000,placeId:3291}]);$('lx-gap').click();$('lxAsk').value='下午三点出发，从总图到教五，四点前到，吃饭12分钟，走阴凉处';$('lxGo').click();$('gapStart').value.endsWith('T15:00')&&$('gapLimit').value.endsWith('T16:00')&&$('lxFree').value==='45'&&$('gapContext').textContent.includes('更早')&&!!$('lxMatches').children.length`)
+ await run('$("gapStart").scrollIntoView({block:"center"});true')
+ await shot('gap-time')
+ for(const w of [320,390,768]){
+  await size(w,800)
+  await check('time layout '+w,'document.documentElement.scrollWidth<=innerWidth+1')
+ }
+ await check('save exact slot',`$('lxMatches').firstElementChild.click();$('gapSave').click();$('gapCommit').click();nowPlans()[0].at===three&&nowPlans()[0].until===three+45*60000&&goBack()`)
+ await check('expired custom query',`Date.now=()=>three+1000;$('lxGo').click();$('lxReason').innerText.includes('已过')&&!$('lxMatches').children.length&&nowPlans().length===2`)
+ await check('manual time',`$('gapStart').value='2026-12-29T10:00';$('gapLimit').value='2026-12-29T10:38';$('lxGo').click();$('lxReason').innerText.includes('38 分钟')`)
+ await send('Browser.close');return
+}
 if(flags.includes('--hours')){
  await size(360,800)
  const query=(date,stay=20,kind='展览')=>`(()=>{
