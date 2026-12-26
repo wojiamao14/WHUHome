@@ -5,6 +5,10 @@ const engine=require('./core.js')(data),places=data.places,poi=name=>places.find
 const from=poi('武汉大学图书馆'),to=poi('文理学部第五教学楼'),meal=poi('梅园食堂')
 const M=60000,depart=Date.parse('2026-12-26T23:50:00+08:00')
 const plan=(opts={})=>gap.plan(engine,{from,to,depart,free:45,stay:15,stops:[meal],...opts})
+const staff=poi('梅园教工食堂')
+assert.equal(engine.eligibleStop(staff),false)
+assert(!engine.windowFind(meal,'用餐',120,10,72,false).fit.some(r=>r.p.id===staff.id))
+assert.equal(plan({stops:[staff]}).fits.length,0)
 const c=plan(),row=c.fits[0]
 assert.deepEqual([row.out,row.back,row.spare,row.maxStay,row.extra],[4,7,14,29,4])
 assert.equal(row.leaveBy,depart+33*M)
@@ -62,7 +66,7 @@ const question=gap.question(engine,'从总图到教五，还有四十五分钟�
 assert.deepEqual([question.from,question.to,question.total,question.stay,question.kind,question.avoid],[from,to,45,15,'用餐',true])
 assert.equal(gap.question(engine,'去教五上课，想自习20分钟').stay,20)
 assert.equal(gap.question(engine,'下一节课前还有40分钟，附近有什么值得去的地方？').total,40)
-const isolated={pts:[[0],[1],[2]],solve:i=>({dist:i===0?[0,1,2]:[2,Infinity,0]})}
+const isolated={eligibleStop:()=>true,pts:[[0],[1],[2]],solve:i=>({dist:i===0?[0,1,2]:[2,Infinity,0]})}
 assert.equal(gap.plan(isolated,{from:{id:0},to:{id:2},stops:[{id:1}],depart,free:40,stay:15}).fits.length,0)
 let checked=0
 for(const [a,b] of [[from,to],[places[0],places[26]],[places[12],places[8]],[from,from]]){

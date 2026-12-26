@@ -120,6 +120,44 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--map-gap')){
+ await size(375,850)
+ await check('schedule from map',`(()=>{
+  window.gapBase=Math.ceil(Date.now()/60000)*60000
+  write('whu.plans',[{name:'高数',id:'m',placeId:3291,at:gapBase+45*60000}])
+  $('freeTime').click()
+  $('origin').value='武汉大学图书馆';$('kind').value='用餐';$('stayFor').value=15;$('speed').value=72;$('buffer').value=5
+  window.lastRoute=JSON.stringify(read('home.route',null))
+  $('useNext').click()
+  return $('mapGapEnd').value==='文理学部第五教学楼'&&areaResult.legs[0][0]===4838&&areaResult.legs[1].at(-1)===3291&&areaResult.stop.id===3997&&$('legend').innerText.includes('下一段')&&$('result').innerText.includes('4 + 7')&&$('add').disabled&&!selected
+ })()`)
+ await run('$("mapPanel").scrollIntoView({block:"start"});true')
+ await shot('map-gap-legs')
+ for(const w of [320,430,768,1366]){
+  await size(w,w<500?765:920)
+  await check('itinerary width '+w,'document.documentElement.scrollWidth<=innerWidth&&$("result").scrollWidth<=$("result").clientWidth+1')
+ }
+ await size(375,850)
+ await run('$("timePane").scrollIntoView({block:"center"});true')
+ await shot('map-gap-results')
+ await check('second stop preview',`document.querySelectorAll('.gapMapChoice')[1].click();areaResult.stop.n==='桂园食堂'&&modal.open`)
+ await check('first leg',`$('gapOut').click();$('target').value==='桂园食堂'&&$('origin').value==='武汉大学图书馆'&&selected.path.length>1&&$('legend').innerText.includes('备选')`)
+ await check('return to selected',`goBack()&&!!$('gapBack')&&page==='geo'&&!$('mapGapPick').hidden&&areaResult.stop.n==='桂园食堂'`)
+ await check('return leg',`$('gapBack').click();$('origin').value==='桂园食堂'&&$('target').value==='文理学部第五教学楼'&&goBack()&&goBack()&&!modal.open&&JSON.stringify(read('home.route',null))===lastRoute`)
+ await check('buffer recalculates',`$('buffer').value=15;$('buffer').onchange();$('result').innerText.includes('提前 15 分钟')&&areaResult.stop.id===3997`)
+ await check('shortfall',`$('buffer').value=5;$('free').value=28;windowQuery();$('result').innerText.includes('还差 3 分钟')&&!areaResult&&!selected`)
+ await check('direct and back',`$('result').lastElementChild.click();selected.path.length>1&&goBack()&&$('result').textContent.includes('还差 3 分钟')`)
+ await check('shorten',`$('result').querySelector('button').click();$('stayFor').value==='12'&&areaResult.stop.n==='梅园食堂'`)
+ await check('temporary origin',`appendRoutePoint({kind:'地图选点',n:'路点 4838',id:4838,offset:5});$('origin').value='路点 4838';$('origin').onchange();document.querySelector('.gapMapChoice').click();!$('gapSave')&&$('gapExtra').innerText.includes('临时路点')&&goBack()&&lastRoute===JSON.stringify(read('home.route',null))`)
+ await check('round trip still works',`$('origin').value='武汉大学图书馆';$('useNext').click();$('mapGapPick').hidden&&$('result').innerText.includes('原路返回')`)
+ await check('unknown meeting place',`write('whu.plans',[{name:'会面',at:gapBase+45*60000}]);$('useNext').click();!$('mapGapEnd').value&&!selected&&$('result').innerText.includes('选择')`)
+ await check('pick end manually',`$('mapGapEnd').value='文理学部第五教学楼';$('mapGapEnd').onchange();areaResult.legs[1].at(-1)===3291`)
+ await check('map natural language',`ask('从总图到教五，还有45分钟，想吃饭15分钟');$('free').value==='45'&&$('stayFor').value==='15'&&areaResult.stop.n==='梅园食堂'`)
+ await check('default next class',`write('whu.plans',[{at:gapBase+45*60000,placeId:3291}]);ask('下一节课前还有40分钟，附近有什么值得去的地方？');$('free').value==='40'&&$('kind').value==='不限'&&areaResult.legs[1].at(-1)===3291`)
+ await check('ordinary question after gap',`ask('从总图去教五');$('mapGapPick').hidden&&!!selected&&!$('kind').querySelector('[value="不限"]')`)
+ await check('finish',`goBack()&&page==='lobby'`)
+ await send('Browser.close');return
+}
 if(flags.includes('--gap')){
  const fixture=`(()=>{
   const base=Math.ceil(Date.now()/60000)*60000

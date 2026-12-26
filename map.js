@@ -229,7 +229,7 @@ function campusMap(m,data,onPoint){
   if(layer===4){futurePaint();if(instant)paintFeatures()}
   ctx.restore()
   border()
-  if(scope){
+  if(scope&&!scope.legs){
    ctx.strokeStyle='#1c8b66a8';ctx.lineWidth=3/scale;ctx.beginPath()
    for(let [i,j,s] of lines){
     if(s&&scope.avoid)continue
@@ -246,7 +246,14 @@ function campusMap(m,data,onPoint){
    for(let k of r.path)ctx.lineTo(...pts[k])
    ctx.strokeStyle=color;ctx.lineWidth=size/scale;ctx.stroke()
   }
-  if(walking&&selected){
+  if(scope?.legs){
+   const [first,last]=scope.legs
+   ctx.save()
+   path({path:first},'#fff',8);path({path:last},'#fff',8)
+   path({path:first},'#137561',5)
+   ctx.setLineDash([8/scale,6/scale]);path({path:last},'#6751ab',4)
+   ctx.restore()
+  }else if(walking&&selected){
    path(selected,'#ffffff',12);path(selected,'#005446',9);path(selected,'#00ac83',6)
    ctx.beginPath();ctx.moveTo(...pts[selected.path[0]])
    for(const g of walking.measure.segments){
@@ -295,7 +302,7 @@ function campusMap(m,data,onPoint){
     ctx.fillStyle=lake?'#507f91':'#355848';ctx.fillText(name,x,y)
    }
   }
-  for(let [p,color,txt]of [[A,'#07564d',A===B&&mealReturn?'目的地':'起'],[B===A?null:B,'#ad4722','终']]){
+  for(let [p,color,txt]of [[A,'#07564d',A===B&&mealReturn?'目的地':'起'],[B===A?null:B,scope?.legs?'#594393':'#ad4722','终'],[scope?.stop,'#a0551b','停']]){
    if(!p||walking&&p===A)continue
    let [x,y]=screen(pts[p.id]);if(x<0||y<0||x>width||y>height)continue
    if(overview){circle(x,y,4.6,color,'#fff',2);continue}
@@ -303,7 +310,7 @@ function campusMap(m,data,onPoint){
   }
   if(walking){const [u,v]=screen(walking.xy);labels.push([u-26,v-24,u+26,v+25])}
   if(!overview)for(let p of m.places){
-   if(p===A||p===B)continue
+   if(p===A||p===B||p===scope?.stop)continue
    let [x,y]=screen(pts[p.id]);if(x<12||x>width-12||y<58||y>height-34||x>width-60&&y<160)continue
    if(labels.some(([l,t,r,b])=>x>l-5&&x<r+5&&y>t-6&&y<b+6))continue
    circle(x,y,3.5,'#537467','#fff',1.6)
@@ -356,7 +363,7 @@ function campusMap(m,data,onPoint){
   if(!cv.clientWidth)return
   if(!A){if(fix)locate(fix);else $('wide').click();return}
   width=cv.clientWidth;height=cv.clientHeight
-  let list=walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
+  let list=scope?.legs?scope.legs.flat().map(i=>pts[i]):walking&&selected?selected.path.map(i=>pts[i]):routes.length?routes.flatMap(r=>r.path.map(i=>pts[i])):[pts[A.id],pts[B.id]]
   let xs=list.map(p=>p[0]),ys=list.map(p=>p[1]),lowX=Math.min(...xs),hiX=Math.max(...xs),lowY=Math.min(...ys),hiY=Math.max(...ys)
   const preview=!guideActive&&finder&&finder.goal&&selected&&!walking
   const left=preview&&width>=820?430:0
@@ -961,7 +968,13 @@ function campusMap(m,data,onPoint){
   openSheet(b.name||'校园建筑','<p>'+basis+'</p>'+(b.remote?'<p>CNBH 2020 · 约 '+b.remote[0]+' 米 · 有效像元 '+b.remote[1]+'/'+b.remote[2]+'。遥感估算，非实测。</p>':'')+'<p>'+(!h?'当前未参与投影':instant.alt<=0?'夜间无直射光':stamp(instant.time)+' · 平地投影长约 '+Math.hypot(dx,dy).toFixed(1)+' 米，最长计 120 米')+'</p><small>© OpenStreetMap contributors · way '+b.id+' · 未现场复核</small>')
   return true
  }
+ function paintLegend(){
+  let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']],[]][layer]
+  const key=scope?.legs?[['#137561','去程'],['#6751ab','下一段']]:[['#006659','所选'],['#7663ac','备选']]
+  document.querySelector('#legend').innerHTML=[...key,...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>青线为校界示意</small>'
+ }
  function choose(k){
+  if(k===4&&!$('mapGapPick').hidden){toggleTime(false);recalc(false,null,false)}
   $('campForecast').hidden=k!==4
   $('geo').classList.toggle('forecasting',k===4)
   const leaving=layer===4&&k!==4
@@ -977,16 +990,21 @@ function campusMap(m,data,onPoint){
   $('solarStrip').hidden=k!==3
   if(k===3)solar()
   document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('chosen',+b.dataset.l===k);b.setAttribute('aria-pressed',String(+b.dataset.l===k))})
-  let l=[[['#b8d6a9','树木'],['#98cdda','水体']],[['#2d8059','树木'],['#f0eedc','其他地表']],[['#b9ddc9','低'],['#dcd482','中'],['#b75f4f','高']],[['#fedc96','明'],['#647e9a','挡'],['#ced4d1','未知']],[]][k]
-  document.querySelector('#legend').innerHTML=[['#006659','所选'],['#7663ac','备选'],...l].map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'<small>青线为校界示意</small>'
+  paintLegend()
   request()
  }
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
  return {cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+  const previous=!!scope?.legs
   scope=area?{...area,avoid}:null
-  if(scope&&scope.budget>0){
+  if(previous!==!!scope?.legs){
+   paintLegend()
+   $('geo').classList.toggle('gapPreview',!!scope?.legs)
+  }
+  if(scope?.legs)fit()
+  else if(scope&&scope.budget>0){
    scale=zoom=clamp(Math.min((cv.clientWidth-45)/(scope.budget*2),(cv.clientHeight-86)/(scope.budget*2)),.09,2.2)
    center=pts[A.id].slice();center[1]-=12/zoom
   }

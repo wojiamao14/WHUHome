@@ -226,3 +226,9 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 修改 gap.js、gap-ui.js、gap.css、hub.js、app.js、today.js、split_luo.py、gap.test.cjs、qa.cjs、README 与演示/架构文档。新增的可选字段、时间编辑降级见 ARCHITECTURE.md。无新增依赖，无默认提醒。
 - python build.py、python pages.py、python scan.test.py 退出 0。node qa.cjs --gap、--today、--messages 和 --no-shots 全套均在 Web 与 --native 桥模拟通过。验证确认前冲突、拒绝无写入、保存刷新、今日速览接下一段、改期拦截和移除后旧日程还在。证据 delivery/night2-b1.log、delivery/night2--gap.log、delivery/night2--native--no-shots.log、release/web-gap-late.png。时间推进为受控测试，未宣称手机和校内实测。
 - 下一步继续上方顺序第 1 项的地图入口，随后做第 2 项时变遮阴取舍，不重复已做的保存和课表入口。可复用 CampusGap.plan、mountGap、showGapTrip 与 mapUI.shadePlan，明确真实和模拟来源，注意地图原本还能手动选点，勿把定位写入行程。原 app.js 中 useNext 仍按原路往返。工作树里的 assets/home.html、assets/index.html、release/WHUHome.html、docs/index.html 是以上构建生成，先留至最终 2.10.0（26）一次性提交并发布。当前公开网页与 APK 仍为 2.9.0。构建工具目录沿用 C:/Users/xiaoz/Documents/Codex/2026-12-17/new-chat/work/apk。M09 继续，保留 M10/M11 真实数据门禁。
+
+## 2026-12-27 00:22 · M09 第三阶段本地验收 · 地图与课间共用真实路网
+
+- 上方交接顺序第 1 项完成。地图「课间往返 → 用下一项日程」和含两端地点的课间问句接入两段预算，支持换终点、修改步速、缩短停留和直接前往。地图与详情同步绘制实线去程、虚线下一段和停靠点，停靠方案不能被当成一条单程误存或直接开始导航。沿用已有定位权限，不保存临时路点行程。保留原路返回工具。更新 app.js、core.js、gap.js、gap-ui.js、gap.css、home.html、hub.js、map.js 和相关测试与文档。
+- 验收首次发现返回第二候选时底图恢复成第一候选，修复为按节点 ID 恢复。原往返工具还会把梅园教工食堂作为学生候选，两套查询已共用限制过滤并补回归。python build.py、python pages.py、python scan.test.py 和 node qa.cjs --map-gap、--gap、--core --no-shots 的 Web 与 --native 均通过。过滤修正前另已通过 --future 和 --no-shots 双端全回归。见 delivery/night2-b2a.log、delivery/night2--map-gap.log、release/web-map-gap-legs.png。安卓为 Edge 桥模拟，仍待真机、校园实测。
+- 下一步第 2 项。先复用 engine.alternatives 和 campusFuture 计算第一段快/荫，再以各自实际到达加停留后的时刻重新求第二段，只有符合总时间和偏好的组合才可选。用整段遮阴、暴晒米数和耗时解释差异，地图、保存恢复、晚出发重估都需一致。已在 delivery/night2-shade-fixture.cjs/.log 做可复现实验（临时，不提交），2027-06-21 10:00 总图 → 梅园食堂 → 教五，停留 12 分、提前 5 分，72 米/分，30% 绕行上限。现有物理模型估算，两段最短走 11 分约 46% 遮阴，两段都选遮阴走 13 分约 66%，只多 1 分钟时应考虑第二段优先。适合作为 28/29/30 分钟的反例。未验证实地准确率。工作区四个生成 HTML 仍待最终统一发布，线上仍为 2.9.0。

@@ -267,17 +267,20 @@ function solarSummary(mask,r){
  }
  return usable?{coverage:Math.round(usable*100/r.length),ratio:Math.round(shaded*100/usable)}:null
 }
+function eligibleStop(p){
+ return !p.closed&&p.open!==false&&!['restricted','closed','private','no'].includes(p.access)&&!p.n.includes('教工')
+}
 function windowFind(a,kind,available,stay,speed,avoid,buffer=5){
  // Network is undirected; for the same way back use twice the rounded outward time.
  const budget=Math.max(0,Math.floor((available-stay-buffer)/2)*speed)
  let {dist}=solve(a.id,0,avoid)
- const candidates=places.filter(p=>p.id!==a.id&&p.kind===kind&&isFinite(dist[p.id])).map(p=>{
+ const candidates=places.filter(p=>p.id!==a.id&&p.kind===kind&&eligibleStop(p)&&isFinite(dist[p.id])).map(p=>{
   let d=dist[p.id],walk=Math.ceil(d/speed)
   return {p,d,walk,spare:available-buffer-walk*2-stay}
  }).sort((a,b)=>a.d-b.d)
  return {dist,budget,fit:candidates.filter(c=>c.spare>=0),nearest:candidates[0]}
 }
- return {parseClock,duration,clockPattern,places,pts,edges,route,solve,nearby,alternatives,parse,classify,estimate,land,dem,green,elevation,value,examples,sunPosition,sunMask,solarSummary,windowFind}
+ return {parseClock,duration,clockPattern,places,pts,edges,route,solve,nearby,alternatives,parse,classify,estimate,land,dem,green,elevation,value,examples,sunPosition,sunMask,solarSummary,eligibleStop,windowFind}
 }
 if(typeof module!=='undefined')module.exports=createSense
 

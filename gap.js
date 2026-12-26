@@ -70,7 +70,7 @@ const CampusGap=(()=>{
   const direct=minutes(left.dist[to.id])
   const rows=[]
   for(const p of stops){
-   if(!allowed(p)||p.id===from.id||p.id===to.id||kind!=='不限'&&kind!==p.kind)continue
+   if(!engine.eligibleStop(p)||p.id===from.id||p.id===to.id||kind!=='不限'&&kind!==p.kind)continue
    const a=left.dist[p.id],b=right.dist[p.id]
    if(!Number.isFinite(a+b))continue
    const out=minutes(a),back=minutes(b),walk=out+back

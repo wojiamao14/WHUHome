@@ -62,6 +62,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ mapGapTrail.length=0
  $('messagePage').hidden=true;window.messageCenter?.reset()
  $('classesPage').hidden=true;classOrigin=null;classGapOrigin=null
  searchReturn=null
@@ -108,6 +109,7 @@ function goBack(){
   }
   if(finder.goal&&!mealReturn&&!hubReturn&&!searchReturn&&!classOrigin){resetBrowse();return true}
  }
+ if(page==='geo'&&mapGapTrail.length){mapGapTrail.pop()();return true}
  if(page==='geo'&&classOrigin){
   const origin=classOrigin;classOrigin=null
   exitFinder();clearFix();mapUI?.stopRun()
@@ -387,6 +389,28 @@ function showPoint(p){
 function answer(text){$('answer').textContent=text;$('choices').replaceChildren()}
 const durations={'用餐':15,'自习':20,'展览':20,'运动':20,'教学':15,'地标':5,'活动':15}
 let areaResult=null
+const mapGapTrail=[]
+function setMapGap(active){
+ const menu=$('kind')
+ if(active&&!menu.querySelector('[value="不限"]'))menu.add(new Option('不限','不限'))
+ if(!active)menu.querySelector('[value="不限"]')?.remove()
+ $('mapGapPick').hidden=!active
+ $('useNext').setAttribute('aria-pressed',String(active))
+ $('useNext').textContent=active?'改为原路往返':'用下一项日程'
+ $('compute').textContent=active?'重新计算':'查找可达地点'
+}
+function rememberGapMap(restore){
+ const fields=['origin','target','speed','buffer','arrival','kind','free','stayFor','mapGapEnd']
+ const previousStop=areaResult?.stop?.id
+ const values=fields.map(id=>$(id).value),avoid=$('avoid').checked,mode=currentMode,y=scrollY
+ mapGapTrail.push(()=>{
+  exitFinder();clearFix();mapUI.stopRun()
+  fields.forEach((id,i)=>$(id).value=values[i])
+  currentMode=mode;$('avoid').checked=avoid
+  toggleTime(true);setMapGap(true);answer('');windowQuery(previousStop)
+  scrollTo(0,y);restore()
+ })
+}
 for(let k of Object.keys(durations))$('kind').add(new Option(k,k))
 function endExplore(){
  areaResult=null
@@ -397,9 +421,9 @@ function toggleTime(force){
  let open=force??$('timePane').hidden
  $('timePane').hidden=!open
  $('timeTool').setAttribute('aria-expanded',String(open))
- if(!open){endExplore();if(mapUI)mapUI.fit()}
+ if(!open){setMapGap(false);endExplore();if(mapUI)mapUI.fit()}
 }
-function windowQuery(){
+function windowQuery(preferredStop){
  endExplore()
  const duration=Number($('free').value),stay=Number($('stayFor').value),kind=$('kind').value
  if(!$('free').value||!$('stayFor').value||!$('free').checkValidity()||!$('stayFor').checkValidity()){
@@ -407,6 +431,14 @@ function windowQuery(){
   $('result').textContent='空档须为 5–240 分钟，停留为 0–180 分钟。';return
  }
  const a=byName($('origin').value),speed=Number($('speed').value),avoid=$('avoid').checked
+ if(!$('mapGapPick').hidden){
+  selected=null;routes=[];$('navQuick').hidden=$('guideStart').disabled=$('navDemo').disabled=true
+  $('options').replaceChildren();timing()
+  $('why').textContent='打开中途地点，可分别查看去程和下一段。退出课间计算后恢复普通路线。'
+  const to=byName($('mapGapEnd').value)
+  mapUI.set(a,to||a,[],null)
+  return showMapGap({preferredStop,from:a,to,kind,free:duration,stay,speed,avoid,buffer:+$('buffer').value})
+ }
  const reach=engine.windowFind(a,kind,duration,stay,speed,avoid)
  const showReach=()=>{
   areaResult=reach;mapUI.reach(reach,avoid)
@@ -423,10 +455,10 @@ function windowQuery(){
    if(c.p.n===$('target').value)b.style.fontWeight='bold'
    $('result').append(b)
   }
-  let tip=document.createElement('p');tip.textContent='浅绿色路网为步行预算内范围。空档按最短路原路返回估算，未计排队、进楼与临时管制。下方日历只保存单程。';$('result').append(tip)
+  let tip=document.createElement('p');tip.textContent='浅绿色路网为步行预算内范围。开放待核实，按最短路原路返回估算，未计排队、进楼与临时管制。下方日历只保存单程。';$('result').append(tip)
  }
  function pick(c){
-  currentMode=0;$('target').value=c.p.n;recalc()
+  currentMode=0;$('target').value=c.p.n;recalc(true,null,false)
  }
  if(reach.fit.length)pick(reach.fit[0])
  else{
@@ -438,17 +470,30 @@ function windowQuery(){
 }
 $('timeTool').onclick=()=>{let open=$('timePane').hidden;toggleTime(open);if(open)windowQuery();else recalc()}
 $('compute').onclick=windowQuery
-$('kind').onchange=()=>{$('stayFor').value=durations[$('kind').value];windowQuery()}
+$('kind').onchange=()=>{$('stayFor').value=durations[$('kind').value]??10;windowQuery()}
 $('free').oninput=$('stayFor').oninput=()=>{endExplore();$('result').textContent='调整完毕请重新查找。'}
+$('mapGapEnd').onchange=windowQuery
+function beginMapGap(question){
+ setMapGap(true)
+ const c=CampusGap.windowAt(nowPlans(),Date.now(),places)
+ const menu=$('mapGapEnd')
+ menu.replaceChildren(new Option('请选最后要到的地点',''),...places.map(p=>new Option(p.n,p.n)))
+ menu.value=question?.to?.n||(!c.overlap&&c.to?.n)||''
+ if(c.available!=null)$('free').value=Math.max(5,Math.min(c.available,240))
+ if(question){
+  const kind=['用餐','地标','自习','运动','展览'].includes(question.kind)?question.kind:'不限'
+  if(question.from)$('origin').value=question.from.n
+  if(question.total!=null)$('free').value=question.total
+  $('kind').value=kind
+  $('stayFor').value=question.stay??durations[kind]??10
+  if(question.avoid)$('avoid').checked=true
+ }
+ answer('')
+ windowQuery()
+}
 $('useNext').onclick=()=>{
- let now=Date.now(),ps=nowPlans()
- if(ps.some(p=>p.at<=now&&endOf(p)>now)){toast('当前有正在进行的日程，请手动填写空档。');return}
- let n=ps.find(p=>p.at>now)
- if(!n){toast('日历暂无后续安排。');return}
- let mins=Math.floor((n.at-now)/60000)
- if(mins<5){toast('距离下一项日程不足 5 分钟。');return}
- $('free').value=Math.min(mins,240)
- windowQuery();toast('距「'+n.name+'」还有 '+mins+' 分钟'+(mins>240?'，按 240 分钟估算':''))
+ if($('mapGapPick').hidden)beginMapGap()
+ else{setMapGap(false);windowQuery()}
 }
 function ask(q){
  exitFinder()
@@ -462,6 +507,13 @@ function ask(q){
  const departure=clock&&/^(?:整)?(?:从.{1,12}?)?(?:出发|动身|开走)/.test(q.slice(clock.index+clock[0].length).trim())
  let sunWanted=/阳光|晒太阳|日照/.test(q)
  let quiet=/安静|噪声|没人|人少|打视频/.test(q)
+ if(!clock&&!quiet&&(/下(?:一)?节课|课间|下个安排|下一项日程/.test(q)||matches.length>=2&&engine.duration(q)!=null)){
+  const question=CampusGap.question(engine,q)
+  if((question.total!=null||question.stay!=null||/课间|来得及|去哪|空档/.test(q))&&
+     (question.to||/下(?:一)?节课|课间|下个安排|下一项日程/.test(q))){
+   toggleTime(true);beginMapGap(question);return
+  }
+ }
  if(quiet&&kind==='未知'&&!matches.length){answer('没有实时噪声或人流数据，无法判断哪里适合通话。可搜索地标或图书馆再自行核实。');return}
  answer('')
  if(!matches.length&&kind==='未知'&&!/台阶|遮阴|少晒|避晒|阴凉|防晒|树多|树荫|少爬坡|缓行|最短|最快/.test(q)){answer('暂时无法识别。试试“从总图去教三”或“找个地方自习”。');return}
@@ -521,9 +573,13 @@ for(let id of ['origin','target','avoid'])$(id).onchange=()=>{
   chooseDestination(finder.goal)
   return
  }
+ if(id==='target'&&!$('mapGapPick').hidden&&places.includes(byName($('target').value))){
+  $('mapGapEnd').value=$('target').value;windowQuery();return
+ }
  answer('');if(id!=='target'&&!$('timePane').hidden)windowQuery();else{toggleTime(false);recalc()}}
 $('speed').onchange=()=>{if(!$('timePane').hidden)windowQuery();else recalc(false);if(finder&&selected)drawChoices()}
 function updateDeadline(){
+ if(!$('mapGapPick').hidden){windowQuery();return}
  if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
  else recalc(false)
 }

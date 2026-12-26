@@ -195,9 +195,10 @@ function paintGapMap(canvas,engine,trip,row){
 
 function gapLeg(trip,start,end,at,until,early,restore){
  const source={id:start.id,restore,y:scrollY,page}
+ if(page==='geo')rememberGapMap(restore)
  at=Math.max(at,Date.now())
  openGeo({gap:true,at,until,trip:{from:start.n,to:end.n,mode:0,speed:trip.speed,avoid:trip.avoid,buffer:early}})
- hubReturn=source
+ if(source.page!=='geo')hubReturn=source
  const late=selected&&at+(engine.estimate(selected,trip.speed)+early)*60000>until
  answer('课间安排 · '+stamp(at)+' 从'+start.n+'出发，目标 '+stamp(until)+' 到'+end.n+'。'+(late?'当前出发已赶不上原定提前量，请重新安排。':'改走其他路线请重新核对用时。'))
 }
@@ -241,7 +242,11 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved}){
  if(saved){
   button(extra,'移除这段安排',()=>confirmGapRemoval(saved,restore,button)).id='gapRemove'
  }else{
-  if(!stale)button(extra,'保存到日程',()=>{
+  if(a.kind==='地图选点'||b.kind==='地图选点'){
+   const label=document.createElement('small')
+   label.textContent='临时路点仅用于本次规划。如需保存，请改选校园地点。'
+   extra.append(label)
+  }else if(!stale)button(extra,'保存到日程',()=>{
    const check=document.createElement('div');check.id='gapConfirm'
    check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+'</p><small>在本机日历保存一条完整行程，包含提前量。可在课间页或今日速览继续查看。不会开启系统提醒。</small>'
    extra.replaceChildren(check)
@@ -252,13 +257,13 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved}){
     if(plans.some(q=>q.id===item.id)||!write('whu.plans',[...plans,item].sort((x,y)=>x.at-y.at))){
      status.textContent='未能保存，请检查本机存储。';return
     }
-    $('gapForm')?.refreshGap?.()
+    if(page==='geo')windowQuery();else $('gapForm')?.refreshGap?.()
     openSavedGap(item.id)
    },'primary').id='gapCommit'
    button(check,'取消',restore).id='gapCancel'
    check.scrollIntoView({block:'nearest'})
   }).id='gapSave'
-  button(extra,'地点与来源',()=>detail('place:'+p.id))
+  if(detail)button(extra,'地点与来源',()=>detail('place:'+p.id))
   button(extra,'重新计算',recalculate)
  }
 }
@@ -272,8 +277,57 @@ function confirmGapRemoval(item,restore,button){
   if(native&&item.notified)Campus.remind(item.id,0,'')
   modal.close()
   if(page==='lobby')paintLobby()
+  else if(page==='geo')windowQuery()
   else $('gapForm')?.refreshGap?.()
   toast('已移除本次课间安排')
  },'primary').id='gapRemoveConfirm'
  button($('removeGap'),'取消',restore)
+}
+
+// Map and assistant share the budget, geometry and confirmation flow. No
+// one-leg route remains active while the two-leg preview is on screen.
+function renderMapGap(options,button,stops){
+ const result=$('result'),{from,to,kind,stay}=options
+ const c=CampusGap.windowAt(nowPlans(),Date.now(),places)
+ const line=text=>{const p=document.createElement('p');p.textContent=text;result.append(p)}
+ const restart=()=>{if(modal.open)modal.close();windowQuery()}
+ if(c.next)line((c.active?'当前安排结束后出发 · ':'')+stamp(c.next.at)+' '+(c.next.name||'下一项日程')+(c.overlap?' · 有同一时刻的多项安排，请核对终点':''))
+ else line('暂无后续日程，请指定终点和空档。')
+ if(!to){line('没有唯一的已知终点，请在上方选择最后要到的地点。');return}
+ $('target').value=to.n
+ if(c.to&&to.id!==c.to.id)line('已自选终点，请确认与日程地点一致。')
+ if(!stay){line('请至少预留 1 分钟停留。');return}
+ if(kind!=='不限'&&!stops.some(p=>p.kind===kind)){
+  line('课间停留支持用餐、自习、展览、运动或地标。普通往返模式可查询其他类别。');return
+ }
+ let trip
+ try{trip=CampusGap.plan(engine,{...options,stops,depart:c.depart,deadline:c.next?.at??null})}
+ catch(e){line(e.message);return}
+ const {fits,nearest,budget,direct,depart,finish,buffer}=trip
+ if(!Number.isFinite(direct)){line('当前条件下无法到达最后一站，请核对台阶限制与地点。');return}
+ line(from.n+' → '+to.n+' · 可用 '+budget+' 分钟，提前 '+buffer+' 分钟到。')
+ if(c.available>budget)line('按给定空档，以 '+stamp(finish)+' 为到达上限。')
+ if(!fits.length){
+  const miss=direct+buffer-budget
+  line(miss>0?'直接到终点也比预留时间晚 '+miss+' 分钟。':nearest?
+   '在'+nearest.p.n+'停留 '+stay+' 分钟还差 '+(-nearest.spare)+' 分钟。':'没有符合条件的中途地点。')
+  if(nearest?.maxStay>0)button(result,'改为停留 '+nearest.maxStay+' 分钟',()=>{$('stayFor').value=nearest.maxStay;windowQuery()})
+  if(from.id!==to.id&&finish>depart)button(result,'查看直达路线',()=>gapLeg(trip,from,to,depart,finish,buffer,()=>{}))
+  return
+ }
+ const select=row=>{
+  areaResult={legs:trip.paths(row),stop:row.p}
+  mapUI.reach(areaResult,trip.avoid)
+  for(const el of result.querySelectorAll('[data-stop]'))el.setAttribute('aria-pressed',String(el.dataset.stop===String(row.p.id)))
+ }
+ line('绿实线为去程，紫虚线为下一段。按路网估算，开放、排队与入口待核实。')
+ for(const row of fits){
+  const el=button(result,'',()=>{
+   select(row)
+   showGapTrip(trip,row,{button,next:c.next,recalculate:restart})
+  },'gapMapChoice')
+  el.dataset.stop=row.p.id
+  el.innerHTML='<b>'+esc(row.p.n)+'</b><small>步行 '+row.out+' + '+row.back+' 分 · 最晚 '+cn(row.leaveBy).slice(11)+' 离开</small>'
+ }
+ select(fits.find(row=>row.p.id===options.preferredStop)||fits[0])
 }

@@ -416,6 +416,7 @@ return {f,...LX.contestDates(f,live)}
   }
   showGapTrip(result.trip,result.row,{button,saved})
  }
+ window.showMapGap=options=>renderMapGap(options,button,[...selectedPlaces,...gapMeals.map(x=>x.place)])
  window.openClassGap=at=>enter('gap',at)
  function explore(startAt){
   view=null
