@@ -76,10 +76,15 @@ const LX=(()=>{
  function finish(s,reason,now=Date.now()){
   const t=s.timer
   if(!t)return
+  // Even a late wake-up or a manual finish must not count the onward walk.
+  if(t.visitId&&t.stopAt<=now){
+   now=t.stopAt
+   if(reason!=='中断')reason='到点出发'
+  }
   const left=t.end?Math.max(0,t.end-now):t.left
   const done=t.end&&left===0
   const seconds=Math.max(0,Math.min(t.n*60,Math.floor((t.n*minute-left)/1000)))
-  s.log.push({name:t.name,taskId:t.taskId||null,startedAt:t.startedAt||null,at:done?t.end:now,kind:t.kind||'学习',status:done?'完成':reason,planned:t.n,seconds,n:seconds/60})
+  s.log.push({...(t.visitId?{visitId:t.visitId}:{}),name:t.name,taskId:t.taskId||null,startedAt:t.startedAt||null,at:done?t.end:now,kind:t.kind||'学习',status:done?'完成':reason,planned:t.n,seconds,n:seconds/60})
   s.timer=null
  }
  function ranked(engine,origin,options,budget,stay,interest,avoid=false){

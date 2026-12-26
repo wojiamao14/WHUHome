@@ -77,3 +77,10 @@
 
 #gapTrial:not(:empty){margin:-3px 0 10px;color:#78490b;font-size:13px}
 #gapTrial button{background:#f6f0df;color:#71470d;min-height:44px;margin:2px 0;padding:8px 12px;font-weight:600}
+
+#gapStudy:not(:empty),#studyVisit{padding:12px 14px;background:#eff6f2;border-radius:14px;line-height:1.6;color:#295146;font-size:14px;overflow-wrap:anywhere;margin:10px 0}
+#gapStudy summary{font-weight:650;cursor:pointer}
+#gapStudy details>div{padding:9px 0 3px;border-top:1px solid #dbe8de;margin-top:8px;font-weight:650}
+#gapStudy small{margin-top:4px;font-weight:400}
+#gapStudy button,#studyVisit button{display:block;background:#fff;color:#175f4a;margin:6px auto 0;min-height:44px;border-radius:12px;font-size:14px}
+#gapStudy button.gapFocus{background:#11644f;color:white;width:100%}

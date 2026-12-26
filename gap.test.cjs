@@ -162,3 +162,19 @@ if(process.argv.includes('--matrix')){
  ms.sort((a,b)=>a-b)
  console.log('Visit matrix',counts,{p50ms:ms[Math.floor(ms.length*.5)],p95ms:ms[Math.floor(ms.length*.95)]})
 }
+
+{
+ const end=row.arrive+10*M,tasks=[
+  {id:1,cost:10,due:end},{id:2,cost:10,due:end-1},{id:3,cost:12,priority:'高'},
+  {id:4,cost:16},{id:5,cost:2,done:depart},{id:6,cost:3},{id:7,cost:0}]
+ const future=gap.focusWindow(row,tasks,depart)
+ assert.equal(future.ready,false)
+ assert.equal(future.minutes,15)
+ assert.deepEqual(future.fits.map(t=>t.id),[1,3,6])
+ assert(gap.focusWindow(row,tasks,row.arrive).ready)
+ assert.deepEqual(gap.focusWindow(row,tasks,row.arrive+1).fits.map(t=>t.id),[3,6])
+ assert.deepEqual(gap.focusWindow(row,tasks,row.leave-2*M).fits,[])
+ assert.equal(gap.focusWindow(row,tasks,row.leave).ready,false)
+ assert.equal(gap.focusWindow({...row,leaveBy:row.arrive+M},tasks,depart).minutes,1)
+ console.log('Visit study respects both walks, deadlines and arrival buffer')
+}

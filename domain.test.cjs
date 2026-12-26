@@ -96,3 +96,15 @@ console.log('live OK')
  a.deepEqual(L.contestDates(feed,{rows}).due,[])
  console.log('Duplicate deadlines prefer current non-reference evidence')
 }
+
+{
+ for(const [end,left,seconds,status] of [[0,480000,120,'到点出发'],[now+180000,0,420,'到点出发'],[now-1000,0,600,'完成']]){
+  const visit={timer:{n:10,end,left,stopAt:now,visitId:'test'},log:[]}
+  L.finish(visit,'主动结束',now+300000)
+  a.equal(visit.log[0].seconds,seconds)
+  a.equal(visit.log[0].status,status)
+  a.equal(visit.log[0].visitId,'test')
+  a(visit.log[0].at<=now)
+ }
+ console.log('Paused and late visit timers stop before onward walk')
+}

@@ -228,6 +228,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   <ol>${timeline.map(([t,name,label])=>'<li><time>'+when(t)+'</time><b>'+esc(name)+'</b><span>'+label+'</span></li>').join('')}</ol>
   <div class="lxPair" id="gapLegs"></div>
   <small id="gapStatus" role="status"></small>
+  <div id="gapStudy"></div>
   <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
   <div id="gapExtra"></div></div>`)
  paintGapMap($('gapMap'),engine,trip,row)
@@ -275,6 +276,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  else if(now>row.leaveBy)status.textContent='已过最晚离开时间，请核对下一项安排。'
  else if(backFirst)status.textContent='如果已到'+p.n+'，最晚 '+when(row.leaveBy)+' 离开。'
  else if(late)status.textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
+ if(!stale&&now<row.leave)paintGapStudy(row,saved,button,when,restore)
  if(saved){
   button(extra,'移除这段安排',()=>confirmGapRemoval(saved,restore,button)).id='gapRemove'
  }else{
@@ -404,4 +406,39 @@ function paintGapShade(comparison,row,saved,inspect,button){
  const method=document.createElement('details')
  method.innerHTML='<summary>遮阴怎么算</summary><small>按预计经过时刻估算建筑、地形与树冠投影，停留后重算第二段。遮阴比例按两段遮挡米数除以总路程，未知及夜间不作遮阴。每段最多绕行 '+q.detour+'%，从按时可达的候选中比较。未计云量和季节落叶，非现场实测。</small>'
  box.append(reason,evidence,method)
+}
+
+function paintGapStudy(row,saved,button,when,restore){
+ const box=$('gapStudy'),{tasks,timer}=studyBridge.load()
+ if(!tasks.some(t=>!t.done)&&!timer)return
+ const win=CampusGap.focusWindow(row,tasks,Date.now())
+ const start=t=>{
+  const error=studyBridge.visit(saved,t)
+  if(error)$('gapStatus').textContent=error
+ }
+ if(timer){
+  if(saved&&timer.visitId===saved.id)button(box,'回到专注 · '+timer.name,()=>start(null)).id='gapResumeFocus'
+  else box.textContent='已有专注或休息计时，本次不再安排任务。'
+  return
+ }
+ const panel=document.createElement('details')
+ panel.open=!!saved&&win.ready
+ const title=document.createElement('summary')
+ title.textContent='珞习 · 停留可用 '+win.minutes+' 分钟，'+(win.fits.length?win.fits.length+' 项可选':'暂无合适任务')
+ box.append(panel);panel.append(title)
+ const hint=document.createElement('small')
+ hint.textContent='只算停留至 '+when(win.stop)+' 的时间。请扣除排队、用餐等用时。'+
+  (win.fits.length?(saved?(win.ready?'选一项开始，暂停不顺延。':'预计 '+when(row.arrive)+' 抵达，届时刷新。'):'保存行程后，到达时再开始。'):'仅显示预计能在截止前做完的待办。')
+ panel.append(hint)
+ for(const task of win.fits.slice(0,3)){
+  const item=document.createElement('div'),src=task.source
+  const type=src?.kind==='simulation'?'演示':src?.id?.startsWith('event:')?'活动':src?'备赛':'学习'
+  const note=document.createElement('small')
+  note.textContent=[type,task.subject||src?.title,task.cost+' 分钟',task.due?stamp(task.due)+' 截止':''].filter(Boolean).join(' · ')
+  item.textContent=task.name;item.append(note)
+  if(saved&&win.ready)button(item,'已到，开始 '+task.cost+' 分钟',()=>start(task),'gapFocus')
+  panel.append(item)
+ }
+ if(win.fits.length>3)hint.textContent+='按截止时间、优先级和用时列出前三项。'
+ if(saved)button(panel,'刷新可用时间',restore).id='gapRefresh'
 }

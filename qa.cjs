@@ -120,6 +120,35 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--gap-study')){
+ await size(360,800)
+ await check('tasks preview only',`(()=>{
+  window.baseTime=Date.parse('2027-06-21T10:00:00+08:00')
+  Date.now=()=>baseTime
+  write('whu.plans',[{at:baseTime+30*60000,name:'下一课',id:'lesson',placeId:3291}])
+  write('study.v1',{tasks:[{name:'复核报名材料',cost:10,id:101,subject:'数学建模',source:{id:'race:test'},due:baseTime+16*60000},
+   {name:'时间不够',cost:13,id:102},{name:'已超期',cost:5,id:103,due:baseTime}],timer:null,log:[]})
+  $('lx-gap').click()
+  $('lxAsk').value='从总图到教五，还有30分钟，吃饭12分钟，想走阴凉处'
+  $('lxGo').click()
+  $('lxMatches').firstElementChild.click()
+  return $('gapStudy').textContent.includes('1 项可选')&&!document.querySelector('.gapFocus')&&nowPlans().length===1
+ })()`)
+ await check('not arrived',`$('gapSave').click();$('gapCommit').click();window.tripId=nowPlans()[0].id;!document.querySelector('.gapFocus')&&!!$('gapRefresh')&&!studyBridge.load().timer`)
+ await check('ready only on arrival',`Date.now=()=>baseTime+5*60000;$('gapRefresh').click();$('gapStudy').scrollIntoView({block:'center'});$('gapStudy').innerText.includes('备赛')&&document.querySelectorAll('.gapFocus').length===1&&modal.scrollWidth<=modal.clientWidth+1`)
+ await shot('visit-task')
+ await check('recheck schedule',`window.planCopy=nowPlans();write('whu.plans',[...planCopy,{id:'extra',at:Date.now()}]);document.querySelector('.gapFocus').click();$('gapStatus').innerText.includes('重叠')&&!studyBridge.load().timer`)
+ await check('recheck time',`write('whu.plans',planCopy);Date.now=()=>baseTime+7*60000;document.querySelector('.gapFocus').click();$('gapStatus').innerText.includes('重选')&&!studyBridge.load().timer`)
+ await check('start linked timer',`Date.now=()=>baseTime+5*60000;document.querySelector('.gapFocus').click();page==='study'&&studyBridge.load().timer.taskId===101&&!modal.open&&$('studyVisit').innerText.includes('10:16')&&$('studyClock').textContent==='10:00'`)
+ await shot('visit-focus')
+ await check('return to trip',`goBack()&&page==='hub'&&!!$('gapResumeFocus')`)
+ await check('resume and pause',`$('gapResumeFocus').click();Date.now=()=>baseTime+7*60000;document.querySelector('#studyActions button').click();studyBridge.load().timer.left===480000&&studyBridge.load().timer.end===0`)
+ await send('Page.reload');await pause(1300)
+ await check('pause retained, less time',`window.baseTime=Date.parse('2027-06-21T10:00:00+08:00');Date.now=()=>baseTime+12*60000;$('studyTimer').click();$('studyClock').textContent==='04:00'&&$('studyActions').innerText.includes('继续至')`)
+ await check('cutoff excludes pause and walk',`document.querySelector('#studyActions button').click();Date.now=()=>baseTime+20*60000;document.dispatchEvent(new Event('visibilitychange'));!studyBridge.load().timer&&studyBridge.load().log[0].seconds===360&&studyBridge.load().log[0].status==='到点出发'&&!studyBridge.load().tasks[0].done&&nowPlans().length===2`)
+ await check('next walk after reload',`document.querySelector('#studyVisit button').click();$('gapBack').click();page==='geo'&&$('target').value.includes('第五教学楼')&&goBack()&&page==='study'&&modal.open`)
+ await send('Browser.close');return
+}
 if(flags.includes('--gap-shade')){
  await size(375,850)
  const demo=m=>`(()=>{

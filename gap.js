@@ -170,6 +170,16 @@ const CampusGap=(()=>{
   }catch{}
   return null
  }
- return {plan,windowAt,question,breaks,draft,conflict,restore,compare}
+ // Do not spend either walk, the spare time or the arrival buffer on study.
+ function focusWindow(row,tasks,now){
+  const start=Math.max(now,row.arrive),stop=Math.min(row.leave,row.leaveBy)
+  const minutes=Math.max(0,Math.floor((stop-start)/minute))
+  const due=t=>t.due==null||t.due===0?Infinity:Number.isFinite(t.due)?t.due:-Infinity
+  const priority=t=>({'高':0,'普通':1,'低':2})[t.priority]??1
+  const fits=tasks.filter(t=>!t.done&&Number.isInteger(t.cost)&&t.cost>0&&t.cost<=minutes&&start+t.cost*minute<=due(t))
+   .sort((a,b)=>due(a)-due(b)||priority(a)-priority(b)||a.cost-b.cost)
+  return {start,stop,minutes,fits,ready:now>=row.arrive&&minutes>0}
+ }
+ return {plan,windowAt,question,breaks,draft,conflict,restore,compare,focusWindow}
 })()
 if(typeof module!=='undefined')module.exports=CampusGap

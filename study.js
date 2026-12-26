@@ -93,6 +93,8 @@
   const list=s.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.due||Infinity)-(b.due||Infinity)||['高','普通','低'].indexOf(a.priority||'普通')-['高','普通','低'].indexOf(b.priority||'普通')||a.cost-b.cost)
   const pending=list.filter(t=>!t.done),pick=pending.find(t=>t.cost<=free)
   pane.innerHTML='<div class="studyHero"><small>现在适合做什么</small><h2>'+esc(pick?.name||(pending.length?'先留好下一项日程的时间':list.length?'任务都完成了':'今天想学点什么？'))+'</h2><p>'+esc(text)+'</p></div><h3>待办 '+pending.length+'　·　已完成 '+(list.length-pending.length)+'</h3>'
+  const visit=nowPlans().find(p=>p.gapTrip&&p.at<=now&&p.gapTrip.leaveBy>now)
+  if(visit)action('查看途中可做的任务 ›',()=>openSavedGap(visit.id),pane.firstChild,'solid')
   if(pick)action('开始专注 · '+Math.min(interval,pick.cost)+' 分钟',()=>start(pick.id,Math.min(interval,pick.cost)),pane.firstChild,'solid')
   else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
   const tools=document.createElement('div')
@@ -133,6 +135,27 @@
  }
  window.studyBridge={
   load,enter,
+  visit(saved,expected){
+   const plans=nowPlans(),item=plans.find(p=>p.id===saved.id)
+   if(!item||JSON.stringify(item)!==JSON.stringify(saved))return '行程已变，请重新打开。'
+   const changed=CampusGap.conflict(item,plans,Date.now(),true)
+   if(changed)return changed
+   const state=load()
+   if(state.timer){
+    if(state.timer.visitId===item.id){enterVisit(item.id);return ''}
+    return '已有另一轮计时，请先在珞习结束。'
+   }
+   const plan=CampusGap.restore(engine,item,item.gapTrip.shade?campusProjection():null)
+   if(!plan)return '路线有变，请重新规划。'
+   const now=Date.now(),win=CampusGap.focusWindow(plan.row,state.tasks,now)
+   const task=win.fits.find(t=>t.id===expected?.id)
+   if(!task||!win.ready||JSON.stringify(task)!==JSON.stringify(expected))return '时间或任务已变化，请刷新后重选。'
+   if(start(task.id,task.cost,'学习',{visitId:item.id,stopAt:Math.min(win.stop,task.due||Infinity),now})){
+    enterVisit(item.id)
+    return ''
+   }
+   return '未开始专注，请重新核对。'
+  },
   add(items){
    const s=load()
    if(!items.length||new Set(items.map(i=>i.source?.key)).size!==items.length||items.some(i=>!i.source?.key||s.tasks.some(t=>t.source?.key===i.source.key)))return false
@@ -141,16 +164,24 @@
    return save(s)
   }
  }
- function start(id,n,kind='学习'){
+ function enterVisit(id){
+  const source=page==='study'?null:{id,restore:openSavedGap,y:scrollY,page}
+  enter('focus')
+  if(source)hubReturn=source
+ }
+ function start(id,n,kind='学习',visit=null){
   const s=load()
   if(s.timer){render('focus');toast('已有专注计时，请先结束这一轮。');return}
   const task=s.tasks.find(x=>x.id===id)
   const begin=()=>{
    const current=load()
    if(current.timer){render('focus');return}
-   current.timer={kind,taskId:id||null,startedAt:Date.now(),course:task?.course||'',name:task?.name||(kind==='学习'?'自由专注':kind),n,end:Date.now()+n*minute,left:n*minute}
+   const now=visit?.now??Date.now()
+   current.timer={...(visit?{visitId:visit.visitId,stopAt:visit.stopAt}:{}),kind,taskId:id||null,startedAt:now,course:task?.course||'',name:task?.name||(kind==='学习'?'自由专注':kind),n,end:now+n*minute,left:n*minute}
+   if(visit)return save(current)
    if(save(current)){if(modal.open)modal.close();render('focus')}
   }
+  if(visit)return begin()
   if(gap(Date.now()).free<n){
    openSheet('专注时间与日程重叠','<p>'+esc(gap(Date.now()).text)+'</p><button class="primary" id="studyOverride">仍然开始</button>')
    $('studyOverride').onclick=begin
@@ -159,7 +190,19 @@
  function focus(s){
   const t=s.timer
   pane.innerHTML='<div class="focusFace"><h2>'+esc(t?.name||'自由专注')+'</h2><div id="studyDial"><b id="studyClock">25:00</b></div><div id="studyActions"></div><p>主动结束记录实际时长，休息不计入学习。离开页面后按结束时间恢复，不发系统提醒。</p></div>'
-  const controls=$('studyActions')
+  const controls=$('studyActions'),last=t||s.log[s.log.length-1]
+  if(last?.visitId){
+   const item=nowPlans().find(p=>p.id===last.visitId&&p.gapTrip)
+   if(item&&(t||Date.now()<=item.until)){
+    const wrap=document.createElement('div')
+    wrap.id='studyVisit'
+    const stop=t?'计时最迟 '+stamp(t.stopAt)+' 结束，暂停不顺延。':'本轮'+last.status+'，已记 '+last.seconds+' 秒。'
+    const warning=CampusGap.conflict(item,nowPlans(),Date.now(),true)
+    wrap.textContent=stop+(warning||'最晚 '+cn(item.gapTrip.leaveBy).slice(11)+' 离开。')
+    action('看下一段路线 ›',()=>hubReturn?.id===item.id?backToHub():openSavedGap(item.id),wrap)
+    pane.firstChild.prepend(wrap)
+   }else if(t)pane.firstChild.insertAdjacentHTML('afterbegin','<p>原行程已变，仍按 '+stamp(t.stopAt)+' 停止计时。请核对日程。</p>')
+  }
   if(!t){
    const prefs=s.durations||[25,5,15]
    for(const n of [...new Set([10,prefs[0],45])])action(n+' 分钟',()=>start(0,n),controls,n===prefs[0]?'solid':'')
@@ -173,13 +216,13 @@
    return
   }
   if(courses.has(t.course))action('打开 '+courses.get(t.course).title,()=>openCourse(t.course),pane.firstChild,'taskCourse')
-  action(t.end?'暂停':'继续',()=>{
+  action(t.end?'暂停':t.stopAt&&Date.now()+t.left>t.stopAt?'继续至 '+cn(t.stopAt).slice(11):'继续',()=>{
    const state=load(),a=state.timer
-   if(!a||a.end&&a.end<=Date.now()){tick();return}
+   if(!a||a.end&&a.end<=Date.now()||a.stopAt<=Date.now()){tick();return}
    if(a.end){a.left=a.end-Date.now();a.end=0}else a.end=Date.now()+a.left
    if(save(state))render()
   },controls,'solid')
-  action('结束',()=>{const state=load();LX.finish(state,'主动结束');if(save(state))render('weekly')},controls)
+  action('结束',()=>{const state=load();LX.finish(state,'主动结束');if(save(state))render(t.visitId?'focus':'weekly')},controls)
   action('放弃本轮',()=>{
    openSheet('放弃本轮？','<p>本轮标记为中断，不计入学习总时长。</p><button id="discardStudy" class="primary">确认放弃</button>')
    $('discardStudy').onclick=()=>{const state=load();LX.finish(state,'中断');if(save(state)){modal.close();render()}}
@@ -187,7 +230,10 @@
   clock(t)
  }
  function clock(t){
-  const left=Math.max(0,t.end?t.end-Date.now():t.left),sec=Math.ceil(left/1000)
+  const left=remaining(t,Date.now()),sec=Math.ceil(left/1000)
+  if(!t.end&&t.stopAt&&left<t.left){
+   $('studyActions').firstChild.textContent='继续至 '+cn(t.stopAt).slice(11)
+  }
   $('studyClock').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60)
   $('studyDial').style.setProperty('--arc',(1-left/(t.n*minute))*360+'deg')
  }
@@ -203,11 +249,19 @@
   for(const b of document.querySelectorAll('#studyTabs button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
   ;({tasks,focus,weekly,library})[tab](load(),Date.now())
  }
+ function remaining(t,now){
+  return Math.max(0,Math.min(t.end?t.end-now:t.left,(t.stopAt??Infinity)-now))
+ }
  function tick(){
   const s=load(),t=s.timer,now=Date.now()
   if(viewer.open){
-   const secs=t?Math.max(0,Math.ceil((t.end?t.end-now:t.left)/1000)):0
+   const secs=t?Math.max(0,Math.ceil(remaining(t,now)/1000)):0
    $('courseTime').textContent=!t?'':t.end?pad(Math.floor(secs/60))+':'+pad(secs%60):'暂停'
+  }
+  if(t?.stopAt<=now&&(!t.end||t.end>t.stopAt)){
+   LX.finish(s,'到点出发',now)
+   if(save(s)){toast('课间专注已停止，请核对下一段路线。');if(page==='study')render();$('studyTimer').lastChild.textContent='专注计时'}
+   return
   }
   if(t?.end&&t.end<=now){
    LX.finish(s,'完成',now)
