@@ -17,7 +17,7 @@ if not check:
 if not check and P('../apk').exists() and not P('original/luo.html').exists():
  for a,b in [('assets/index.html','luo.html'),('web.html','browser.html'),('AndroidManifest.xml','AndroidManifest.xml'),('src/Main.java','Main.java'),('src/Reader.java','Reader.java'),('src/Updates.java','Updates.java')]:
   P('original/'+b).write_bytes(P('../apk/'+a).read_bytes())
-data={k:json.loads(read(f+'.json')) for k,f in [('canopy','canopy'),('campus','campus-buildings'),('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup')]}
+data={k:json.loads(read(f+'.json')) for k,f in [('canopy','canopy'),('campus','campus-buildings'),('context','context'),('net','network'),('raster','raster'),('places','places'),('recognition','recognition'),('signup','signup'),('talks','talks')]}
 assert len(data['signup']['rows'])==len(data['recognition']['rows'])==237
 for a,b in zip(data['signup']['rows'],data['recognition']['rows']):
  assert a['id']==f"whu:2025:{b['page']}:{b['row']}" and a['name']==b['name']
@@ -30,7 +30,7 @@ emit('assets/schedule-table.js',P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html').replace('{{WHU_VERSION}}', VERSION)
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')),('CORE',read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('classes.js')+'\n;\n'+read('sync.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)

@@ -84,3 +84,18 @@
 #gapStudy small{margin-top:4px;font-weight:400}
 #gapStudy button,#studyVisit button{display:block;background:#fff;color:#175f4a;margin:6px auto 0;min-height:44px;border-radius:12px;font-size:14px}
 #gapStudy button.gapFocus{background:#11644f;color:white;width:100%}
+
+#talkScope{grid-column:1/-1;background:#e7f3ed;color:#175845;font-weight:650}
+#talkForm summary{cursor:pointer;padding:10px 0;font-size:14px;color:#28604c}
+#talkForm input[type=checkbox]{width:auto}
+#talkAssess,#talkSave{display:block;width:100%}
+#talkResult:not(:empty){border-radius:16px;background:#edf5f1;color:#254b40;padding:12px 14px;margin:10px 0;line-height:1.55;overflow-wrap:anywhere}
+#talkResult h3{margin:0;font-size:18px}
+#talkResult b,#talkResult small{display:block;margin:10px 0 4px}
+#talkResult p{margin:6px 0;font-size:14px}
+#talkResult button:not(.primary){background:white}
+#talkDetail{display:block}
+
+#lxFilters.compact #talkScope{display:block;grid-column:1/-1}
+#lxFilters.compact:not(.expanded) input[type=date]{display:none}
+#lxFilters.compact input[type=date]{grid-column:1/-1;min-width:0}

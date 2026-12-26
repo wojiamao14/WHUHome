@@ -16,6 +16,11 @@
    if(!t||!u||out.has(u))continue
    out.set(u,{t,u,d:String(row.d||row.date||'').slice(0,10),s:String(row.s||''),c:String(row.c||''),body:String(row.body||''),digest:String(row.digest||'')})
   }
+  for(const talk of window.searchableTalks?.()||[]){
+   const notice=out.get(talk.u)
+   // Never replace a changed notice with its old announcement.
+   if(!notice||notice.t===talk.t&&notice.d===talk.d)out.set(talk.u,{...notice,...talk})
+  }
   return [...out.values()]
  }
  function hit(text,ts){
@@ -84,9 +89,9 @@
   const total=noticeHits.length+contestHits.length+placeHits.length
   sum.textContent=total?'找到 '+total+' 条结果 · 通知 '+noticeHits.length+' · 竞赛 '+contestHits.length+' · 地点 '+placeHits.length+'。':'未找到与「'+q+'」相关的内容，试试更短的关键词或换一个范围。'
   const show=k=>tab==='all'||tab===k
-  if(show('notice')&&noticeHits.length)group(box,'通知',noticeHits.length,noticeHits.map(n=>hitButton('通知',hit(n.t,ts),
+  if(show('notice')&&noticeHits.length)group(box,'通知',noticeHits.length,noticeHits.map(n=>hitButton(n.open?'讲座':'通知',hit(n.t,ts),
    [n.d?hit(n.d,ts):'',n.s?hit(n.s,ts):'',n.c?hit(n.c,ts):''].filter(Boolean).join(' · ')+(n.digest||n.body?'<span class="hitSnippet">'+hit(where(n.digest||n.body,ts),ts)+'</span>':''),
-   ()=>openNotice(n))))
+   n.open||(()=>openNotice(n)))))
   if(show('contest')&&contestHits.length)group(box,'竞赛',contestHits.length,contestHits.map(x=>hitButton('竞赛',hit(x.name,ts),
    hit(x.meta||'',ts)+(x.keywords?'<span class="hitSnippet">'+hit(where(x.keywords,ts),ts)+'</span>':''),()=>x.open())))
   if(show('place')&&placeHits.length)group(box,'地点',placeHits.length,placeHits.map(p=>hitButton('地点',hit(p.n,ts),

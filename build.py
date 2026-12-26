@@ -7,6 +7,7 @@ for f in ['campus.js','forecast.js','core.js','history.js','today.js','messages.
 run('node','test.cjs')
 run('node','domain.test.cjs')
 run('node','gap.test.cjs')
+run('node','talks.test.cjs')
 run('node','guide.test.cjs')
 run('node','twin.test.cjs')
 run('node','campus.test.cjs')

@@ -203,7 +203,7 @@ function gapLeg(trip,start,end,at,until,early,restore,shade,index){
  openGeo({gap:true,at,until,trip:{from:start.n,to:end.n,mode,detour:shade?.detour,speed:trip.speed,avoid:trip.avoid,buffer:early}})
  if(source.page!=='geo')hubReturn=source
  const late=selected&&at+(engine.estimate(selected,trip.speed)+early)*60000>until
- answer((mode===1&&currentMode===0?'已按当前时刻改用最短路。':'')+'课间安排 · '+stamp(at)+' 从'+start.n+'出发，目标 '+stamp(until)+' 到'+end.n+'。'+(late?'当前出发已赶不上原定提前量，请重新安排。':'改走其他路线请重新核对用时。'))
+ answer((mode===1&&currentMode===0?'已按当前时刻改用最短路。':'')+(trip.clashes?'讲座行程 · ':'课间安排 · ')+stamp(at)+' 从'+start.n+'出发，目标 '+stamp(until)+' 到'+end.n+'。'+(late?'当前出发已赶不上原定提前量，请重新安排。':'改走其他路线请重新核对用时。'))
 }
 function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,preferShade=false,trial=null}){
  if(comparison===undefined){

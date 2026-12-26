@@ -120,6 +120,41 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--talks')){
+ await size(360,790)
+ await check('recent only',`(()=>{
+  window.talkAt=Date.parse('2026-12-28T14:30:00+08:00')
+  Date.now=()=>talkAt-3600000
+  window.beforeTalk={id:'before',name:'上节课',at:talkAt-90*60000,until:talkAt-15*60000,placeId:4838}
+  window.afterTalk={id:'after',name:'下一课',at:talkAt+44*60000,placeId:3291}
+  write('whu.plans',[beforeTalk,afterTalk])
+  $('lx-events').click()
+  return $('lxList').children.length===1&&$('lxList').innerText.includes('吴宏伟')&&!$('lxList').innerText.includes('模拟')
+ })()`)
+ await shot('talk-list')
+ await check('official and unknown end',`document.querySelector('[data-item="event:whu:281154"]').click();modal.innerText.includes('公告未列明')&&!modal.innerText.includes('可报名')&&modal.querySelector('a').href==='https://www.whu.edu.cn/info/5231/281154.htm'`)
+ await check('no implicit hour',`$('planTalk').click();!$('talkStay').value&&!$('talkSave')&&nowPlans().length===2`)
+ await check('limit by next walk',`$('talkStay').value=45;$('talkAssess').click();!$('talkSave')&&$('talkShorter').innerText.includes('30')&&$('talkResult').innerText.includes('下一课')`)
+ await check('fits exactly',`$('talkShorter').click();$('talkResult').scrollIntoView({block:'center'});$('talkResult').innerText.includes('14:15')&&$('talkResult').innerText.includes('15:00')&&!!$('talkSave')&&nowPlans().length===2`)
+ await shot('talk-fit')
+ await check('first route back',`$('talkIn').click();$('target').value==='老图书馆'&&$('origin').value==='武汉大学图书馆'&&goBack()&&$('talkStay').value==='30'`)
+ await check('next route back',`$('talkOut').click();$('origin').value==='老图书馆'&&$('target').value.includes('第五教学楼')&&goBack()&&!!$('talkSave')`)
+ for(const w of [320,430,760]){
+  await size(w,770)
+  await check('talk viewport '+w,'modal.scrollWidth<=modal.clientWidth+1&&document.body.scrollWidth<=innerWidth+1')
+ }
+ await check('recheck changes',`write('whu.plans',[beforeTalk,afterTalk,{at:talkAt,name:'新增冲突'}]);$('talkSave').click();!$('talkSave')&&$('talkResult').innerText.includes('新增冲突')&&!nowPlans().some(p=>p.sourceId)`)
+ await check('late departure',`write('whu.plans',[beforeTalk,afterTalk]);Date.now=()=>talkAt-14*60000;$('talkAssess').click();!$('talkSave')&&$('talkResult').innerText.includes('还差 1 分钟')`)
+ await check('save just personal stay',`Date.now=()=>talkAt-3600000;$('talkAssess').click();$('talkSave').click();nowPlans().length===3&&nowPlans()[1].until===talkAt+30*60000&&nowPlans()[1].placeId===4464&&!$('planTalk')&&!modal.innerText.includes('有差异')`)
+ await check('past event no node',`goBack();$('talkScope').value='past';$('talkScope').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-item="event:whu:280714"]').click();!$('planTalk')&&!modal.querySelector('.route')&&modal.innerText.includes('暂无对应路网')`)
+ await check('archive from notice',`goBack();document.querySelector('[data-item="event:whu:280194"]').click();modal.innerText.includes('16:30')&&modal.innerText.includes('自动提取')&&!modal.querySelector('.prepare')`)
+ await check('expired',`goBack();Date.now=()=>talkAt;$('talkScope').value='next';$('talkScope').dispatchEvent(new Event('input',{bubbles:true}));!$('lxList').children.length&&$('lxList').innerText.includes('暂无')`)
+ await check('today opens announcement',`Date.now=()=>talkAt-5*60000;home();$('today-plan-0').click();modal.open&&$('sheetTitle').innerText.includes('557')&&!$('planTalk')&&goBack()`)
+ await check('search by speaker',`$('openSearch').click();$('globalQuery').value='吴宏伟';refreshSearchNotices();$('searchHits').innerText.includes('557')`)
+ await check('open and back',`$('searchHits').querySelector('.searchHit').click();modal.open&&$('sheetTitle').innerText.includes('557')&&goBack()&&page==='searchPage'&&$('globalQuery').value==='吴宏伟'`)
+ await check('index conflict blocks new plan',`write('whu.plans',[]);homeFeed=[{t:'讲座变动',d:'2026-12-27',u:'https://www.whu.edu.cn/info/5231/281154.htm'}];openTalk('event:whu:281154');modal.innerText.includes('有差异')&&!$('planTalk')&&!modal.querySelector('.prepare')`)
+ await send('Browser.close');return
+}
 if(flags.includes('--gap-study')){
  await size(360,800)
  await check('tasks preview only',`(()=>{
@@ -1263,7 +1298,7 @@ await shot('explore')
 await check('B limit','$("lxAsk").value="";$("lxFree").value=5;$("lxGo").click();!$("lxMatches").children.length')
 await check('B route','$("lxFree").value=40;$("lxGo").click();document.querySelector("#lxMatches button").click();document.querySelector(".route").click();page==="geo"&&selected.path.length>1')
 await check('B search','$("poiQuery").value="总图";$("poiQuery").oninput();$("poiHits").innerText.includes("武汉大学图书馆")')
-await check('C cancelled','home();$("lx-events").click();document.querySelector("[data-item=\\"event:4\\"]").click();!document.querySelector(".schedule")&&goBack()')
+await check('C cancelled','home();$("lx-events").click();$("talkScope").value="demo";$("talkScope").dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("[data-item=\\"event:4\\"]").click();!document.querySelector(".schedule")&&goBack()')
 await check('C calendar','document.querySelector(".lxCard").click();document.querySelector(".schedule").click();$("lxCommit").click();nowPlans().some(p=>p.sourceId==="event:0")')
 await check('C dedup','document.querySelector(".lxCard").click();!document.querySelector(".schedule")&&!!document.querySelector(".prepare")')
 await check('C task','document.querySelector(".prepare").click();$("lxDraft").requestSubmit();studyBridge.load().tasks.some(x=>x.source.id==="event:0")')
@@ -1273,7 +1308,7 @@ await run('let evStudy=studyBridge.load();evStudy.timer.end=Date.now()-500;write
 await pause(1600)
 await send('Page.reload');await pause(1100)
 await check('event persisted','studyBridge.load().log.some(l=>l.taskId===studyBridge.load().tasks.find(x=>x.source.id==="event:0").id)&&nowPlans().some(x=>x.sourceId==="event:0")&&read("lx.fav",[]).some(k=>k.startsWith("place:"))')
-await check('C map',' $("lx-events").click();document.querySelector(".lxCard").click();document.querySelector(".route").click();$("target").value==="武汉大学牌楼"')
+await check('C map',' $("lx-events").click();$("talkScope").value="demo";$("talkScope").dispatchEvent(new Event("input",{bubbles:true}));document.querySelector(".lxCard").click();document.querySelector(".route").click();$("target").value==="武汉大学牌楼"')
 await check('event round trip','goBack()&&page==="hub"&&modal.open&&!!modal.querySelector(".route")&&goBack()')
 await check('AI setup',`home();$("lx-races").click();$("hubTabs").children[1].click();$("lxAI").click();$("lxApi").value="https://test.invalid/v1/chat/completions";$("lxModel").value="mock";$("saveAI").click();document.querySelector(".lxCard").click();document.querySelector(".prepare").click();!!$("lxSuggest")`)
 await check('AI preview and fallback',`(async()=>{

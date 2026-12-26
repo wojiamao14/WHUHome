@@ -84,7 +84,7 @@ function proceed(k){
  $('classesPage').hidden=k!=='classesPage'
  $('searchPage').hidden=k!=='searchPage'
  armBack()
- if(k==='hub'||page==='lobby')hubReturn=null
+ if(k==='hub'||page==='lobby'&&hubReturn?.page!=='lobby')hubReturn=null
  for(const btn of document.querySelectorAll('#study [data-home],#geo [data-home]')){
   btn.textContent='‹ 返回'
  }

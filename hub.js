@@ -15,9 +15,14 @@
  }
  const sights=selectedPlaces.map((p,i)=>destination(p,notes[i]||'适合运动前集合，场馆使用条件请现场核对。'))
  const gapMeals=places.filter(p=>p.kind==='用餐'&&!p.n.includes('教工')).map(p=>destination(p,'用餐前请核对开餐时间和排队情况。'))
- const events=[['建筑摄影散步','社团',0,1],['展览导赏体验','文化',8,2],['科普分享会','讲座',6,3],['图书整理志愿日','志愿',7,4],['夜跑交流','运动',10,2,true],['旧书交换','社团',4,-2]].map(([name,category,index,d,cancelled],i)=>({
+ const talks=CampusTalks.catalogue(DATA.talks,DATA.notices,places,LX.date)
+ const noticeChanged=x=>x.publicTalk&&CampusTalks.changed(x,revisions.current())
+ const past=x=>CampusTalks.status(x,Date.now())==='往期预告'
+ const samples=[['建筑摄影散步','社团',0,1],['展览导赏体验','文化',8,2],['科普分享会','讲座',6,3],['图书整理志愿日','志愿',7,4],['夜跑交流','运动',10,2,true],['旧书交换','社团',4,-2]].map(([name,category,index,d,cancelled],i)=>({
   id:'event:'+i,name,category,place:sights[index].place,campus:sights[index].campus,start:after(d,15),end:after(d,16),deadline:after(d,12),demo:true,updated:demoDay,organizer:'校园体验小组（模拟）',cancelled
  }))
+ for(const talk of talks)if(talk.place)talk.campus=campus(talk.place)
+ const events=[...talks,...samples]
  const comps=()=>[
   {id:'contest:code:1',name:'珞珈算法挑战',edition:'第 1 届',category:'程序设计',organizer:'模拟组委会',skill:'编程',audience:'不限专业',open:after(-5),deadline:after(3),internal:after(2),end:after(14),team:'个人或三人组队（演示）'},
   {id:'contest:idea:2',name:'校园创意设计赛',edition:'第 2 届',category:'创新设计',skill:'设计',audience:'设计类',deadline:LX.date(LX.fmt(base+35*D).slice(0,7))},
@@ -148,17 +153,18 @@ return {f,...LX.contestDates(f,live)}
  const fav=()=>read('lx.fav',[])
  const saved=id=>fav().includes(id)
  const opt=arr=>arr.map(x=>'<option>'+esc(x)+'</option>').join('')
- const tag=x=>x.personal?'个人日程':x.historical?'2025':x.demo?'模拟演示':x.place?'OSM 地点':'导入 · 待核实'
- const status=x=>x.historical?x.level:x.start?x.cancelled?'已取消':x.end.at<=Date.now()?'已结束':x.start.at<=Date.now()?'进行中':x.deadline.at<=Date.now()?'报名已截止':'可报名':x.place?'开放待核实':LX.status(x)
+ const tag=x=>x.publicTalk?(x.verified?'武大公告':'历史快照'):x.personal?'个人日程':x.historical?'2025':x.demo?'模拟演示':x.place?'OSM 地点':'导入 · 待核实'
+ const status=x=>x.publicTalk?CampusTalks.status(x,Date.now()):x.historical?x.level:x.start?x.cancelled?'已取消':x.end.at<=Date.now()?'已结束':x.start.at<=Date.now()?'进行中':x.deadline.at<=Date.now()?'报名已截止':'可报名':x.place?'开放待核实':LX.status(x)
  const stampOf=x=>x.historical?'第 '+x.page+' 页 · 表内第 '+x.row+' 条'+(x.note?' · 有认定备注':''):x.start?dateText(x.start):x.place?x.campus:'报名 '+dateText(x.deadline)
  function button(parent,label,fn,cls=''){
   const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=fn;el.className=cls;parent.append(el);return el
  }
  function card(parent,x,reason=''){
   if(x.historical)reason=brief(x)
+  if(x.publicTalk)reason=x.speaker+' · '+x.topic
   const b=button(parent,'',()=>detail(x.id),'lxCard')
   b.dataset.item=x.id
-  b.innerHTML='<small>'+esc(tag(x)+' · '+x.category)+'</small><b>'+esc(x.name+(x.edition&&!x.historical?' · '+x.edition:''))+'</b><span>'+esc(stampOf(x)+(x.start?' · '+x.place.n:''))+'</span><strong class="lxBadge">'+esc(status(x))+(saved(x.id)?' · ★':'')+'</strong>'+(reason?'<p>'+esc(reason)+'</p>':'')
+  b.innerHTML='<small>'+esc(tag(x)+' · '+x.category)+'</small><b>'+esc(x.name+(x.edition&&!x.historical?' · '+x.edition:''))+'</b><span>'+esc(stampOf(x)+(x.start?' · '+(x.venue||x.place.n):''))+'</span><strong class="lxBadge">'+esc(status(x))+(saved(x.id)?' · ★':'')+'</strong>'+(reason?'<p>'+esc(reason)+'</p>':'')
  }
  function enter(next,startAt=0){
   turn++;section=next;proceed('hub')
@@ -177,13 +183,21 @@ return {f,...LX.contestDates(f,live)}
   if(next==='gap')return explore(startAt)
   const data=history?catalogue:next==='places'?sights:next==='events'?events:next==='races'?comps():records().filter(x=>saved(x.id)&&!!x.edition===contest)
   const liveHint=history?'，报名以当届公告为准。':''
-  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定目录':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
+  root.innerHTML='<p class="lxHint">'+(history?'2025 年认定目录':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':next==='events'?'武大公开预告选录 · 北京时间。出发前请核对原文与入场要求。':'地点来自校园路网，开放情况待核实。模拟活动仅供体验。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
   if(history||next==='stars')mountWatch()
   if(history){
    $('lxQ').placeholder='搜赛事、推荐单位、主办方或备注'
    const count=document.createElement('small');count.id='lxCount';count.setAttribute('role','status');$('lxList').before(count)
   }
   const filters=[]
+  if(next==='events'){
+   $('lxQ').placeholder='搜讲座、主讲人或地点'
+   const edition=document.createElement('select')
+   edition.id='talkScope';edition.setAttribute('aria-label','活动范围')
+   edition.innerHTML='<option value="next">近期预告</option><option value="past">往期预告</option><option value="demo">模拟体验</option>'
+   $('lxFilters').append(edition)
+   filters.push(x=>edition.value==='demo'?x.demo:x.publicTalk&&past(x)===(edition.value==='past'))
+  }
   function filter(label,fn){
    const el=document.createElement('select');el.setAttribute('aria-label',label)
    el.innerHTML=opt([label,...new Set(data.map(fn).filter(Boolean))]);$('lxFilters').append(el)
@@ -217,19 +231,19 @@ return {f,...LX.contestDates(f,live)}
    const list=$('lxList');if(!list)return
    list.replaceChildren()
    const q=$('lxQ').value.trim().toLowerCase()
-   let visible=data
+   let visible=next==='events'&&$('talkScope').value==='past'?data.slice().reverse():data
    if(history&&$('lxSoon').getAttribute('aria-pressed')==='true'){
     const due=x=>{const d=nodesOf(x).due.filter(v=>v>=today());return d[0]}
     visible=data.filter(due).sort((a,b)=>due(a).localeCompare(due(b)))
    }
-   for(const x of visible.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.skill,x.audience,x.edition,x.organizer,x.note,x.level,news(x)?.info,...(news(x)?.notices||[]).map(n=>n.title),...(news(x)?.sites||[]).map(n=>n.title),...liveNodes(x).flatMap(n=>[n.kind,n.quote])].join(' ').toLowerCase().includes(q))){
+   for(const x of visible.filter(x=>filters.every(fn=>fn(x))&&[x.name,x.category,x.place?.n,x.venue,x.speaker,x.topic,x.skill,x.audience,x.edition,x.organizer,x.note,x.level,news(x)?.info,...(news(x)?.notices||[]).map(n=>n.title),...(news(x)?.sites||[]).map(n=>n.title),...liveNodes(x).flatMap(n=>[n.kind,n.quote])].join(' ').toLowerCase().includes(q))){
     if((next==='stars'||next==='favs')&&!saved(x.id))continue
     card(list,x)
    }
    if(history)$('lxCount').textContent='匹配 '+list.children.length+' / '+catalogue.length+' 条'
-   if(!list.children.length)list.textContent='暂无符合条件的内容。'
+   if(!list.children.length)list.textContent=next==='events'&&!q&&$('talkScope').value==='next'?'暂无符合条件的近期预告。可切换至往期预告或模拟体验。':'暂无符合条件的内容。'
   }
-  if(history){
+  if(history||next==='events'){
    const grid=$('lxFilters')
    grid.classList.add('compact')
    const more=button(grid,'筛选',()=>{
@@ -240,9 +254,9 @@ return {f,...LX.contestDates(f,live)}
    $('lxQ').after(more)
   }
   $('lxFilters').oninput=()=>{
-   if(history){
-    const count=$('lxFilters').querySelectorAll('input:checked').length+
-     [...$('lxFilters').querySelectorAll('select')].filter(el=>el.selectedIndex>0).length
+   if(history||next==='events'){
+    const count=$('lxFilters').querySelectorAll('input:checked').length+Number(!!$('lxFilters').querySelector('input[type=date]')?.value)+
+     [...$('lxFilters').querySelectorAll('select')].filter(el=>el.id!=='talkScope'&&el.selectedIndex>0).length
     $('lxMore').textContent=count?'筛选 '+count:'筛选'
    }
    view()
@@ -261,11 +275,12 @@ return {f,...LX.contestDates(f,live)}
  function detail(id){
   const x=get(id)
   if(!x)return toast('来源已不可用')
-  const rows=x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['认定说明','历史认定不代表当届资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约','待核实，仅限公开区域'],['照片','暂无授权照片']]
+  const rows=x.publicTalk?[['主题',x.topic],['主讲人',x.speaker],['开讲',dateText(x.start)],['结束',x.end.at?dateText(x.end):'公告未列明'],['地点',x.venue+(x.place?'':' · 暂无对应路网地点')],['发布单位',x.organizer],['发布日期',x.issued],['入场要求','请核对原文与现场安排']]:x.historical?[['认定年度','2025 年'],['认定级别',x.level],['推荐单位',x.unit||'跨页空栏，待核实'],['主办/承办',x.organizer],['原表备注',x.note||'该栏为空'],['认定说明','历史认定不代表当届资格或学分。']]:x.edition?[['主办方',x.organizer],['校内单位',null],['报名开始',dateText(x.open)],['报名截止',dateText(x.deadline)],['校内审核',dateText(x.internal)],['比赛结束',dateText(x.end)],['适用对象',x.audience],['参赛资格',null],['技能参考',x.skill],['组队',x.team],['认定与学分','待核实 · 缺校院正式依据'],['报名入口',null]]:x.start?[['主办方',x.organizer],['活动时间',dateText(x.start)+' 至 '+dateText(x.end)],['地点',x.place.n],['报名截止',dateText(x.deadline)],['报名方式','演示，无真实报名入口']]:[['位置',x.campus+' · '+x.name],['介绍',x.description],['到达方式','步行至路网接入点，约偏离 '+x.place.offset+' 米'],['开放与预约','待核实，仅限公开区域'],['照片','暂无授权照片']]
   const url=LX.link(x.url)
-  const src=x.historical?'《'+DATA.recognition.title+'》第 '+x.page+' 页，表内第 '+x.row+' 条（不含表头）':x.demo?'本地模拟样例 · 无官方通知':x.place?'OpenStreetMap contributors · 坐标参考':'本机 Markdown · 来源发布时间 '+dateText(x.published)
-  const changed=nowPlans().some(p=>p.sourceId===x.id&&(x.cancelled||x.start&&(p.at!==x.start.at||p.until!==x.end.at||p.location!==x.place.n)))
-  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(changed?'<p>活动已变更，请核对原日程。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
+  const src=x.publicTalk?(x.verified?'武汉大学官网 · 已核对开讲时间和地点':'武汉大学公告快照 · 自动提取，仅供回看'):x.historical?'《'+DATA.recognition.title+'》第 '+x.page+' 页，表内第 '+x.row+' 条（不含表头）':x.demo?'本地模拟样例 · 无官方通知':x.place?'OpenStreetMap contributors · 坐标参考':'本机 Markdown · 来源发布时间 '+dateText(x.published)
+  const revised=noticeChanged(x)
+  const changed=nowPlans().some(p=>p.sourceId===x.id&&(x.cancelled||x.start&&(p.at!==x.start.at||!x.publicTalk&&p.until!==x.end.at||p.location!==(x.place?.n||x.venue))))
+  openSheet(x.name+(x.edition&&!x.historical?' · '+x.edition:''),'<div class="lx"><p class="lxHint">'+tag(x)+' · '+status(x)+' · 北京时间</p>'+signupView(x)+fields(rows)+'<small>'+esc(src+' · 更新 '+x.updated)+'</small>'+(url?'<p><a rel="noopener noreferrer" target="'+(native?'_self':'_blank')+'" href="'+esc(url)+'">查看来源 ↗</a></p>':'')+(x.raw?'<details><summary>导入原文</summary>'+esc(x.raw)+'</details>':'')+(revised?'<p>通知索引和快照有差异，已暂停添加。请核对原文及已有日程。</p>':changed?'<p>关联日程与预告有差异，请核对。不会自动改写。</p>':'')+'<div id="lxActs"></div><div id="lxStatus" role="status"></div></div>')
   const acts=$('lxActs'),follow=x.edition?'关注':'收藏'
   button(acts,(saved(id)?'取消':'')+follow,()=>{
    if(anchor()&&write('lx.fav',saved(id)?fav().filter(k=>k!==id):[...fav(),id])){followChange(id);detail(id);if(page==='hub')view?.()}else toast('存储不可用')
@@ -276,19 +291,102 @@ return {f,...LX.contestDates(f,live)}
    const nodes=liveNodes(x)
    modal.querySelectorAll('.lxLive .lxRef').forEach((el,i)=>button(el,'核对并添加日程',()=>reviewNode(x,nodes[i])))
   }
-  if(x.place)button(acts,'规划路线',()=>{linkHub(id,detail);route(x.place,section==='gap'?origin:null)},'route')
+  if(x.place)button(acts,'规划路线',()=>{linkHub(id,detail);route(x.place,page==='hub'&&section==='gap'?origin:null)},'route')
   if(!x.start&&!x.edition)return
-  const blocked=['已取消','已结束','报名已截止'].includes(status(x))
+  const blocked=revised||x.publicTalk&&past(x)||['已取消','已结束','报名已截止'].includes(status(x))
   if(!blocked)button(acts,x.start?'添加待办':'加入备赛',()=>draft(x),'prepare')
   const at=x.start?.at??x.deadline?.at
   if(nowPlans().some(p=>p.sourceId===id)){
    button(acts,'移除关联日程',()=>calendar(x,true))
+  }else if(x.publicTalk&&!blocked){
+   button(acts,'安排听讲时间',()=>talkPlan(x),'schedule').id='planTalk'
   }else if(!blocked&&at>Date.now()&&(x.demo||x.verified))button(acts,x.start?'加入日程':'记录报名截止',()=>calendar(x,false),'schedule')
   if(studyBridge.load().tasks.some(t=>t.source?.id===id))button(acts,'查看珞习任务',()=>{linkHub(id,detail);studyBridge.enter('tasks',x.start?'event':'race')})
  }
+ window.searchableTalks=()=>talks.filter(t=>t.verified).map(t=>({
+  t:t.name,u:t.url,d:t.issued,s:t.organizer,c:status(t),
+  digest:[dateText(t.start),t.venue,t.speaker,t.topic].join(' · '),open:()=>detail(t.id)
+ }))
+ window.openTalk=id=>talks.some(t=>t.id===id)?detail(id):luo(true)
  window.openHubSource=src=>{const x=get(src.id);if(x){enter(x.historical?'catalogue':x.edition?'races':'events');detail(x.id)}else toast('来源已不可用')}
+ function talkPlan(x,preset={}){
+  if(past(x)||noticeChanged(x)){detail(x.id);return}
+  if(!engine)engine=createSense(DATA)
+  const prefs=read('home.route',{})||{},at=x.start.at
+  const clock=t=>cn(t).slice(11),options=places.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')
+  openSheet('这场讲座来得及吗？',`<div class="lx">
+   <p><b>${esc(x.name)}</b> · ${stamp(at)} · ${esc(x.venue)}</p>
+   <form id="talkForm">
+    <label>${x.end.at?'计划听多久':'公告未列结束时间，你想听多久'}（分钟）
+     <input type="number" inputmode="numeric" id="talkStay" min="1" max="240" placeholder="填写个人预计时长" required></label>
+    <details><summary>起点、步速和提前量</summary>
+     <label>出发地点<select id="talkFrom"><option value="">沿用当天上一项地点</option>${options}</select></label>
+     <div class="lxPair"><label>步速<select id="talkSpeed">${[55,72,90].map(s=>'<option value="'+s+'">'+s+' 米/分</option>').join('')}</select></label>
+     <label>每段提前<select id="talkBuffer">${[0,5,10,15].map(s=>'<option value="'+s+'">'+s+' 分钟</option>').join('')}</select></label></div>
+     <label><input type="checkbox" id="talkAvoid"> 避开已标注台阶</label>
+    </details>
+    <button class="route" id="talkAssess">对照我的日程</button>
+   </form><div id="talkResult" role="status"></div>
+   <small>仅在本机对照。路网用时不含找座、排队及进出楼。请自行核对入场要求。</small>
+   <button id="talkDetail">返回预告</button>
+  </div>`)
+  $('talkDetail').onclick=()=>detail(x.id)
+  const form=$('talkForm'),result=$('talkResult')
+  $('talkSpeed').value=String(preset.speed||([55,72,90].includes(prefs.speed)?prefs.speed:72))
+  $('talkStay').value=preset.stay||''
+  $('talkFrom').value=preset.from||''
+  $('talkBuffer').value=preset.buffer??5
+  $('talkAvoid').checked=preset.avoid??(prefs.avoid===true)
+  const params=()=>({stay:+$('talkStay').value,from:+$('talkFrom').value||null,buffer:+$('talkBuffer').value,
+   speed:+$('talkSpeed').value,avoid:$('talkAvoid').checked})
+  form.oninput=()=>result.replaceChildren()
+  function preview(){
+   result.replaceChildren()
+   const plans=nowPlans(),settings=params()
+   if(past(x)||noticeChanged(x)){result.textContent='预告已过期或有变化，请核对原文。';return}
+   if(plans.some(p=>p.sourceId===x.id)){result.textContent='日历已有这场讲座。';return}
+   const r=CampusTalks.assess(engine,x,plans,{...settings,now:Date.now()})
+   if(!r){result.textContent='请检查听讲时长，不能超过当天或公告结束时间。';return}
+   const text=(s,tag='p')=>{const el=document.createElement(tag);el.textContent=s;result.append(el)}
+   text(r.blocked?'这段时间排不开':r.partial?'日程未冲突，部分路程待核对':'按当前步速，两段都来得及','h3')
+   if(r.clashes.length)text('时间重叠 · '+r.clashes.map(p=>p.name).join('、'))
+   if(r.prev)text('上一项 · '+r.prev.name+' · '+clock(endOf(r.prev))+(r.prev.until>r.prev.at?' 结束':' 预计结束（按 60 分钟）'))
+   const restore=()=>talkPlan(x,settings)
+   if(r.depart!==null){
+    text('从'+r.a.n+'步行约 '+r.before+' 分，最晚 '+clock(r.depart)+' 出发。'+(r.shortIn?'还差 '+r.shortIn+' 分钟。':''))
+    if(r.before)button(result,'看去程',()=>gapLeg(r,r.a,x.place,r.depart,at,r.buffer,restore)).id='talkIn'
+   }else text(!x.place?'会场未匹配路网地点。':r.a?'未找到可走的去程。':'请在上方补选起点，核对去程。')
+   text(clock(at)+' – '+clock(r.until)+' · 个人计划听 '+r.stay+' 分钟','b')
+   if(r.next){
+    text('下一项 · '+clock(r.next.at)+' '+r.next.name)
+    if(r.leaveBy!==null){
+     text('去'+r.b.n+'约 '+r.after+' 分，最晚 '+clock(r.leaveBy)+' 离场。')
+     if(r.after)button(result,'看下一段',()=>gapLeg(r,x.place,r.b,r.until,r.next.at,r.buffer,restore)).id='talkOut'
+     if(r.maxStay>0&&r.stay>r.maxStay&&!r.shortIn)button(result,'改听 '+r.maxStay+' 分钟再算',()=>{$('talkStay').value=r.maxStay;preview()}).id='talkShorter'
+    }else text(r.after===Infinity?'未找到可走的下一段。':'下一段地点不确定，请核对用时。')
+   }else text('当天没有后续安排，未计算离场后的路程。')
+   if(r.blocked)return
+   text('只把个人听讲时段加入日历，不含步行时间。不会报名或开启提醒。','small')
+   button(result,'确认加入日程',()=>{
+    const ps=nowPlans()
+    if(past(x)||noticeChanged(x)||JSON.stringify(ps)!==JSON.stringify(plans)||
+     JSON.stringify(params())!==JSON.stringify(settings)||r.depart!==null&&Date.now()>r.depart){
+     preview()
+     text('条件有变，请重新核对。')
+     return
+    }
+    const id='talk-'+Date.now()
+    const item={id,name:x.name+' · 计划听 '+r.stay+' 分钟',at,until:r.until,sourceId:x.id,sourceKind:'verified-public',
+     location:x.place?.n||x.venue,placeId:x.place?.id??null,url:x.url,early:-1,notified:false}
+    if(ps.some(p=>p.id===id)||!write('whu.plans',[...ps,item].sort((a,b)=>a.at-b.at)))return toast('保存失败，请检查本机存储。')
+    detail(x.id);toast('已记录个人听讲时间')
+   },'primary').id='talkSave'
+  }
+  form.onsubmit=e=>{e.preventDefault();preview()}
+  if(preset.stay)preview()
+ }
  function calendar(x,remove){
-  const at=x.start?.at??x.deadline.at,until=x.end&&x.start?x.end.at:at+M
+  const at=x.start?.at??x.deadline.at,until=x.end?.at&&x.start?x.end.at:at+M
   const overlap=()=>nowPlans().filter(p=>p.sourceId!==x.id&&p.at<until&&endOf(p)>at).map(p=>p.name).join('、')
   const warning=overlap()
   openSheet(remove?'移除关联日程？':'确认加入珞知日历','<p>'+esc(tag(x)+' · '+x.name+' · '+dateText(x.start||x.deadline))+'</p>'+(!remove&&warning?'<p>时间冲突 · '+esc(warning)+'</p>':'')+'<button id="lxCommit" class="primary">'+(remove?'确认移除':warning?'仍然添加':'确认加入')+'</button>')
@@ -340,7 +438,7 @@ return {f,...LX.contestDates(f,live)}
   return next?Math.max(0,Math.floor((next.at-now)/M)):null
  }
  function draft(x){
-  const budget=windowMinutes(),local=x.start?[{name:'核对报名方式及活动安排',cost:10}]:[{name:'查阅当届规则与校内审核要求',cost:15},{name:'梳理基础知识并做专项练习',cost:25},{name:'限时模拟并复盘',cost:45}]
+  const budget=windowMinutes(),local=x.publicTalk?[{name:'核对讲座入场要求和地点',cost:10}]:x.start?[{name:'核对报名方式及活动安排',cost:10}]:[{name:'查阅当届规则与校内审核要求',cost:15},{name:'梳理基础知识并做专项练习',cost:25},{name:'限时模拟并复盘',cost:45}]
   openSheet(x.start?'活动待办':'备赛建议','<div class="lx"><p>'+esc(tag(x)+' · '+x.name)+'</p><p>'+(budget===null?'没有后续日程':('预留 5 分钟后可用 '+Math.max(0,budget-5)+' 分钟'))+'。可编辑、取消勾选或直接关闭。</p><div id="lxMode"></div><form id="lxDraft"><div id="lxLines"></div><button class="primary">确认加入珞习</button></form><p role="status" id="lxResult"></p></div>')
   const lines=$('lxLines'),form=$('lxDraft')
   function fill(items,label){
@@ -365,12 +463,13 @@ return {f,...LX.contestDates(f,live)}
   }).id="lxSuggest"
   form.onsubmit=e=>{
    e.preventDefault()
+   if(x.publicTalk&&(past(x)||noticeChanged(x)))return toast('原预告已过期或变动，请核对。')
    const items=[]
    for(const [i,row] of Array.from(lines.children).entries()){
     const [use,title,time]=row.querySelectorAll('input')
     if(!use.checked)continue
     if(!title.value.trim()||!time.value)return toast('请补全任务')
-    items.push({name:title.value.trim(),subject:(x.historical?'2025 认定 · ':x.demo?'演示 · ':'')+x.name,cost:+time.value,priority:'普通',due:(x.verified||x.demo)?x.deadline?.at:null,source:{id:x.id,key:x.id+'#'+i,title:x.name,placeId:x.place?.id??null,kind:x.demo?'simulation':x.historical||x.verified?'verified-public':'unknown',scope:x.historical?'2025 认定':x.edition||'活动',updated:x.updated||null}})
+    items.push({name:title.value.trim(),subject:(x.historical?'2025 认定 · ':x.demo?'演示 · ':'')+x.name,cost:+time.value,priority:'普通',due:x.publicTalk?x.start.at:(x.verified||x.demo)?x.deadline?.at:null,source:{id:x.id,key:x.id+'#'+i,title:x.name,placeId:x.place?.id??null,kind:x.demo?'simulation':x.historical||x.verified?'verified-public':'unknown',scope:x.historical?'2025 认定':x.edition||'活动',updated:x.updated||null}})
    }
    if(!items.length)return toast('未选择任务')
    if(!anchor()||!studyBridge.add(items)){$('lxResult').textContent='存在重复任务或存储不可用，未写入。';return}
