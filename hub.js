@@ -9,7 +9,12 @@
  const campus=p=>p.n.startsWith('信息')?'信息学部':p.n.startsWith('工学')?'工学部':'文理学部'
  const selectedPlaces=places.filter(p=>['地标','展览','自习','运动'].includes(p.kind))
  const notes=['从校门出发，沿校园道路看牌楼。','校园南侧的出行地标。','从公共道路观察校园建筑。','沿公共道路散步，不进入非开放区域。','适合安排短时阅读。','从室外欣赏老建筑。','工学部阅读地点。','信息学部阅读地点。','可在参观前核对当期展讯。','人文主题校园建筑。']
- const sights=selectedPlaces.map((p,i)=>({id:'place:'+p.id,name:p.n,category:p.kind,place:p,campus:campus(p),description:notes[i]||'适合运动前集合，场馆使用条件请现场核对。',updated:'2026-12-18',url:'https://www.openstreetmap.org/?mlat='+(DATA.raster.north-p.xy[1]/DATA.raster.my/12000)+'&mlon='+(DATA.raster.west+p.xy[0]/DATA.raster.mx/12000)}))
+ function destination(p,description){
+  return {id:'place:'+p.id,name:p.n,category:p.kind,place:p,campus:campus(p),description,updated:'2026-12-18',
+   url:'https://www.openstreetmap.org/?mlat='+(DATA.raster.north-p.xy[1]/DATA.raster.my/12000)+'&mlon='+(DATA.raster.west+p.xy[0]/DATA.raster.mx/12000)}
+ }
+ const sights=selectedPlaces.map((p,i)=>destination(p,notes[i]||'适合运动前集合，场馆使用条件请现场核对。'))
+ const gapMeals=places.filter(p=>p.kind==='用餐'&&!p.n.includes('教工')).map(p=>destination(p,'用餐前请核对开餐时间和排队情况。'))
  const events=[['建筑摄影散步','社团',0,1],['展览导赏体验','文化',8,2],['科普分享会','讲座',6,3],['图书整理志愿日','志愿',7,4],['夜跑交流','运动',10,2,true],['旧书交换','社团',4,-2]].map(([name,category,index,d,cancelled],i)=>({
   id:'event:'+i,name,category,place:sights[index].place,campus:sights[index].campus,start:after(d,15),end:after(d,16),deadline:after(d,12),demo:true,updated:demoDay,organizer:'校园体验小组（模拟）',cancelled
  }))
@@ -137,7 +142,7 @@ return {f,...LX.contestDates(f,live)}
    (f.background?source(f.background,f.background.scope):'')+
    '<small>分赛区、校选和不同赛道可能另有安排。其他学校的报名渠道仅供查阅，不适用于武大。</small></section>'
  }
- const records=()=>[...sights,...events,...comps(),...catalogue]
+ const records=()=>[...sights,...gapMeals,...events,...comps(),...catalogue]
  let section='places',view,origin='武汉大学图书馆',turn=0
  const get=id=>records().find(x=>x.id===id)
  const fav=()=>read('lx.fav',[])
@@ -155,7 +160,7 @@ return {f,...LX.contestDates(f,live)}
   b.dataset.item=x.id
   b.innerHTML='<small>'+esc(tag(x)+' · '+x.category)+'</small><b>'+esc(x.name+(x.edition&&!x.historical?' · '+x.edition:''))+'</b><span>'+esc(stampOf(x)+(x.start?' · '+x.place.n:''))+'</span><strong class="lxBadge">'+esc(status(x))+(saved(x.id)?' · ★':'')+'</strong>'+(reason?'<p>'+esc(reason)+'</p>':'')
  }
- function enter(next){
+ function enter(next,startAt=0){
   turn++;section=next;proceed('hub')
   if(next==='catalogue'||next==='stars')loadFeed()
   const history=next==='catalogue'
@@ -165,11 +170,11 @@ return {f,...LX.contestDates(f,live)}
   $('newsTabs').hidden=$('raceActions').hidden=!contest
   $('lx-import').hidden=next==='import'
   $('hubTabs').replaceChildren()
-  const tabs=contest?{catalogue:'赛事库',races:'自建',stars:'关注'}:{places:'地点',events:'活动',gap:'空档',favs:'收藏'}
+  const tabs=contest?{catalogue:'赛事库',races:'自建',stars:'关注'}:{places:'地点',events:'活动',gap:'课间',favs:'收藏'}
   for(const [key,title] of Object.entries(tabs))button($('hubTabs'),title,()=>enter(key),key===next?'on':'')
   root.oninput=null;root.replaceChildren()
   if(next==='import')return importer()
-  if(next==='gap')return explore()
+  if(next==='gap')return explore(startAt)
   const data=history?catalogue:next==='places'?sights:next==='events'?events:next==='races'?comps():records().filter(x=>saved(x.id)&&!!x.edition===contest)
   const liveHint=history?'，报名以当届公告为准。':''
   root.innerHTML='<p class="lxHint">'+(history?'2025 年认定目录':contest?'这里展示本机导入和模拟样例。真实赛事及报名信息请看赛事库。':'地点来自校园路网，开放情况待核实。活动为演示，不接受实际报名。')+liveHint+'</p><div id="lxFilters"><input id="lxQ" type="search" placeholder="搜名称、地点、技能或专业" aria-label="检索"></div><div id="lxList"></div>'
@@ -399,46 +404,12 @@ return {f,...LX.contestDates(f,live)}
    },'primary')
   }
  }
- function explore(){
+ window.openClassGap=at=>enter('gap',at)
+ function explore(startAt){
   view=null
-  const gap=windowMinutes()
-  root.innerHTML='<div class="lx"><h2>课间去哪儿？</h2><p>按正常步速 72 米/分，原路往返，预留 5 分钟。开放情况待核实。</p><label>手动起点<select id="lxFrom">'+opt(places.map(p=>p.n))+'</select></label><div class="lxPair"><label>空档（分钟）<input id="lxFree" type="number" min="5" max="360"></label><label>停留（分钟）<input type="number" id="lxStay" value="10" min="1" max="180"></label></div><label>偏好<select id="lxTaste">'+opt(['不限','展览','地标','运动','自习'])+'</select></label><input id="lxAsk" aria-label="自然语言" placeholder="还有40分钟，想看展"><button id="lxGo">推荐去处</button><span id="lxReason"></span><div id="lxMatches"></div></div>'
-  $('lxFrom').value=origin;$('lxFree').value=gap===null?40:Math.min(360,gap)
-  const list=$('lxMatches'),msg=$('lxReason')
-  const invalidate=()=>{turn++;list.replaceChildren();msg.textContent='条件已变，请重新推荐'}
-  root.oninput=invalidate
-  function run(){
-   const token=++turn
-   const q=$('lxAsk').value,limit=windowMinutes()
-   if(!engine)engine=createSense(DATA)
-   const parsed=engine.parse(q),duration=engine.duration(q)
-   if(duration!=null)$('lxFree').value=duration
-   if(parsed.matches.length)$('lxFrom').value=parsed.matches[0].n
-   if(['地标','展览','运动','自习'].includes(parsed.kind))$('lxTaste').value=parsed.kind
-   origin=$('lxFrom').value
-   const free=+$('lxFree').value,stay=+$('lxStay').value,budget=Math.min(free,limit??free),taste=$('lxTaste').value
-   list.replaceChildren()
-   if(!Number.isInteger(free)||free<5||free>360||!Number.isInteger(stay)||stay<1||stay>180||budget<=stay+5){msg.textContent='时间不足或输入超出范围。请核对珞知日程和停留时间。';return}
-   const avoid=mapUI?$('avoid').checked:read('home.route',{})?.avoid===true
-   const candidates=selectedPlaces.filter(p=>!['restricted','closed','private'].includes(p.access)&&p.open!==false)
-   const hits=LX.ranked(engine,byName(origin),candidates,budget,stay,taste,avoid)
-   function paint(rows,note){
-    list.replaceChildren();msg.textContent=note+(avoid?' · 避开已标注台阶':'')+' · 可用 '+budget+' 分钟'+(!rows.length?' · 没有能按时返回的地点':'')
-    for(const r of rows.slice(0,6)){
-     const place=sights.find(x=>x.place.id===r.p.id)
-     card(list,place,'开放待核实 · '+(r.match?'符合兴趣 · ':'')+'步行 '+r.walk+' 分 × 2 + 停留 '+stay+' 分 + 机动 5 分，余 '+r.spare+' 分')
-    }
-   }
-   paint(hits,'本地路网估算'+(api?'':' · AI 未配置'))
-   if(api&&hits.length)button(list,'AI 按偏好排序',async e=>{
-    e.currentTarget.disabled=true
-    try{
-     const ids=await suggest('rank',{taste,candidates:hits.map(r=>[r.p.id,r.p.kind,r.spare])},hits.map(r=>r.p.id))
-     if(token===turn)paint(ids.map(id=>hits.find(h=>h.p.id===id)),'AI 排序 · 路网核算')
-    }catch{if(token===turn)paint(hits,'AI 不可用，使用路网估算')}
-   })
-  }
-  $('lxGo').onclick=run;run()
+  if(!engine)engine=createSense(DATA)
+  mountGap({root,engine,origin,startAt,stops:[...selectedPlaces,...gapMeals.map(x=>x.place)],button,detail,
+   onOrigin:name=>origin=name,rank:api?(input,ids)=>suggest('rank',input,ids):null})
  }
  // Device-only baselines. The remote feed never receives subscriptions.
  const watchKey='lx.watch.v1'

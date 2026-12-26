@@ -56,13 +56,13 @@ if(!native){
   if(page!=='lobby'||modal.open)armBack()
  })
 }
-let classOrigin=null,searchReturn=null,mealReturn=null
+let classGapOrigin=null,classOrigin=null,searchReturn=null,mealReturn=null
 function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
  $('messagePage').hidden=true;window.messageCenter?.reset()
- $('classesPage').hidden=true;classOrigin=null
+ $('classesPage').hidden=true;classOrigin=null;classGapOrigin=null
  searchReturn=null
  $('searchPage').hidden=true
  if(!native&&!popping&&!leaving&&history.state?.whuView){leaving=true;history.back()}
@@ -116,6 +116,11 @@ function goBack(){
  if(page==='geo'&&searchReturn==='place'){restoreSearch();return true}
  if(page==='geo'&&mealReturn){$('backMeal').click();return true}
  if(hubReturn&&['geo','study'].includes(page)){backToHub();return true}
+ if(page==='hub'&&classGapOrigin){
+  const back=classGapOrigin;classGapOrigin=null
+  proceed('classesPage');scrollTo(0,back.y);back.button.focus({preventScroll:true})
+  return true
+ }
  if(page==='hub'&&profileReturn){
   profileReturn=false
   if(native)luo('profile')
@@ -360,8 +365,8 @@ function openGeo(plan){
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- openingMap=!plan||!!classOrigin?.courseId
- try{recalc()}finally{openingMap=false}
+ openingMap=!plan||!!plan.gap||!!classOrigin?.courseId
+ try{recalc(true,plan?.gap?plan.at:null)}finally{openingMap=false}
 }
 function showPoint(p){
  if(finder){
@@ -1479,7 +1484,7 @@ $('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMo
 window.addEventListener('pagehide',()=>guideStop(true))
 
 $('askHub').onclick=()=>{
- openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在地图导航输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>按空闲时间查找校园地点</span></button></div>')
+ openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在地图导航输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>算两段路和最晚离开时间</span></button></div>')
  $('newsChat').onclick=()=>{modal.close();luo('chat')}
  $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
  $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}

@@ -42,11 +42,20 @@
    else act(panel,'添加课程',()=>form())
    box.append(panel)
   }
+  const gaps=CampusGap.breaks(nowPlans(),now)
   let previousEnd=0
   for(const p of list){
    if(previousEnd&&date(previousEnd)===date(p.at)){
     const gap=Math.floor((p.at-previousEnd)/60000)
-    if(gap!==0){
+    const slots=gaps.filter(s=>s.start===previousEnd&&s.until===p.at)
+    if(slots.length){
+     const best=slots.reduce((a,b)=>a.minutes>=b.minutes?a:b)
+     const label=slots.length>1?'最长空档 ':best.minutes<gap?'剩余空档 ':'课间 '
+     const link=act(box,label+best.minutes+' 分钟 · 看顺路安排 ›',()=>{
+      classGapOrigin={y:scrollY,button:link}
+      openClassGap(best.depart)
+     },'classGap')
+    }else if(gap!==0){
      const note=document.createElement('small')
      note.className=gap<0?'classClash':'classHint'
      note.textContent=gap<0?'与前面的课程时间重叠':'课间 '+gap+' 分钟'

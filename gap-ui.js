@@ -1,0 +1,208 @@
+// The planner only reads local commitments. A manual destination is always possible.
+function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}){
+ const M=60000,clock=t=>cn(t).slice(11),prefs=read('home.route',{})||{}
+ const now=Date.now(),slots=CampusGap.breaks(nowPlans(),now).filter(s=>s.depart<now+7*86400000||s.depart===startAt)
+ const context=()=>CampusGap.windowAt(nowPlans(),Math.max(Date.now(),+$('gapSlot').value),places)
+ const opts=places.map(p=>'<option>'+esc(p.n)+'</option>').join('')
+ const types=['不限','用餐','自习','展览','地标','运动']
+ const near=c=>c.next&&(c.available<=360||+slot.value>0)
+ const target=c=>near(c)?(!c.overlap&&c.to?.n||''):'return'
+ const time=(t,start)=>cn(t).slice(0,10)===cn(start).slice(0,10)?clock(t):stamp(t)
+ root.innerHTML=`<div class="lx gapPage">
+  <form id="gapForm" class="gapForm">
+   <h2>课间去哪儿？</h2>
+   <select id="gapSlot" aria-label="选择课间" ${slots.length?'':'hidden'}>
+    <option value="0">现在或当前安排结束后</option>
+    ${slots.map(s=>'<option value="'+s.depart+'">'+stamp(s.depart)+' – '+clock(s.finish)+' · '+s.minutes+' 分钟</option>').join('')}
+   </select>
+   <div class="gapContext" id="gapContext"></div>
+   <div class="gapPoints">
+    <label>从<select id="lxFrom"><option value="">请选择出发地点</option>${opts}</select></label>
+    <label>到<select id="lxTo"><option value="">请选择下一站</option><option value="return">回到起点</option>${opts}</select></label>
+   </div>
+   <div class="gapValues">
+    <label>想做什么<select id="lxTaste">${types.map(k=>'<option>'+k+'</option>').join('')}</select></label>
+    <label>空档 / 分<input id="lxFree" type="number" inputmode="numeric" min="5" max="360" required></label>
+    <label>停留 / 分<input type="number" id="lxStay" inputmode="numeric" value="10" min="1" max="180" required></label>
+   </div>
+   <details><summary id="gapMore">用一句话安排 · 步速与提前量</summary>
+    <input id="lxAsk" aria-label="自然语言" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
+    <div class="lxPair"><label>步速<select id="gapSpeed"><option value="55">慢走 55 米/分</option><option value="72">正常 72 米/分</option><option value="90">快走 90 米/分</option></select></label>
+    <label>提前到达<select id="gapBuffer">${[0,5,10,15].map(v=>'<option value="'+v+'">'+v+' 分钟</option>').join('')}</select></label></div>
+    <label><input type="checkbox" id="gapAvoid"> 避开已标注台阶</label>
+   </details>
+   <button id="lxGo" type="submit">算算来得及去哪儿</button>
+  </form>
+  <section class="gapResults" aria-label="可达地点"><div id="lxReason" role="status"></div><div id="lxMatches"></div></section>
+ </div>`
+ const form=$('gapForm'),list=$('lxMatches'),msg=$('lxReason')
+ const from=$('lxFrom'),to=$('lxTo'),ask=$('lxAsk'),free=$('lxFree'),stay=$('lxStay'),taste=$('lxTaste')
+ const speed=$('gapSpeed'),buffer=$('gapBuffer'),avoid=$('gapAvoid')
+ speed.value=String([55,72,90].includes(prefs.speed)?prefs.speed:72);buffer.value='5'
+ avoid.checked=mapUI?$('avoid').checked:prefs.avoid===true
+ let turn=0
+ function preset(c){
+  from.value=c.from?.n||(+slot.value?'':origin)
+  to.value=target(c)
+  free.value=near(c)?Math.min(360,Math.max(5,c.available)):40
+ }
+ const slot=$('gapSlot')
+ if(startAt)slot.value=String(startAt)
+ if(slot.selectedIndex<0)slot.value='0'
+ preset(context())
+ slot.onchange=()=>{ask.value='';preset(context());run()}
+ function contextLine(c){
+  const start=(c.active?'当前安排结束后 ':'')+time(c.depart,Date.now())+' 出发'
+  const next=near(c)?(c.overlap?'同时有多个安排，请核对终点':c.next.name||'下一项日程'):'手动安排'
+  $('gapContext').textContent=start+' · '+(near(c)?time(c.next.at,c.depart)+' ':'')+next+
+   (near(c)&&c.to&&to.value!==c.to.n?' · 已自选终点，请核对':'')+
+   (c.from?.n===from.value?'。起点沿用上一项地点，请核对。':'。请核对起点。')
+ }
+ form.oninput=e=>{
+  turn++;list.replaceChildren();msg.textContent='条件已变，请重新计算。'
+  if(e.target!==ask)ask.value=''
+ }
+ function run(){
+  const token=++turn,c=context()
+  const chosen=slots.find(s=>s.depart===+slot.value)
+  if(chosen&&(Date.now()>=chosen.finish||Math.floor(c.next?.at/M)*M!==chosen.finish)){
+   list.replaceChildren();msg.textContent='课间已过或安排有变，请重新选择时段。';return
+  }
+  if(ask.value.trim()){
+   const q=CampusGap.question(engine,ask.value)
+   if(q.total!=null)free.value=q.total
+   if(q.stay!=null)stay.value=q.stay
+   if(q.from)from.value=q.from.n
+   if(q.to)to.value=q.to.n
+   if(types.includes(q.kind))taste.value=q.kind
+   if(q.avoid)avoid.checked=true
+   ask.value=''
+  }
+  contextLine(c)
+  list.replaceChildren();msg.replaceChildren()
+  const a=byName(from.value),b=to.value==='return'?a:byName(to.value)
+  if(!a){msg.textContent='上个安排没有关联地点，请先选起点。';return}
+  if(!b){msg.textContent='下个安排没有唯一的已知地点。请选择最后要到的地点，再计算两段路。';return}
+  onOrigin(from.value)
+  let trip
+  try{
+   trip=CampusGap.plan(engine,{from:a,to:b,depart:c.depart,deadline:c.next?.at??null,free:+free.value,stay:+stay.value,
+    buffer:+buffer.value,speed:+speed.value,avoid:avoid.checked,stops,kind:taste.value})
+  }catch(e){msg.textContent=e.message;return}
+  const {depart,finish,budget,direct,nearest,fits}=trip
+  const when=t=>time(t,depart)
+  function paint(rows,note){
+   list.replaceChildren()
+   const summary=when(depart)+' → '+when(finish)+' · '+budget+' 分钟'+(a.id===b.id?' · 回到起点':' · 直达约 '+direct+' 分')
+   const caption='提前 '+trip.buffer+' 分到达'+(trip.avoid?' · 避开已标台阶':'')+'。未计排队、进楼和临时管制。'
+   if(!Number.isFinite(direct)){msg.textContent='两地之间没有符合条件的步行路线，请核对地点与台阶设置。';return}
+   msg.innerHTML='<b>'+esc(summary)+'</b><small>'+esc(caption)+'</small>'
+   if(!rows.length){
+    const missing=direct+trip.buffer-budget
+    let cause=missing>0?'即使直达也比预留时间晚 '+missing+' 分钟。请核对出发时间。':
+     !nearest?'没有符合条件的中途地点。试试其他类别。':
+     '到'+nearest.p.n+'停留 '+trip.stay+' 分钟还差 '+(-nearest.spare)+' 分钟。'+(nearest.maxStay>0?'最多能停 '+nearest.maxStay+' 分钟。':'建议不绕路。')
+    const text=document.createElement('p');text.textContent=cause;msg.append(text)
+    if(nearest?.maxStay>0)button(msg,'调整为 '+nearest.maxStay+' 分钟',()=>{stay.value=nearest.maxStay;run()})
+    if(a.id!==b.id&&finish>depart)button(msg,'看直达路线',()=>openLeg(a,b,depart,finish,trip.buffer,()=>run()))
+    return
+   }
+   const total=document.createElement('small')
+   total.textContent=note+' · '+rows.length+' 处可达 · 开放待核实'
+   msg.append(total)
+   for(const row of rows){
+    const el=button(list,'',()=>inspect(row),'gapChoice')
+    el.dataset.stop=row.p.id
+    el.innerHTML='<span><b>'+esc(row.p.n)+'</b><small>'+esc(row.p.kind)+' · '+(row.extra?'多走 '+row.extra+' 分':'顺路')+'</small></span>'+
+     '<span class="gapLimit">可停 <strong>'+row.maxStay+'</strong> 分</span>'+
+     '<span class="gapSteps"><span>步行 '+row.out+' 分</span><span>停留 '+trip.stay+' 分</span><span>再走 '+row.back+' 分</span></span>'+
+     '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">查看 ›</span>'
+   }
+  }
+  function openLeg(start,end,at,until,early,restore){
+   linkHub(start.id,restore)
+   openGeo({gap:true,at,until,trip:{from:start.n,to:end.n,mode:0,speed:trip.speed,avoid:trip.avoid,buffer:early}})
+   answer('课间安排 · '+when(at)+' 从'+start.n+'出发，目标 '+when(until)+' 到'+end.n+'。改走其他路线请重新核对用时。')
+  }
+  function inspect(row){
+   const p=row.p
+   const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'前往'+b.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+(trip.buffer+row.spare)+' 分到']]
+   openSheet(p.n,`<div class="lx gapTrip">
+    <p>两段共约 ${row.metres} 米 · 步行 ${row.walk} 分钟</p>
+    <canvas id="gapMap" width="720" height="376" aria-label="两段步行路线和可停留的路网范围"></canvas>
+    <div class="gapLegend"><span>去程</span><span>下一站</span><span>可停留节点</span></div>
+    <ol>${timeline.map(([t,name,label])=>'<li><time>'+when(t)+'</time><b>'+esc(name)+'</b><span>'+label+'</span></li>').join('')}</ol>
+    <div class="lxPair" id="gapLegs"></div>
+    <small id="gapStatus" role="status"></small>
+    <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分和最短路估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
+    <div id="gapExtra"></div></div>`)
+   paintGapMap($('gapMap'),engine,trip,row)
+   const restore=()=>inspect(row)
+   button($('gapLegs'),'去这里',()=>openLeg(a,p,depart,row.leaveBy-trip.stay*M,0,restore),'route').id='gapOut'
+   button($('gapLegs'),a.id===b.id?'回到起点':'去下一站',()=>openLeg(p,b,row.leave,finish,trip.buffer,restore)).id='gapBack'
+   if(Date.now()>row.leaveBy)$('gapStatus').textContent='已过最晚离开时间，请核对下一项安排。'
+   else if(Date.now()>depart+row.spare*M)$('gapStatus').textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
+   button($('gapExtra'),'地点与来源',()=>detail('place:'+p.id))
+   button($('gapExtra'),'重新计算',()=>{modal.close();run()})
+  }
+  paint(fits,'本地路网估算')
+  if(rank&&fits.length)button(msg,'AI 按偏好排序',async e=>{
+   e.currentTarget.disabled=true
+   try{
+    const ids=await rank({taste:taste.value,candidates:fits.map(r=>[r.p.id,r.p.kind,r.spare])},fits.map(r=>r.p.id))
+    if(token===turn&&list.isConnected)paint(ids.map(id=>fits.find(r=>r.p.id===id)),'AI 排序 · 路网核算')
+   }catch{if(token===turn&&list.isConnected)paint(fits,'AI 不可用，使用路网估算')}
+  })
+ }
+ form.onsubmit=e=>{e.preventDefault();run()}
+ run()
+}
+
+// A small north-up network view. Highlight feasible *nodes*, never fill a
+// straight-line polygon across a lake or an area without public paths.
+function paintGapMap(canvas,engine,trip,row){
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return
+ const w=canvas.width,h=canvas.height,legs=trip.paths(row)
+ const pts=legs.flat().map(id=>engine.pts[id]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+ const xmin=Math.min(...xs),ymin=Math.min(...ys),xmax=Math.max(...xs),ymax=Math.max(...ys)
+ const z=Math.min((w-104)/Math.max(140,xmax-xmin),(h-98)/Math.max(110,ymax-ymin))
+ const px=x=>(x-(xmin+xmax)/2)*z+w/2,py=y=>(y-(ymin+ymax)/2)*z+h/2
+ const xy=id=>[px(engine.pts[id][0]),py(engine.pts[id][1])]
+ ctx.fillStyle='#e9efe9';ctx.fillRect(0,0,w,h)
+ ctx.lineJoin=ctx.lineCap='round'
+ ctx.beginPath()
+ for(const [i,j,stairs] of DATA.net.lines){
+  if(trip.avoid&&stairs)continue
+  const [x,y]=xy(i),[u,v]=xy(j)
+  if(Math.max(x,u)<0||Math.min(x,u)>w||Math.max(y,v)<0||Math.min(y,v)>h)continue
+  ctx.moveTo(x,y);ctx.lineTo(u,v)
+ }
+ ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.stroke()
+ ctx.fillStyle='#88bca7'
+ engine.pts.forEach(([x,y],i)=>{
+  if(px(x)<0||py(y)<0||px(x)>w||py(y)>h||!trip.fitsNode(i))return
+  ctx.beginPath();ctx.arc(px(x),py(y),3.5,0,2*Math.PI);ctx.fill()
+ })
+ function draw(path,color,width,dash=[]){
+  ctx.beginPath();ctx.moveTo(...xy(path[0]))
+  for(const id of path.slice(1))ctx.lineTo(...xy(id))
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke()
+ }
+ for(const leg of legs)draw(leg,'white',17)
+ draw(legs[0],'#137561',11)
+ draw(legs[1],'#6852ad',9,[13,14])
+ ctx.setLineDash([])
+ function marker(p,text,color){
+  const [x,y]=xy(p.id)
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,24,0,2*Math.PI);ctx.fill()
+  ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke()
+  ctx.fillStyle='white';ctx.font='bold 23px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+1)
+ }
+ marker(trip.from,trip.from.id===trip.to.id?'往返':'起','#105441')
+ if(trip.from.id!==trip.to.id)marker(trip.to,'终','#594393')
+ marker(row.p,'停','#a0551b')
+ const metres=[10,20,50,100,200,500].filter(d=>d*z<125).pop()||5
+ ctx.fillStyle='#334b42';ctx.font='20px sans-serif';ctx.fillText('北 ↑',w-42,24)
+ ctx.fillRect(24,h-17,metres*z,3);ctx.textAlign='left';ctx.fillText(metres+' m',24,h-34)
+}

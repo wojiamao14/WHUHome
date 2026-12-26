@@ -3,9 +3,10 @@ from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
 def run(*args):sp.run(list(map(str,args)),check=True)
 run(sys.executable,'bundle.py')
-for f in ['campus.js','forecast.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','garden.js','twin.js']:run('node','--check',f)
+for f in ['campus.js','forecast.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','garden.js','twin.js']:run('node','--check',f)
 run('node','test.cjs')
 run('node','domain.test.cjs')
+run('node','gap.test.cjs')
 run('node','guide.test.cjs')
 run('node','twin.test.cjs')
 run('node','campus.test.cjs')

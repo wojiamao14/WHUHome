@@ -120,6 +120,48 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--gap')){
+ const fixture=`(()=>{
+  const base=Math.ceil(Date.now()/60000)*60000
+  window.gapBase=base
+  write('whu.plans',[{at:base-3600000,until:base+60000,placeId:4838,name:'上节课'},{at:base+46*60000,placeId:3291,name:'高数',courseSeries:'qa'}])
+  window.gapBefore=JSON.stringify([nowPlans(),read('home.route',null)])
+  $('lx-gap').click()
+  return $('lxFrom').value==='武汉大学图书馆'&&$('lxTo').value==='文理学部第五教学楼'&&$('lxFree').value==='45'
+ })()`
+ await check('two classes',fixture)
+ await check('two legs',`$('lxAsk').value='从总图到教五，45分钟想吃饭15分钟';$('lxGo').click();
+  $('lxMatches').firstElementChild.dataset.stop==='3997'&&$('lxMatches').innerText.includes('步行 4 分')&&$('lxMatches').innerText.includes('再走 7 分')`)
+ for(const w of [320,375,430,768,1280]){
+  await size(w,w===320?700:880)
+  await check('gap layout '+w,'document.documentElement.scrollWidth<=innerWidth&&$("lxMatches").firstElementChild.scrollWidth<=$("lxMatches").clientWidth+1')
+  if([375,1280].includes(w))await shot('gap-picks-'+w)
+  await check('gap detail '+w,`$('lxMatches').firstElementChild.click();modal.open&&modal.scrollWidth<=modal.clientWidth+1&&$('gapMap').offsetWidth>0&&modal.innerText.includes('提前 19 分到')`)
+  if(w===375)await shot('gap-trip')
+  await check('close trip','goBack()&&!modal.open')
+ }
+ await size(375,820)
+ await check('first leg',`$('lxMatches').firstElementChild.click();$('gapOut').click();page==='geo'&&$('origin').value==='武汉大学图书馆'&&$('target').value==='梅园食堂'&&selected.path.length>1&&currentMode===0`)
+ await check('resume',`goBack()&&page==='hub'&&modal.open&&!!$('gapBack')`)
+ await check('second leg',`$('gapBack').click();page==='geo'&&$('origin').value==='梅园食堂'&&$('target').value==='文理学部第五教学楼'&&arrival()===gapBase+46*60000&&$('buffer').value==='5'`)
+ await check('no passive writes',`goBack()&&goBack()&&gapBefore===JSON.stringify([nowPlans(),read('home.route',null)])`)
+ await check('miss by three',`$('lxFree').value=28;$('lxGo').click();!$('lxMatches').children.length&&$('lxReason').innerText.includes('还差 3 分钟')`)
+ await check('adjust to fit',`$('lxReason').querySelector('button').click();$('lxStay').value==='12'&&!!$('lxMatches').children.length`)
+ await check('manual target',`write('whu.plans',[{at:gapBase+40*60000,name:'讲座'}]);$('lx-gap').click();!$('lxMatches').children.length&&$('lxTo').value===''&&$('lxReason').innerText.includes('地点')`)
+ await check('return',`$('lxTo').value='return';$('lxGo').click();$('lxMatches').children.length>0`)
+ await check('find breaks',`(()=>{
+  const d=Date.parse(cn(Date.now()+86400000).slice(0,10)+'T10:00+08:00')
+  const p=(a,b,placeId,courseSeries='')=>({at:d+a*60000,until:d+b*60000,placeId,courseSeries,name:'安排'+a,id:String(a)})
+  write('whu.plans',[p(-50,0,4838,'a'),p(15,30,3997),p(75,135,3291,'b')])
+  openClasses(d)
+  return document.querySelector('.classGap').textContent.includes('45 分钟')
+ })()`)
+ await check('choose longest continuous break',`document.querySelector('.classGap').click();page==='hub'&&$('lxFrom').value==='梅园食堂'&&$('lxTo').value==='文理学部第五教学楼'&&$('lxFree').value==='45'&&$('gapSlot').options.length===3`)
+ await shot('gap-selected')
+ await check('choose earlier break',`$('gapSlot').selectedIndex=1;$('gapSlot').onchange();$('lxFrom').value==='武汉大学图书馆'&&$('lxTo').value==='梅园食堂'&&$('lxFree').value==='15'`)
+ await check('return to class day',`goBack()&&page==='classesPage'&&document.activeElement.className==='classGap'`)
+ await send('Browser.close');return
+}
 if(process.argv.includes('--departure')){
  const fixture=`(()=>{
   const at=Date.parse(cn(Date.now()+86400000).slice(0,10)+'T14:05:00+08:00')
