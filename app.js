@@ -373,7 +373,7 @@ function openGeo(plan){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
  openingMap=!plan||!!plan.gap||!!classOrigin?.courseId
- try{recalc(true,plan?.gap?plan.at:null)}finally{openingMap=false}
+ try{recalc(true,plan?.gap?plan.at:null,true,plan?.gap?plan:null)}finally{openingMap=false}
 }
 function showPoint(p){
  if(finder){
@@ -390,6 +390,7 @@ function answer(text){$('answer').textContent=text;$('choices').replaceChildren(
 const durations={'用餐':15,'自习':20,'展览':20,'运动':20,'教学':15,'地标':5,'活动':15}
 let areaResult=null
 const mapGapTrail=[]
+let mapGapShade=false
 function setMapGap(active){
  const menu=$('kind')
  if(active&&!menu.querySelector('[value="不限"]'))menu.add(new Option('不限','不限'))
@@ -401,13 +402,13 @@ function setMapGap(active){
 }
 function rememberGapMap(restore){
  const fields=['origin','target','speed','buffer','arrival','kind','free','stayFor','mapGapEnd']
- const previousStop=areaResult?.stop?.id
+ const previousStop=areaResult?.stop?.id,shade=mapGapShade
  const values=fields.map(id=>$(id).value),avoid=$('avoid').checked,mode=currentMode,y=scrollY
  mapGapTrail.push(()=>{
   exitFinder();clearFix();mapUI.stopRun()
   fields.forEach((id,i)=>$(id).value=values[i])
   currentMode=mode;$('avoid').checked=avoid
-  toggleTime(true);setMapGap(true);answer('');windowQuery(previousStop)
+  toggleTime(true);setMapGap(true);mapGapShade=shade;answer('');windowQuery(previousStop)
   scrollTo(0,y);restore()
  })
 }
@@ -437,7 +438,7 @@ function windowQuery(preferredStop){
   $('why').textContent='打开中途地点，可分别查看去程和下一段。退出课间计算后恢复普通路线。'
   const to=byName($('mapGapEnd').value)
   mapUI.set(a,to||a,[],null)
-  return showMapGap({preferredStop,from:a,to,kind,free:duration,stay,speed,avoid,buffer:+$('buffer').value})
+  return showMapGap({preferredStop,preferShade:mapGapShade,from:a,to,kind,free:duration,stay,speed,avoid,buffer:+$('buffer').value})
  }
  const reach=engine.windowFind(a,kind,duration,stay,speed,avoid)
  const showReach=()=>{
@@ -474,6 +475,7 @@ $('kind').onchange=()=>{$('stayFor').value=durations[$('kind').value]??10;window
 $('free').oninput=$('stayFor').oninput=()=>{endExplore();$('result').textContent='调整完毕请重新查找。'}
 $('mapGapEnd').onchange=windowQuery
 function beginMapGap(question){
+ mapGapShade=!!question?.shade
  setMapGap(true)
  const c=CampusGap.windowAt(nowPlans(),Date.now(),places)
  const menu=$('mapGapEnd')
@@ -619,14 +621,31 @@ function shadeLabel(r){
 function routeName(r,join=' / '){
  return r.modes.filter(k=>k!==1||r.shadow?.metres!=null).map(k=>modes[k]).join(join)||'最短'
 }
-function recalc(reset=true,departAt=null,persist=true){
+// Shared by the map and course visits even when no map has been opened.
+let cachedCampusForecast
+function campusProjection(){
+ if(!cachedCampusForecast){
+  const {w,h,mx,my}=DATA.raster
+  cachedCampusForecast=campusFuture(DATA.campus.rows,Twin.sun,(x,y)=>
+   x>=0&&x<w*mx&&y>=0&&y<h*my?engine.elevation(x,y):NaN,DATA.canopy)
+ }
+ return cachedCampusForecast
+}
+function recalc(reset=true,departAt=null,persist=true,visit=null){
  endExplore()
  let a=byName($('origin').value),b=byName($('target').value)
  const plan={...mapUI.shadePlan(),...walkPrefs}
+ if(visit&&Number.isInteger(visit.trip.detour))plan.detour=visit.trip.detour
  if(departAt)plan.time=departAt
  else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
  routes=engine.alternatives(a,b,$('avoid').checked,plan)
  selected=routes.find(r=>r.modes.includes(currentMode))||routes[0]
+ if(visit&&currentMode===1&&selected){
+  const tooLate=departAt+(engine.estimate(selected,plan.speed)+visit.trip.buffer)*60000>visit.until
+  if(tooLate||selected.shadow.metres===null||selected===routes[0]){
+   currentMode=0;selected=routes[0]
+  }
+ }
  renderRoutes(reset,persist)
 }
 function renderRoutes(reset,persist=true){

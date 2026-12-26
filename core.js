@@ -114,7 +114,7 @@ function createSense(data){
     const key=start+'|'+r.path.join()
     if(scored.has(key)){r.shadow=scored.get(key);return r}
     const q=model.estimate(r.path,pts,start,speed,mode,null,true)
-    r.shadow={start,parts:q.parts,metres:q.shade,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
+    r.shadow={start,parts:q.parts,metres:q.shade,covered:q.covered,day:q.day,unknown:q.inside,ratio:q.day?q.covered/q.length:0,exposed:q.day-q.covered}
     scored.set(key,r.shadow)
     return r
    }

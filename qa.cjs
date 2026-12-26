@@ -120,6 +120,54 @@ await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiam
 await pause(1000)
 if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--gap-shade')){
+ await size(375,850)
+ const demo=m=>`(()=>{
+  window.baseTime=Date.parse('2027-06-21T10:00:00+08:00')
+  Date.now=()=>baseTime
+  write('whu.plans',[{at:baseTime+${m}*60000,name:'下一课',id:'lesson',placeId:3291}])
+  $('lx-gap').click()
+  $('lxAsk').value='从总图到教五，还有${m}分钟，吃饭12分钟，想走阴凉处'
+  $('lxGo').click()
+  $('lxMatches').firstElementChild.click()
+  return $('gapShade').textContent
+ })()`
+ await check('map paired shade',`(()=>{
+  const start=Date.parse('2027-06-21T10:00:00+08:00')
+  Date.now=()=>start
+  write('whu.plans',[{at:start+30*60000,placeId:3291}])
+  openGeo()
+  ask('从总图到教五，30分钟，吃饭12分钟，想走阴凉处')
+  const initial=areaResult.legs.map(a=>a.join())
+  document.querySelector('.gapMapChoice').click()
+  window.shadedShape=areaResult.legs.map(a=>a.join())
+  return shadedShape[0]!==initial[0]&&shadedShape[1]!==initial[1]&&$('result').innerText.includes('多遮阴')
+ })()`)
+ await check('map handed off actual path',`$('gapBack').click();selected.path.join()===shadedShape[1]&&goBack()&&areaResult.legs[1].join()===shadedShape[1]&&goBack()&&goBack()`)
+ await check('no detour fits',demo(28)+'.includes("挤占")')
+ await check('trial without editing',`$('gapTryLess').click();$('gapTrial').innerText.includes('停留 11 分钟')&&$('gapCool').getAttribute('aria-pressed')==='true'&&$('lxStay').value==='12'&&nowPlans().length===1`)
+ await check('trial arrival unchanged',`modal.innerText.includes('提前 5 分到')&&modal.innerText.includes('10:23')`)
+ await check('undo trial',`$('gapUndoTrial').click();!!$('gapTryLess')&&!$('gapCool')&&modal.innerText.includes('停留 12 分')`)
+ await check('mixed pair',demo(29)+'.includes("去程最短 · 后段遮阴")')
+ await check('mixed time',`$('gapCool').getAttribute('aria-pressed')==='true'&&$('gapCool').innerText.includes('58%')&&modal.innerText.includes('最晚 10:16')`)
+ await check('actual mixed outgoing',`$('gapOut').click();currentMode===0&&engine.estimate(selected,72)===4&&goBack()`)
+ await check('actual mixed last',`$('gapBack').click();currentMode===1&&selected.shadow.start===baseTime+16*60000&&engine.estimate(selected,72)===8&&goBack()`)
+ await check('both legs',demo(30)+'.includes("去程遮阴 · 后段遮阴")')
+ await check('gain',`$('gapTradeoff').innerText.includes('105 米')&&$('gapCool').innerText.includes('66%')`)
+ await shot('visit-shade')
+ for(const w of [320,430,768,1280]){
+  await size(w,w===320?700:880)
+  await check('shade sheet width '+w,'modal.scrollWidth<=modal.clientWidth+1')
+ }
+ await size(375,850)
+ await check('switch baseline',`$('gapFast').click();$('gapFast').getAttribute('aria-pressed')==='true'&&modal.innerText.includes('最晚 10:18')&&!nowPlans().some(p=>p.gapTrip)`)
+ await check('save pair',`$('gapCool').click();$('gapSave').click();$('gapCommit').click();nowPlans()[0].gapTrip.shade.modes.join()==='1,1'&&!!$('gapRemove')`)
+ await send('Page.reload');await pause(1200)
+ await check('resume shaded plan',`window.baseTime=Date.parse('2027-06-21T10:00:00+08:00');Date.now=()=>baseTime;paintLobby();$('today-plan-0').click();$('gapShade').innerText.includes('已选多遮阴')&&$('gapShade').innerText.includes('66%')`)
+ await check('save respects detour',`walkPrefs.detour=0;$('gapOut').click();currentMode===1&&engine.estimate(selected,72)===5&&goBack()`)
+ await check('late fallback',`Date.now=()=>baseTime+18*60000;$('gapBack').click();currentMode===0&&engine.estimate(selected,72)===7&&$('answer').innerText.includes('改用最短路')`)
+ await send('Browser.close');return
+}
 if(flags.includes('--map-gap')){
  await size(375,850)
  await check('schedule from map',`(()=>{

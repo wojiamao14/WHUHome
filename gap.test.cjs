@@ -87,3 +87,78 @@ for(const [a,b] of [[from,to],[places[0],places[26]],[places[12],places[8]],[fro
 }
 assert(checked>100)
 console.log('CampusGap OK ·',checked,'two-leg plans, calendar boundaries, Chinese input, access and no-route fallback')
+
+// One extra minute changes which leg can take a shady detour. Based on
+// campus geometry and the physical model, not a claim of actual shade.
+const future=require('./campus.js'),sun=require('./twin.js').sun
+const forecast=future(require('./campus-buildings.json').rows,sun,engine.elevation,require('./canopy.json'))
+const morning=Date.parse('2027-06-21T10:00+08:00')
+assert.equal(gap.question(engine,'从总图到教五，想吃饭，尽量走阴凉处').shade,true)
+for(const [free,expected,percent] of [[28,[0,0],46],[29,[0,1],58],[30,[1,1],66]]){
+ const t=plan({depart:morning,stay:12,free})
+ const {best,baseline,options,tryLess}=gap.compare(engine,t,t.fits[0],forecast)
+ assert.equal(tryLess,free<30?1:null)
+ assert.deepEqual(best.shade.modes,expected)
+ assert.equal(Math.round(best.shade.ratio*100),percent)
+ assert.equal(baseline.walk,11)
+ assert.equal(best.walk+12+5,free)
+ assert.equal(best.spare,0)
+ for(const r of options){
+  assert.equal(r.legs[0].shadow.start,t.depart)
+  assert.equal(r.legs[1].shadow.start,r.arrive+12*M)
+  assert.equal(r.legs[1].shadow.start,r.leave)
+  assert(r.reach<=t.finish-5*M)
+  assert(r.shade.ratio<=best.shade.ratio)
+  assert.equal(r.shade.covered+r.shade.sun+r.shade.unknown,r.shade.day)
+  assert.deepEqual(t.paths(r),r.legs.map(l=>l.path))
+ }
+ const record=gap.draft(t,best)
+ assert(!JSON.stringify(record).includes('path'))
+ const restored=gap.restore(engine,record,forecast)
+ assert(restored)
+ assert.deepEqual(restored.trip.paths(restored.row),t.paths(best))
+ if(free>28){
+  assert.equal(gap.restore(engine,record),null)
+  record.gapTrip.shade.out++
+  assert.equal(gap.restore(engine,record,forecast),null)
+ }
+ const strict=gap.compare(engine,t,t.fits[0],forecast,0)
+ assert.equal(strict.best,strict.baseline)
+}
+assert.equal(gap.compare(engine,c,row,forecast).best.shade.ratio,null)
+assert.equal(gap.compare(engine,c,row,null),null)
+assert.equal(gap.compare(engine,c,row,forecast,200),null)
+console.log('Campus gap shade budgets 28/29/30, individual leg times, night, detour and reload OK')
+
+// Optional broader offline sweep. Never interpret this as a field accuracy test.
+if(process.argv.includes('--matrix')){
+ const stops=places.filter(p=>p.kind==='用餐')
+ const ms=[],counts={queries:0,unreachable:0,pairs:0,improved:0,night:0,moreSun:0}
+ for(const [a,b] of [[4,16],[15,27],[8,26],[20,4]])for(const hour of [6,10,14,22]){
+  for(const speed of [55,72,90])for(const avoid of [true,false]){
+   counts.queries++
+   const t=plan({from:places[a],to:places[b],speed,avoid,depart:morning+(hour-10)*60*M,free:52,stay:12,stops})
+   if(!t.fits.length)counts.unreachable++
+   for(const r of t.fits.slice(0,2)){
+    const start=performance.now()
+    const {baseline,best,options}=gap.compare(engine,t,r,forecast)
+    ms.push(performance.now()-start);counts.pairs++
+    assert.equal(baseline.walk,r.walk)
+    if(best!==baseline)counts.improved++
+    if(best.shade.ratio===null)counts.night++
+    if(best.shade.sun>baseline.shade.sun+.01)counts.moreSun++
+    for(const q of options){
+     assert(q.spare>=0&&q.reach+5*M<=t.finish)
+     assert(q.shade.ratio===null||q.shade.ratio<=best.shade.ratio+1e-8)
+     assert(q.legs[0].shadow.start===t.depart&&q.legs[1].shadow.start===q.leave)
+     for(let i=0;i<2;i++){
+      assert(q.legs[i].length<=baseline.legs[i].length*1.3+.01)
+      if(avoid)assert.equal(q.legs[i].stairs,0)
+     }
+    }
+   }
+  }
+ }
+ ms.sort((a,b)=>a-b)
+ console.log('Visit matrix',counts,{p50ms:ms[Math.floor(ms.length*.5)],p95ms:ms[Math.floor(ms.length*.95)]})
+}

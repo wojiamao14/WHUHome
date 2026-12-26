@@ -672,7 +672,7 @@ function campusMap(m,data,onPoint){
   }
  }
  function shadePlan(){
-  if(!forecast)forecast=campusFuture(data.campus.rows,Twin.sun,(x,y)=>x>=0&&x<worldW&&y>=0&&y<worldH?m.elevation(x,y):NaN,data.canopy)
+  if(!forecast)forecast=campusProjection()
   const preview=layer===4&&$('cfDate').validity.valid
   const t=preview?Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000:NaN
   return {model:forecast,mode:preview?$('cfModel').value:'remote',time:Number.isFinite(t)?t:Date.now(),speed:+$('speed').value}

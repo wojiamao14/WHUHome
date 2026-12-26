@@ -55,7 +55,7 @@ const CampusGap=(()=>{
   const destinationOnly=matches.length===1&&!/从|我在|起点/.test(q)&&/到|回|终点|赶去|去.{0,12}上课/.test(q)
   const kind=/食堂|吃饭|用餐|干饭|早饭|午饭|晚饭|午餐|晚餐/.test(q)?'用餐':
    /自习|读书|背单词|学习/.test(q)?'自习':/看展|展览/.test(q)?'展览':/运动|打球|跑步/.test(q)?'运动':parsed.kind
-  return {total,stay:stay?engine.duration(stay[1]):null,kind,avoid:parsed.avoid,
+  return {total,stay:stay?engine.duration(stay[1]):null,kind,avoid:parsed.avoid,shade:parsed.mode===1,
    from:destinationOnly?null:matches[0],to:destinationOnly?matches[0]:matches.length>1?matches[matches.length-1]:null}
  }
  function plan(engine,{from,to,depart,free,stay,speed=72,buffer=5,avoid=false,deadline=null,stops,kind='不限'}){
@@ -86,10 +86,48 @@ const CampusGap=(()=>{
    return result
   }
   const fits=rows.filter(x=>x.spare>=0)
-  const paths=r=>[path(left,r.p.id).reverse(),path(right,r.p.id)]
+  const paths=r=>r.legs?r.legs.map(l=>l.path):[path(left,r.p.id).reverse(),path(right,r.p.id)]
   // Both legs must fit. A one-way reachable radius would overstate the area.
   const fitsNode=id=>minutes(left.dist[id])+minutes(right.dist[id])+stay+buffer<=budget
   return {from,to,depart,finish,budget,direct,stay,speed,avoid,buffer,fits,nearest:rows[0],paths,fitsNode}
+ }
+ // Compare the feasible combinations, not a single shade route retraced
+ // backwards. The second search starts after the first walk and the visit.
+ function compare(engine,trip,stop,model,detour=30){
+  if(!model||![0,10,20,30,50].includes(detour))return null
+  const {from,to,speed,avoid,stay,buffer,budget,finish,depart}=trip
+  const p=stop.p,options=[],over=[],second=new Map()
+  const choices=(a,b,time)=>engine.alternatives(a,b,avoid,{model,mode:'remote',time,speed,detour})
+   .filter(r=>r.modes.includes(0)||r.modes.includes(1))
+  for(const first of choices(from,p,depart)){
+   const out=engine.estimate(first,speed),arrive=depart+out*minute,leave=arrive+stay*minute
+   if(!second.has(leave))second.set(leave,choices(p,to,leave))
+   for(const last of second.get(leave)){
+    const back=engine.estimate(last,speed),walk=out+back,maxStay=budget-walk-buffer,spare=maxStay-stay
+    const legs=[first,last],length=first.length+last.length
+    const sum=key=>first.shadow[key]+last.shadow[key]
+    const day=sum('day'),unknown=sum('unknown'),covered=sum('covered')
+    if(![length,day,unknown,covered].every(Number.isFinite)||length<=0)return null
+    const shade={ratio:day>0?covered/length:null,day,covered,unknown,sun:Math.max(0,day-covered-unknown),
+     detour,modes:legs.map(l=>l.modes.includes(0)?0:1)}
+    if(spare<0){over.push({need:-spare,ratio:shade.ratio});continue}
+    options.push({p,legs,shade,out,back,walk,maxStay,spare,extra:walk-trip.direct,metres:Math.round(length),
+     arrive,leave,leaveBy:finish-(buffer+back)*minute,reach:leave+back*minute})
+   }
+  }
+  const baseline=options.find(r=>r.shade.modes.every(m=>m===0))
+  if(!baseline)return null
+  let best=baseline
+  for(const r of options){
+   if(r.shade.ratio===null||baseline.shade.ratio===null)continue
+   const gain=r.shade.ratio-best.shade.ratio
+   if(gain>1e-8||Math.abs(gain)<1e-8&&r.walk<best.walk)best=r
+  }
+  // A possible smaller visit is never selected automatically. Recompute
+  // both legs at its new times on request instead of reusing a rejected path.
+  const shorter=over.filter(x=>x.need<stay&&x.need<=5&&best.shade.ratio!==null&&x.ratio>best.shade.ratio+1e-8)
+   .sort((a,b)=>a.need-b.need)[0]
+  return {baseline,best,options,rejected:over.length,tryLess:shorter?.need??null}
  }
  // Store public graph node IDs only. Don't copy class names, coordinates,
  // queries, route geometry or personal location fixes into an itinerary.
@@ -97,7 +135,8 @@ const CampusGap=(()=>{
   const {from,to,depart,finish,buffer,speed,stay,avoid}=trip
   const anchor=next&&down(next.at)===finish?{id:next.id??null,at:next.at,placeId:next.placeId??null}:null
   return {at:depart,until:finish,name:'课间 · '+row.p.n+' → '+to.n,early:-1,notified:false,url:'',
-   gapTrip:{v:1,from:from.id,stop:row.p.id,to:to.id,buffer,speed,stay,avoid,anchor,leaveBy:row.leaveBy}}
+   gapTrip:{v:1,from:from.id,stop:row.p.id,to:to.id,buffer,speed,stay,avoid,anchor,leaveBy:row.leaveBy,
+    ...(row.shade?.modes.includes(1)?{shade:{modes:row.shade.modes,detour:row.shade.detour,out:row.out}}:{})}}
  }
  function conflict(candidate,plans,now,existing=false){
   const g=candidate.gapTrip
@@ -109,7 +148,7 @@ const CampusGap=(()=>{
    return '与其他日程重叠，请重新计算。'
   return ''
  }
- function restore(engine,candidate){
+ function restore(engine,candidate,model=null){
   const g=candidate?.gapTrip,find=id=>engine.places.find(p=>p.id===id)
   if(g?.v!==1||typeof g.avoid!=='boolean')return null
   const stop=find(g.stop)
@@ -118,10 +157,19 @@ const CampusGap=(()=>{
    const trip=plan(engine,{from:find(g.from),to:find(g.to),depart:candidate.at,free:(candidate.until-candidate.at)/minute,
     stay:g.stay,buffer:g.buffer,avoid:g.avoid,speed:g.speed,stops:[stop]})
    const row=trip.fits[0]
-   if(row&&row.leaveBy===g.leaveBy)return {trip,row}
+   if(!row)return null
+   if(g.shade){
+    const {detour,out,modes}=g.shade
+    if(!Array.isArray(modes)||modes.length!==2||!modes.includes(1)||!modes.every(x=>x===0||x===1)||!Number.isInteger(detour))return null
+    const comparison=compare(engine,trip,row,model,detour)
+    const picked=comparison?.options.find(x=>x.shade.modes.every((m,i)=>m===modes[i]))
+    if(!picked||picked.leaveBy!==g.leaveBy||picked.out!==out)return null
+    return {trip,row:picked,comparison}
+   }
+   if(row.leaveBy===g.leaveBy)return {trip,row}
   }catch{}
   return null
  }
- return {plan,windowAt,question,breaks,draft,conflict,restore}
+ return {plan,windowAt,question,breaks,draft,conflict,restore,compare}
 })()
 if(typeof module!=='undefined')module.exports=CampusGap

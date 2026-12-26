@@ -408,13 +408,13 @@ return {f,...LX.contestDates(f,live)}
   const saved=nowPlans().find(p=>p.gapTrip&&p.id===id)
   if(!saved){toast('未找到这条课间安排。');return}
   if(!engine)engine=createSense(DATA)
-  const result=CampusGap.restore(engine,saved)
+  const result=CampusGap.restore(engine,saved,saved.gapTrip.shade?campusProjection():null)
   if(!result){
    openSheet('请重新规划','<div class="lx" id="badGap"><p>原路线或地点已变化，无法按原计划继续。</p></div>')
    button($('badGap'),'移除这段安排',()=>confirmGapRemoval(saved,()=>openSavedGap(id),button))
    return
   }
-  showGapTrip(result.trip,result.row,{button,saved})
+  showGapTrip(result.trip,result.row,{button,saved,comparison:result.comparison})
  }
  window.showMapGap=options=>renderMapGap(options,button,[...selectedPlaces,...gapMeals.map(x=>x.place)])
  window.openClassGap=at=>enter('gap',at)
