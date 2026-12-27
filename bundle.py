@@ -30,7 +30,7 @@ emit('assets/schedule-table.js',P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html').replace('{{WHU_VERSION}}', VERSION)
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')+read('proactive.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')+'\n;\n'+read('proactive.js')+'\n;\n'+read('proactive-ui.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('building-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')+read('proactive.css')+read('reminders.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')+'\n;\n'+read('proactive.js')+'\n;\n'+read('proactive-ui.js')+'\n;\n'+read('reminders.js')+'\n;\n'+read('reminders-ui.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('walk-timing.js')+'\n;\n'+read('building-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -44,11 +44,13 @@ s=s.replace('<activity android:name=".Reader"', '<activity android:name=".School
 s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>')
 # Isolated preview build. Never sign over a production package.
 s=s.replace('android:label="WHUHome"','android:label="whuhome"')
+s=s.replace('<receiver android:name=".Updates$Alarm"', '<receiver android:name=".CourseAlarm" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>\n<receiver android:name=".Updates$Alarm"')
 write('AndroidManifest.xml',s)
 for name in ['Updates','Reader']:
  text=transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder')
  if name=='Updates':
   assert text.count('.setContentText(name)')==1
+  text=text.replace('static void set(Context c,String id,long at,String name){','static void set(Context c,String id,long at,String name){\n  CourseAlarm.cancel(c,id);')
   text=text.replace('.setContentText(name)', '.setVisibility(Notification.VISIBILITY_SECRET).setContentText(name)')
  write('src/'+name+'.java',text)
 s=transform(read('original/Main.java'))
@@ -158,6 +160,19 @@ s=s.replace('public final class Bridge{','''public final class Bridge{
   @JavascriptInterface public void compass(int session){
    if(Main.this instanceof Home)runOnUiThread(()->((Home)Main.this).compass(session));
   }''')
+s=s.replace('v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});','v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(Main.this instanceof Home)CourseAlarm.open((Home)Main.this,getIntent());')
+s=s.replace('@JavascriptInterface public void remind(','''@JavascriptInterface public void remindCourse(String id,long due,long start){
+   CourseAlarm.request(Main.this,id,due,start);
+  }
+  @JavascriptInterface public String courseStatus(){return Main.this instanceof Home?CourseAlarm.report(Main.this):"{}";}
+  @JavascriptInterface public void notificationSettings(){
+   if(Main.this instanceof Home)runOnUiThread(()->{
+    try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(RuntimeException ignored){}
+   });
+  }
+  @JavascriptInterface public void remind(''')
+s=s.replace('if(at==0){Updates.set(Main.this,id,0,"");return;}','if(at==0){try{Updates.set(Main.this,id,0,"");}catch(RuntimeException ignored){}return;}')
+assert 'CourseAlarm.open(' in s and 'remindCourse(' in s
 write('src/Main.java',s)
 # Home.java is maintained directly and included in the source archive.
 write('res/drawable/gate.xml','''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="72dp" android:height="72dp" android:viewportWidth="40" android:viewportHeight="40">

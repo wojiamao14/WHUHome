@@ -3,7 +3,7 @@ from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
 def run(*args):sp.run(list(map(str,args)),check=True)
 run(sys.executable,'bundle.py')
-for f in ['campus.js','forecast.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
+for f in ['campus.js','forecast.js','reminders.js','walk-timing.js','reminders-ui.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
 run('node','test.cjs')
 run('node','domain.test.cjs')
 run('node','gap.test.cjs')
@@ -19,6 +19,7 @@ run('node','course-rooms.test.cjs')
 run('node','trial.test.cjs')
 run('node','buildings.test.cjs')
 run('node','proactive.test.cjs')
+run('node','reminders.test.cjs')
 root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
 tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
 def java(j,*a):run(jdk/'java.exe','-jar',tools/'lib'/j,*a)
@@ -28,6 +29,9 @@ from tempfile import TemporaryDirectory
 with TemporaryDirectory(dir='.') as tmp:
  classes=P(tmp)/'classes';dex=P(tmp)/'dex'
  classes.mkdir();dex.mkdir()
+ tests=P(tmp)/'tests';tests.mkdir()
+ run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-d',tests,'src/ReminderPolicy.java','ReminderPolicyTest.java')
+ run(jdk/'java.exe','-cp',tests,'cn.whuhome.preview.ReminderPolicyTest')
  run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-classpath',api,'-d',classes,*sorted(P('src').glob('*.java')))
  run(jdk/'java.exe','-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--lib',api,'--min-api','26','--output',dex,*sorted(classes.rglob('*.class')))
  with zipfile.ZipFile('base.apk','a') as z:z.write(dex/'classes.dex','classes.dex')

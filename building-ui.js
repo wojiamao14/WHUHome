@@ -181,7 +181,7 @@
     <div class="bvReading"><strong>约 ${r.minutes} 分钟</strong>${r.metres} 米</div>
     <p>${when} ${hour}:00 出发，${q.shade==null?'无直射日光':'预计遮阴 '+q.shade+' 米，累计上坡约 '+Math.round(q.climb)+' 米'}。</p>
     <small>${rule?.area?esc(rule.area)+' 常规 '+pad(Math.floor(rule.open/60))+':'+pad(rule.open%60)+' 至 '+pad(Math.floor(rule.close/60))+':'+pad(rule.close%60)+'，请核对当天开放安排。':'开放时间与通行情况待核实。'}</small></section>
-    <section class="bvCard"><h2>本机实走记录</h2><label>出发时间<input id="bAt" type="datetime-local" max="${cn(Date.now())}" value="${cn(Date.now())}"></label>
+    <section class="bvCard"><h2>本机实走记录</h2><details id="walkTiming"></details><label>出发时间<input id="bAt" type="datetime-local" max="${cn(Date.now())}" value="${cn(Date.now())}"></label>
     <label>记录内容<select id="bReason"><option>入口与地图不符</option><option>当时未开放</option><option>实际用时</option></select></label>
     <label id="bDur" hidden>实际步行分钟<input id="bMinutes" type="number" min="1" max="240"></label>
     <button class="bvPrimary" id="bSave">保存到本机</button><p id="bStatus" role="status"></p><div id="bNotes"></div></section>
@@ -196,6 +196,13 @@
    for(const b of $('bNotes').querySelectorAll('[data-del]'))b.onclick=()=>{list.splice(+b.dataset.del,1);if(write(key,list))show();else toast('未删除')}
   }
   show()
+  WalkTiming.mount($('walkTiming'),x.name,r.p.n,r.minutes,note=>{
+   const list=notes()
+   if(list.length>=100)return '已有 100 条记录，请清理后再保存'
+   if(list.some(n=>n.way===x.id&&n.to===r.p.id&&n.at===note.at&&n.timing?.rev===note.timing.rev))return '已有本分钟同方向计时'
+   if(!write(key,[{way:x.id,to:r.p.id,...note},...list]))return '保存失败，计时已保留'
+   show()
+  })
   $('bReason').onchange=()=>$('bDur').hidden=$('bReason').selectedIndex!==2
   $('bSave').onclick=()=>{
    const at=$('bAt').value,t=Date.parse(at+':00+08:00'),minutes=+$('bMinutes').value

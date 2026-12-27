@@ -64,8 +64,8 @@
    }
    previousEnd=Math.max(previousEnd,endOf(p))
    const panel=document.createElement('section'),place=building(p)
-   panel.className='classCard'
-   const state=endOf(p)<=now?'已结束':p.at<=now?'上课中':p.notified?'提前 '+p.early+' 分钟提醒':''
+   panel.className='classCard';panel.courseId=p.id
+   const state=endOf(p)<=now?'已结束':p.at<=now?'上课中':p.early>0?'提前 '+p.early+' 分钟'+(!native||!p.notified?'站内提醒':'提醒'):''
    panel.innerHTML='<small>'+(all?date(p.at)+'　':'')+time(p.at)+' – '+time(endOf(p))+'　'+state+'</small><h2>'+esc(p.name)+'</h2><p>'+esc(p.location||'未填教室')+'</p><div class="classRow"></div>'
    const footer=panel.lastChild
    act(footer,'编辑',()=>form(p))
@@ -199,7 +199,7 @@
    summary.scrollIntoView({block:'start'})
   }
  }
- window.classTools={match,id,register,refresh(t){if(t)selected=mid(t);all=false;render()}}
+ window.classTools={match,id,register,repaint:render,busy:()=>!!current,refresh(t){if(t)selected=mid(t);all=false;render()}}
  const queue=[]
  let current=null
  function register(rows){
@@ -212,20 +212,21 @@
   const plans=nowPlans()
   while(queue.length){
    const p=queue.shift()
-   if(!plans.some(x=>x.id===p.id&&p.at===x.at&&p.early===x.early))continue
+   if(p.at-p.early*60000<=Date.now()||!plans.some(x=>x.id===p.id&&p.at===x.at&&p.early===x.early&&x.location===p.location&&x.name===p.name))continue
    current=p
-   Campus.remind(p.id,p.at-p.early*60000,p.name+' · '+time(p.at)+' '+p.location)
+   if(Campus.remindCourse&&p.early>0)Campus.remindCourse(p.id,p.at-p.early*60000,p.at)
+   else Campus.remind(p.id,p.at-p.early*60000,p.name+' · '+time(p.at)+' '+p.location)
    return
   }
   toast('课前提醒已登记')
-  if(page==='classesPage')render()
+  if(page==='classesPage'){render();window.courseChecks?.draw()}
  }
- window.classReminderResult=(key,ok)=>{
-  if(!current||key!==current.id)return false
+ window.classReminderResult=(key,ok,due)=>{
+  if(!current||key!==current.id||due!=null&&due!==current.at-current.early*60000)return false
   const p=current;current=null
-  if(!ok){queue.length=0;toast('课程已保存，提醒未开启，请检查通知权限');return true}
+  if(!ok){queue.length=0;window.courseChecks?.draw();toast('课表已保存，系统提醒未登记，请检查通知权限');return true}
   const plans=nowPlans(),x=plans.find(x=>x.id===key)
-  if(x&&x.at===p.at&&x.early===p.early){x.notified=true;write('whu.plans',plans)}
+  if(x&&x.at===p.at&&x.early===p.early&&x.location===p.location&&x.name===p.name){x.notified=true;if(!write('whu.plans',plans)){Campus.remind(key,0,'');queue.length=0;toast('未保存，已撤销本次登记');window.courseChecks?.draw();return true}}
   else Campus.remind(key,0,'')
   nextReminder();return true
  }

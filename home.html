@@ -76,11 +76,12 @@
 </main>
 <main id="buildingPage" hidden tabindex="-1" aria-label="楼栋与宿舍"></main>
 <main id="classesPage" hidden tabindex="-1">
+ <section id="reminderPane" hidden></section>
  <section id="trialPane" hidden></section>
  <div id="classMain">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>我的课表</h1><button id="classImport">导入</button><button id="classAdd">＋ 添加</button></div>
  <button id="schoolSync"><i data-i="diary"></i><b>智慧珞珈课表</b><small id="schoolStatus">同步 · 试用</small><i data-i="arrow"></i></button>
- <button id="trialOpen"><i data-i="diary"></i><b>选课模拟器</b><span>比较课表，检查转场</span><i data-i="arrow"></i></button>
+ <div id="classActions"><button id="trialOpen"><i data-i="diary"></i><b>选课模拟器</b></button><button id="reminderOpen"><i data-i="bellIcon"></i><b>课前提醒</b></button></div>
  <section id="classWeek" aria-label="本周课程"></section>
  <div id="classAgenda"></div>
  <p class="classHint">按北京时间显示 · 课程同步至本机日历与今日速览</p>

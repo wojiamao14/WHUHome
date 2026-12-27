@@ -65,7 +65,7 @@ public class Main extends Activity {
    public void onPageFinished(WebView v,String url){
     if(isFinishing()||isDestroyed()||failed)return;
     v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();});
-    v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}
+    v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(Main.this instanceof Home)CourseAlarm.open((Home)Main.this,getIntent());if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}
     if(!(Main.this instanceof Home)){
      String entry=getIntent().getStringExtra("entry");
      getIntent().removeExtra("entry");
@@ -127,10 +127,19 @@ public class Main extends Activity {
   }
   @JavascriptInterface public String cache(){return Updates.db(Main.this).getString("feed","[]");}
   @JavascriptInterface public String syncTime(){return Long.toString(Updates.db(Main.this).getLong("time",0));}
+  @JavascriptInterface public void remindCourse(String id,long due,long start){
+   CourseAlarm.request(Main.this,id,due,start);
+  }
+  @JavascriptInterface public String courseStatus(){return Main.this instanceof Home?CourseAlarm.report(Main.this):"{}";}
+  @JavascriptInterface public void notificationSettings(){
+   if(Main.this instanceof Home)runOnUiThread(()->{
+    try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(RuntimeException ignored){}
+   });
+  }
   @JavascriptInterface public void remind(String id,long at,String title){
    if(!id.matches("[0-9]{1,18}")||title.length()>240)return;
    runOnUiThread(()->{
-    if(at==0){Updates.set(Main.this,id,0,"");return;}
+    if(at==0){try{Updates.set(Main.this,id,0,"");}catch(RuntimeException ignored){}return;}
     Runnable task=()->{
      if(isDestroyed()||isFinishing())return;
      boolean ok=false;

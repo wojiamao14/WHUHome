@@ -88,6 +88,10 @@ public final class Home extends Main implements SensorEventListener {
    w.evaluateJavascript("window.readerAction('"+action+"')",null);
   }
  }
+ @Override protected void onNewIntent(android.content.Intent intent){
+  super.onNewIntent(intent);
+  CourseAlarm.open(this,intent);
+ }
  protected void onResume(){
   super.onResume();
   foreground=true;

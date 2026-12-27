@@ -47,3 +47,13 @@
 .bvPrimary{width:100%;border-radius:14px;background:var(--pine);color:white;margin-top:14px}
 @media(max-width:690px){.bvGrid{grid-auto-flow:row;gap:0}.bvGrid .bvCard{margin-bottom:0}.bvLegend{margin-top:12px}}
 @media(max-width:370px){#buildingPage .headGeo h1{font-size:16px}#buildingPage .headGeo button,#buildingPage #bCompare{padding:0 8px;font-size:13px}.bvCard{padding:12px}.bvDates button{padding:0 6px}#buildingPage select{font-size:13px}.bvHours{gap:1px}}
+
+#walkTiming{border-block:1px solid #dfebe4;padding:4px 0 10px;margin:8px 0 12px}
+#walkTiming summary{cursor:pointer;line-height:44px;font-weight:650;color:#105648}
+#walkTiming .timerFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#walkTiming .timerWork{display:grid;gap:6px;margin:12px 0;font-size:14px}
+#walkTiming .timerWork button:not(.bvPrimary){background:#e1efe7;border-radius:14px;color:#105648;padding:6px 10px}
+#walkTiming output{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+#walkTiming small{display:block;margin:0 0 10px}
+#walkTiming #wtReset{background:transparent;color:#904333}
+#walkTiming .timerFields label:last-child{grid-column:1/-1}

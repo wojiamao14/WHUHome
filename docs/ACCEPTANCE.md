@@ -148,3 +148,11 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - python build.py、python scan.test.py、python verify_release.py --stage 检查原有算法、版本、包名、签名、网页及 APK 文件。未登录真实学生账号，未在实体手机测锁屏推送。
 
 - python verify_release.py --ui 在待发布网页和安卓内置页面复核助手静音与清除、选课模拟、楼栋入口、偏好恢复及 320、390、740 像素布局，通过。
+
+## 2.14.0 课前提醒与实走试用
+
+- node reminders.test.cjs 验证滚动七日、跨日、重复标识、保留已有提醒、选择性取消、草稿和模拟排除、个人反馈过期及分段计时边界。python build.py 编译执行 ReminderPolicyTest.java，验证重启重建的时间判断、迟到但尚未开课、撤权、超时、重复处理、无效跳转和七天清理。使用桌面 JVM，不等于安卓系统测试。
+- node qa.cjs --reminders 网页和追加 --native 的模拟桥均通过。覆盖未授权回退、恢复后重新登记、课程变动拦截、两节课各登记一次、取消所选、旧通知失效、点击后聚焦对应课程、模拟系统延后 90 秒、记录更正和清除。未用真实账号。
+- node qa.cjs --upgrade 在同一来源先加载 500cbbd 的 2.13.0 网页或内置 HTML，写入测试课表、收藏、同步偏好、试排标记和助手设置，再切换新版本，核对原字段值。网页和 --native 通过。未进行实体手机覆盖安装。
+- node qa.cjs --buildings 两端验证反向走测，模拟出楼 120 秒、楼间 540 秒、进楼 180 秒，共 840 秒，检查必填、删除、不写入坐标及 320 像素宽布局。只计楼间的情况独立测试，不补写室内时长。
+- 回归通过网页 --core、--cross、--messages、--proactive、--trip-privacy 和模拟安卓 --classes、--sync。python scan.test.py、python build.py、python verify_release.py --stage 及 --ui 通过，复核包名、证书、内置资源、提醒入口和 320、390、740 像素布局。实体手机锁屏、重启、撤权、省电和实际通知返回待测，详见[试用表](COURSE_PILOT.md)。

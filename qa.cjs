@@ -51,8 +51,9 @@ if(process.argv.includes('--reader')){
  await send('Browser.close');return
 }
 // Exercise the actual Pages file over HTTP, with only this artifact exposed on loopback.
+const upgrade=flags.includes('--upgrade')
 const privacy=flags.includes('--trip-privacy')
-if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
+if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrade){
  const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
  let html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
  if(privacy){
@@ -76,6 +77,8 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   console.log('offline data parity',tables.places.length,tables.net.pts.length,tables.signup.rows.length,tables.talks.length)
   if(native)html=apk
  }
+ const upgraded=html
+ if(upgrade)html=require('node:child_process').execFileSync('git',['show','500cbbd:'+(native?'assets/home.html':'docs/index.html')],{maxBuffer:16*1024*1024})
  const server=require('node:http').createServer((req,res)=>{
   if(req.url!=='/WHUHome/'){res.writeHead(404);res.end();return}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
@@ -122,6 +125,23 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
  await size(320,640)
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/WHUHome/'})
  await pause(1100)
+ if(upgrade){
+  await check('2.13.0 seed existing data',`(()=>{
+   const p={name:'课程留存',at:Date.now()+86400000,until:Date.now()+90000000,location:'文理教五',courseSeries:'1',id:'701',notified:true,early:15,schoolKey:'abc'}
+   const seeded={'whu.plans':[p],'lx.fav':['whu:test'],'lx.proactive.v1':{notice:true,transfer:false,quiet:true},'whu.syncPrefs':{quick:false},'whu.courseTrial.v1':{unsaved:'sentinel'}}
+   sessionStorage.setItem('before',JSON.stringify(seeded))
+   return document.querySelector('footer').textContent.includes('2.13.0')&&Object.entries(seeded).every(([k,v])=>write(k,v))
+  })()`)
+  html=upgraded
+  await send('Page.reload',{ignoreCache:true});await pause(1300)
+  await check('update in place',`(()=>{
+   $('classEntry').click();$('reminderOpen').click()
+   const before=JSON.parse(sessionStorage.getItem('before'))
+   return document.querySelector('footer').textContent.includes('${version}')&&document.querySelector('.remindRow').textContent.includes('提前 15 分钟')&&
+    Object.entries(before).every(([k,v])=>JSON.stringify(read(k,null))===JSON.stringify(v))&&goBack()&&goBack()&&page==='lobby'
+  })()`)
+  server.close();await send('Browser.close');return
+ }
  await check('release footer',`document.querySelector('footer').textContent.includes('${version}')&&page==='lobby'`)
  if(privacy){
   await check('real artifact and fresh local state',`native===${native}&&nowPlans().length===0&&!tripAudit.fixes`)
@@ -223,6 +243,8 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   return !read('lx.proactive.v1',null)&&!read('lx.proactive.log.v1',null)&&goBack()&&page==='lobby'
  })()`)
  await pause(250)
+ await check('published reminder editor',`$('classEntry').click();$('reminderOpen').click();!$('reminderPane').hidden&&$('remindApply').disabled&&document.body.scrollWidth<=320&&goBack()&&goBack()&&page==='lobby'`)
+ await pause(250)
  await check('published course simulator',`(()=>{
   $('classEntry').click();$('trialOpen').click();$('trDemo').click()
   const risk=$('trialPane').innerText.includes('8 次预计赶不上')
@@ -288,6 +310,54 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--reminders')){
+ await size(320,720)
+ await check('existing courses, unrelated items preserved',`(()=>{
+  window.testNow=Date.parse("2027-03-01T07:30:00+08:00");Date.now=()=>testNow
+  const a={id:'123',name:'地图学',at:testNow+1800000,until:testNow+7200000,courseSeries:'1',placeId:3291,location:'文理教五 301',early:-1,notified:false}
+  window.existing=[a,{...a,id:'124',name:'高等数学',early:15,notified:true,location:'文理教五 201',at:a.at+9000000,until:a.until+9000000},{...a,id:'125',courseSeries:null,name:'聚餐'},{...a,id:'126',name:'试排',sourceKind:'simulation'}]
+  window.registered=[],window.removed=[],window.device={enabled:true}
+  if(native){
+   Campus.courseStatus=()=>JSON.stringify(device)
+   Campus.remind=(id)=>removed.push(id)
+   Campus.remindCourse=(id,due,start)=>{
+    registered.push(id);device[id]={due,start,state:device.enabled?'scheduled':'blocked'}
+    setTimeout(()=>classReminderResult(id,device.enabled,due),1)
+   }
+  }
+  write('whu.plans',existing)
+  $('classEntry').click();$('reminderOpen').click();$('remindPick').click()
+  return document.body.scrollWidth<=320&&document.querySelectorAll('.remindRow').length===2&&document.querySelectorAll('.remindRow input:checked').length===1&&!registered.length
+ })()`)
+ await shot('remind')
+ await check('save',`$('remindApply').click();nowPlans().find(p=>p.id==='123').early===10`)
+ await pause(180)
+ await check('no duplicate',`!classTools.busy()&&registered.length===(native?1:0)&&!removed.length&&existing.slice(1).every(p=>JSON.stringify(nowPlans().find(q=>q.id===p.id))===JSON.stringify(p))`)
+ await check('stale snapshot',`document.querySelector('.remindRow input').click();write('whu.plans',nowPlans().map(p=>p.id==='123'?{...p,name:'地理信息系统'}:p));$('remindApply').click();$('remindApply').disabled&&nowPlans()[0].name==='地理信息系统'&&!removed.length`)
+ await check('selective cancel',`$('remindTime').value='-1';$('remindTime').dispatchEvent(new Event('change'));document.querySelector('.remindRow input').click();$('remindApply').click();nowPlans()[0].early===-1&&nowPlans().find(p=>p.id==='124').notified&&removed.length===(native?1:0)`)
+ await check('back',`goBack()&&page==='classesPage'&&!$('classMain').hidden&&$('reminderPane').hidden&&goBack()&&page==='lobby'`)
+ await pause(300)
+ await check('stale tap ignored',`openCourseAlert('123',testNow+1200000);page==='lobby'`)
+ if(native){
+  await check('revocation',`device.enabled=false;$('classEntry').click();$('reminderOpen').click();$('remindPick').click();$('remindApply').click();!!$('remindSettings')`)
+  await pause(150)
+  await check('fallback',`!classTools.busy()&&!nowPlans()[0].notified&&nowPlans()[0].early===10`)
+  await check('retry',`device.enabled=true;document.querySelector('.remindRow input').click();$('remindApply').click();true`)
+  await pause(150)
+  await check('notification target',`goBack();goBack();testNow+=1200000;device['123'].state='posted';device['123'].changed=testNow+90000;device['123'].restored=true;openCourseAlert('123',testNow);page==='classesPage'&&document.activeElement.courseId==='123'`)
+  await size(390,844)
+  await check('system vs receipt',`$('reminderOpen').click();$('remindHistory').click();$('reminderPane').innerText.includes('90 秒')&&$('reminderPane').innerText.includes('重启后恢复')`)
+  await check('receipt',`document.querySelector('.receipt select').value='1';document.querySelector('[data-rate=late]').click();$('reminderPane').innerText.includes('晚收到 1')&&!JSON.stringify(read('lx.classReceipts.v1')).includes('地理')`)
+  await shot('receipt')
+  await check('correct and erase',`document.querySelector('[data-rate=ok]').click();$('eraseRatings').click();!read('lx.classReceipts.v1').length&&nowPlans()[0].notified`)
+  await check('two selected classes',`$('remindNext').click();write('whu.plans',existing.slice(0,2).map((p,i)=>({...p,at:testNow+5400000+i*3600000,until:testNow+7200000+i*3600000,early:-1,notified:false})));courseChecks.draw();registered.length=0;$('remindPick').click();$('remindApply').click();true`)
+  await pause(240)
+  await check('sequential ids exactly once',`registered.join(',')==='123,124'&&!classTools.busy()&&nowPlans().every(x=>x.notified)`)
+ }else{
+  await check('web due in inbox only',`testNow+=10000000;$('openInbox').click();$('messageTabs').children[3].click();!!document.querySelector('.messageRow.plan')&&!registered.length`)
+ }
+ await send('Browser.close');return
+}
 if(flags.includes('--proactive')){
  await size(320,720)
  await check('default off',`$('openInbox').click();$('messageTabs').lastElementChild.click();page==='messagePage'&&$('messageTools').hidden&&!$('promptCenter').hidden&&!$('assist-transfer').checked&&!read('lx.proactive.v1',null)`)
@@ -349,6 +419,24 @@ if(flags.includes('--buildings')){
  await check('steps blocked',`$('bAvoid').click();!document.querySelector('.bvRoute')&&$('buildingPage').innerText.includes('没有完整往返')`)
  await check('walk map',`$('bAvoid').click();document.querySelector('.bvRoute').click();$('bRouteMap').width>200&&document.body.scrollWidth<=320`)
  await shot('build-path')
+ await check('walk timer opens',`$('walkTiming').open=true;true`)
+ await pause(150)
+ await check('walk segment times',`(()=>{
+  const real=Date.now
+  let at=real()-840000
+  try{
+   Date.now=()=>at
+   $('wtDirection').selectedIndex=1
+   $('wtStart').click();at+=120000;$('wtExit').click();at+=540000;$('wtEntry').click();at+=180000;$('wtFinish').click()
+   $('wtSave').click()
+   if($('bNotes').children.length)return false
+   document.querySelectorAll('.timerFields select').forEach(s=>s.selectedIndex=1)
+   $('wtSave').click()
+   const note=read('lx.building.notes.v1',[])[0]
+   return note.timing.rev&&note.timing.walk===540&&note.timing.total===840&&!/latitude|longitude|courseSeries/.test(JSON.stringify(note))&&document.body.scrollWidth<=320
+  }finally{Date.now=real}
+ })()`)
+ await check('walk note removable',`$('bNotes').querySelector('button').click();$('walkTiming').open=false;!$('bNotes').children.length`)
  await check('notes and back',`$('bSave').click();$('bSave').click();$('bNotes').children.length===1&&($('bNotes').querySelector('button').click(),!$('bNotes').children.length)&&goBack()&&$('bWeek').value==='2027-06-21'&&$('bAllow').checked`)
  await check('nearby library',`document.querySelector('[data-btab=near]').click();$('bKind').value='自习';$('bKind').dispatchEvent(new Event('change'));$('buildingPage').innerText.includes('武汉大学图书馆')&&goBack()&&page==='lobby'`)
  await pause(350)

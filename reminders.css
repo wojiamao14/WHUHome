@@ -1,0 +1,31 @@
+#classActions{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin:8px 0}
+#classActions button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-width:0;border-radius:14px;min-height:48px;margin:0;padding:0 4px}
+#reminderOpen{background:#deece4;color:#105648}
+#reminderOpen svg{width:18px;height:18px}
+#reminderPane{max-width:620px;margin:auto;line-height:1.55;color:#143c32;overflow-wrap:anywhere}
+#reminderPane .headGeo{justify-content:flex-start;gap:14px}
+#reminderPane h1{font-size:19px;margin:0}
+#reminderPane h3{margin:2px 0;font-size:16px}
+#reminderPane p,#reminderPane small{font-size:13px;color:#536e63}
+#reminderPane p{margin:8px 0 14px}
+#reminderPane button:not(.newsSwitch button),#reminderPane select{border:0;border-radius:12px;background:#e3efe8;color:#125648;min-height:44px;font-size:14px;padding:0 10px}
+#reminderPane .remindTools,.receipt div{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#reminderPane select{background:white;margin-left:5px;padding:0 5px}
+#reminderPane label{font-size:14px;display:flex;align-items:center;gap:4px}
+#reminderPane .remindList,.receipt{background:white;border-radius:18px;margin:12px 0;padding:0 14px}
+#reminderPane .remindRow{padding:13px 0;cursor:pointer;gap:13px}
+.remindRow+.remindRow{border-top:1px solid #e5eee9}
+.remindRow input{accent-color:#105648;flex:none;width:20px;height:20px;margin:0}
+.remindRow span{min-width:0;display:grid;gap:2px}
+.remindRow b{font-size:16px}
+.remindRow input:disabled+span{opacity:.65}
+.remindSave{position:sticky;bottom:0;background:#f4f8f4;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+#reminderPane #remindApply{width:100%;background:#105648;color:white;font-weight:650;min-height:48px}
+#reminderPane #remindApply:disabled{background:#e3ece7;color:#516d61}
+#reminderPane .receipt{padding:14px}
+.receipt summary{color:#105648;cursor:pointer;font-size:14px;line-height:44px;border-top:1px solid #e5eee9}
+.receipt select{font-weight:600}
+#reminderPane #remindSettings{width:100%;background:#fff1dc;color:#85521c}
+#reminderPane .remindEmpty{padding:36px 0;text-align:center}
+#reminderPane #eraseRatings{background:transparent;color:#943e29}
+@media(max-width:365px){#reminderPane .remindTools button,#reminderPane select,#reminderPane .receipt button{font-size:13px;padding:0 6px}#reminderPane label{font-size:13px}}

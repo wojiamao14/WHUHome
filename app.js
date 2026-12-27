@@ -63,6 +63,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ window.courseChecks?.back()
  mapGapTrail.length=0
  $('messagePage').hidden=true;window.messageCenter?.reset()
  $('classesPage').hidden=true;classOrigin=null;classGapOrigin=null
@@ -96,6 +97,7 @@ function goBack(){
  if(page==='buildingPage')return window.buildingView.back()
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){const back=$('backToAdvice');if(back)back.click();else modal.close();return true}
+ if(page==='classesPage'&&window.courseChecks?.back())return true
  if(page==='classesPage'&&window.leaveTrial?.())return true
  if(page==='geo'&&mapUI?.cancelVerify())return true
  if(page==='reader'){
@@ -229,7 +231,7 @@ function openFuture(){
 }
 $('openFuture').onclick=$('cfEntry').onclick=$('cfTrip').onclick=openFuture
 $('sunView').onclick=()=>{openGeo();mapUI.choose(3);reveal($('solarHour'))}
-window.onWaking=()=>{if(page==='lobby')paintLobby();else if(page==='geo'){timing();courseArrival();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
+window.onWaking=()=>{if(page==='classesPage')window.courseChecks?.draw();else if(page==='lobby')paintLobby();else if(page==='geo'){timing();courseArrival();if(!$('campForecast').hidden){forecastRefresh();mapUI?.refreshForecast?.()}}else if(page==='messagePage')window.messageCenter?.refresh()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.onWaking()})
 setInterval(()=>{if(!document.hidden&&!modal.open)window.onWaking()},30000)
 const WEATHER='https://api.open-meteo.com/v1/forecast?latitude=30.54&longitude=114.36&current=temperature_2m,precipitation,cloud_cover&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,direct_radiation&forecast_days=7&timezone=Asia%2FShanghai'

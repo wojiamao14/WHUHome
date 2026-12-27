@@ -39,6 +39,7 @@ public final class Updates extends JobService {
  }
  public boolean onStopJob(JobParameters p){if(worker!=null)worker.interrupt();return true;}
  static void set(Context c,String id,long at,String name){
+  CourseAlarm.cancel(c,id);
   Intent i=new Intent(c,Alarm.class).setData(Uri.parse("whuhome-preview://reminder/"+id));
   PendingIntent pending=PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   AlarmManager am=c.getSystemService(AlarmManager.class);am.cancel(pending);
