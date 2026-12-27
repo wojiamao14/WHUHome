@@ -116,10 +116,56 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')){
  await send('Browser.close');return
 }
 await size(390,884)
-await send('Page.navigate',{url:process.argv.includes('--pages')?'https://wojiamao14.github.io/WHUHome/':require('url').pathToFileURL(path.resolve(native?'assets/home.html':'release/WHUHome.html')).href})
-await pause(1000)
-if(process.argv.includes('--pages'))await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
+if(flags.includes('--pages')){
+ const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
+ const url='https://wojiamao14.github.io/WHUHome/?v='+version
+ await send('Page.navigate',{url})
+ let ready=false
+ for(let i=0;i<160;i++){
+  await pause(250)
+  try{
+   ready=await run(`location.href==='${url}'&&document.readyState!=='loading'&&typeof nowPlans==='function'&&document.querySelector('footer')?.textContent.includes('whuhome　${version}　')`)
+   if(ready)break
+  }catch{} // The tab's JS context is replaced on navigation.
+ }
+ if(!ready)throw Error('Cannot confirm Pages startup for '+version)
+ console.log('Pages ready',url)
+ await check('isolated storage', "localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]));nowPlans().length===0")
+}else{
+ await send('Page.navigate',{url:require('url').pathToFileURL(path.resolve(native?'assets/home.html':'release/WHUHome.html')).href})
+ await pause(1000)
+}
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--advice')){
+ await size(360,800)
+ await check('ask without access',`(()=>{
+  window.morning=Date.parse('2026-12-27T10:00:00+08:00')
+  Date.now=()=>morning
+  window.savedDay=[{id:'before',at:morning-3600000,until:morning,placeId:4838},{id:'later',at:morning+40*60000,placeId:3291}]
+  write('whu.plans',savedDay)
+  $('askHub').click()
+  window.say=q=>{$('adviceText').value=q;$('adviceText').oninput();$('adviceAsk').click()}
+  say('下节课前还有40分钟，想吃饭15分钟')
+  return !!$('adviceConsent')&&!$('advicePlans').checked&&!document.querySelector('.adviceCard')
+ })()`)
+ await check('consent',`$('adviceConsent').click();$('adviceAnswer').innerText.includes('梅园食堂')&&$('advicePlans').checked`)
+ await shot('advice-meal')
+ await check('changed agenda',`write('whu.plans',[...savedDay,{at:morning+4*60000,placeId:3291}]);document.querySelector('.adviceCard').click();!$('gapSave')&&$('adviceAnswer').innerText.includes('已变')`)
+ await check('trip and restore',`write('whu.plans',savedDay);$('adviceAsk').click();document.querySelector('.adviceCard').click();!!$('gapMap')&&!!$('backToAdvice')&&goBack()&&!!$('adviceText')&&$('advicePlans').checked&&nowPlans().length===2`)
+ await check('dismiss resets consent',`goBack();$('askHub').click();!$('advicePlans').checked&&!$('adviceText').value`)
+ await check('no silent position',`say('去教五');!!$('adviceFrom')&&!$('adviceRoute')`)
+ await check('choose start',`$('adviceFrom').value='4838';$('adviceContinue').click();!!$('adviceRoute')`)
+ await check('shade result',`say('两小时后从总图到教五，想走阴凉处');$('adviceAnswer').innerText.includes('12:00')`)
+ await shot('advice-shade')
+ await check('route restore',`$('adviceRoute').click();page==='geo'&&currentMode===1&&selected.shadow.start===morning+7200000&&goBack()&&modal.open&&!!$('adviceRoute')`)
+ await check('talk restore',`say('近期有什么讲座？');document.querySelector('.adviceCard').click();!!$('lxActs')&&goBack()&&$('adviceAnswer').innerText.includes('557')`)
+ await check('manual trip',`say('课间去哪儿');$('adviceConsent').click();$('advicePlans').click();say('40分钟想吃饭15分钟');$('adviceFrom').value='4838';$('adviceTo').value='return';$('adviceContinue').click();!!document.querySelector('.adviceCard')&&nowPlans().length===2`)
+ for(const w of [320,390,768]){
+  await size(w,800)
+  await check('assistant layout '+w,'document.documentElement.scrollWidth<=innerWidth+1&&$("advice").scrollWidth<=$("advice").clientWidth+1')
+ }
+ await send('Browser.close');return
+}
 if(flags.includes('--gap-time')){
  await size(360,800)
  await check('time fixture',`(()=>{
@@ -1209,8 +1255,8 @@ await check('intent','ask("我想找图书馆自习");[$("answer").innerText,$("
 await check('unknown','ask("宿舍怎么走");$("answer").innerText')
 await check('equal','$("target").value=$("origin").value;recalc();$("add").disabled&&!routes.length')
 await check('access','ask("从武汉大学牌楼去老图书馆，避开台阶");[$("avoid").checked,routes.map(r=>r.stairs)]')
-await check('past','openGeo();$("avoid").checked=false;ask("从梅园食堂到万林，走树多的路");$("arrival").value=cn(Date.now()-60000);timing();$("add").disabled')
-await run('scrollTo(0,0);$("arrival").value=cn(Date.now()+7200000);timing();document.querySelector("[data-l]").click();true')
+await check('past','openGeo();$("avoid").checked=false;ask("从梅园食堂到万林，走树多的路");$("arrival").value=cn(Date.now()-60000);$("arrival").oninput();$("add").disabled')
+await run('scrollTo(0,0);$("arrival").value=cn(Date.now()+7200000);$("arrival").oninput();document.querySelector("[data-l]").click();true')
 await size(1366,900);await shot('large')
 await check('plan','$("add").click();$(native?"saveNotify":"savePlan").click();nowPlans().length===1')
 await pause(180)
@@ -1232,7 +1278,14 @@ await check('narrow','openGeo();document.documentElement.scrollWidth<=360')
 await size(320,720)
 await check('small screen','document.documentElement.scrollWidth<=320&&$("timeTool").getBoundingClientRect().height>=44')
 await size(360,800)
-await check('conflict','let booked=nowPlans()[0];$("arrival").value=cn(booked.until+60000);timing();$("add").click();$("content").textContent.includes("时间冲突")')
+await check('same destination and arrival after buffer change',`(()=>{
+ const orig=$('buffer').value,booked=nowPlans()[0]
+ $('buffer').value=orig==='15'?'5':'15';$('buffer').onchange()
+ const ok=$('add').disabled&&routePlan.at!==booked.at&&$('leave').innerText.includes('日历仍为')&&nowPlans()[0].at===booked.at
+ $('buffer').value=orig;$('buffer').onchange()
+ return ok
+})()`)
+await check('conflict','let booked=nowPlans()[0];$("arrival").value=cn(booked.until+180000);$("arrival").oninput();$("add").click();modal.open&&$("content").textContent.includes("时间冲突")')
 await check('cancel conflict','goBack()&&nowPlans().length===1')
 await check('solar after dark','mapUI.choose(3);$("solarHour").value="20";$("solarHour").oninput();$("sunOutput").textContent.includes("地平线下")')
 await check('unknown routing','ask("从火星去总图");$("answer").innerText.includes("未识别")')

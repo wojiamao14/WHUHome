@@ -95,3 +95,10 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - 允许联网时，node qa.cjs --weather-live 验证固定校址天气、明日时段和遮阴推演。node qa.cjs --feeds-live 在独立浏览器中以本机发布页面加载公开通知与赛事数据。读取成功页数和赛事目录条数分别统计，不能互相替代。
 - 使用 node qa.cjs --messages 和安卓桥模拟，验证精简通知仍可搜索匹配版本的离线正文、日期字段缺省不产生误报、明确清空可被追溯。
 - 正式推送后执行 python verify_release.py --online，要求三个带版本参数的公开下载地址分别与本地文件字节一致。若发布仍在部署，等待后复查，不能仅以推送成功判定上线。
+
+### 2.10.0 · 课间安排和出行验收
+
+- 运行 node gap.test.cjs、node hours.test.cjs、node talks.test.cjs、node advice.test.cjs。按实际两段步行时间核对可行性、活动时间来源、开放时段与离开上限。既有课表和日程不能在查询时被改写。
+- 逐项运行 node qa.cjs 加 --gap、--map-gap、--gap-shade、--gap-study、--talks、--hours、--gap-time、--advice。每项加 --native 重复。检查 320 像素窄屏、冲突、选择性授权、恢复与过期拦截。课间安排从今日速览恢复，学习任务不自动完成。
+- 默认回归需经到达时间输入事件触发路线重算。保存后重载，再修改提前量，同一段路同一到达时刻不得重复保存或自动覆盖提醒。另选重叠时段时需要展示冲突。
+- 发布前运行 python verify_release.py --stage --ui，对比签名与内置页面。在独立目录运行带 WHU_REBUILD=1 的 deliver.py。上线后 python verify_release.py --online 对照三份文件，node qa.cjs --pages --advice 核对线上版本、隔离存储和返回。任何一项通过均不能代替真实手机与校园实地验证。

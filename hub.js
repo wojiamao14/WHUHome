@@ -304,6 +304,7 @@ return {f,...LX.contestDates(f,live)}
   }else if(!blocked&&at>Date.now()&&(x.demo||x.verified))button(acts,x.start?'加入日程':'记录报名截止',()=>calendar(x,false),'schedule')
   if(studyBridge.load().tasks.some(t=>t.source?.id===id))button(acts,'查看珞习任务',()=>{linkHub(id,detail);studyBridge.enter('tasks',x.start?'event':'race')})
  }
+ window.assistantTalks=()=>talks.filter(t=>t.verified)
  window.searchableTalks=()=>talks.filter(t=>t.verified).map(t=>({
   t:t.name,u:t.url,d:t.issued,s:t.organizer,c:status(t),
   digest:[dateText(t.start),t.venue,t.speaker,t.topic].join(' · '),open:()=>detail(t.id)

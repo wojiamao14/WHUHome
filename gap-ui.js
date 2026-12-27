@@ -268,7 +268,7 @@ function gapLeg(trip,start,end,at,until,early,restore,shade,index){
  const late=selected&&at+(engine.estimate(selected,trip.speed)+early)*60000>until
  answer((mode===1&&currentMode===0?'已按当前时刻改用最短路。':'')+(trip.clashes?'讲座行程 · ':'课间安排 · ')+stamp(at)+' 从'+start.n+'出发，目标 '+stamp(until)+' 到'+end.n+'。'+(late?'当前出发已赶不上原定提前量，请重新安排。':'改走其他路线请重新核对用时。'))
 }
-function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,preferShade=false,trial=null}){
+function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,preferShade=false,trial=null,assistant=false}){
  if(comparison===undefined){
   try{comparison=CampusGap.compare(engine,trip,row,campusProjection(),walkPrefs.detour)}
   catch{comparison=null}
@@ -298,7 +298,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  paintGapMap($('gapMap'),engine,trip,row)
 
  const candidate=saved||CampusGap.draft(trip,row,next)
- const inspect=choice=>showGapTrip(trip,choice,{button,next,detail,recalculate,comparison,trial})
+ const inspect=choice=>showGapTrip(trip,choice,{button,next,detail,recalculate,comparison,trial,assistant})
  const restore=()=>saved?openSavedGap(saved.id):inspect(row)
  paintGapShade(comparison,row,!!saved,inspect,button)
  const status=$('gapStatus'),extra=$('gapExtra'),now=Date.now()
@@ -326,7 +326,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
     if(!test||test.best.shade.ratio<=comparison.best.shade.ratio+1e-8){
      preview.textContent='按调整后的出发时间重算，遮阴没有改善，保留原安排。';return
     }
-    showGapTrip(revised,test.best,{button,next,detail,recalculate,comparison:test,
+    showGapTrip(revised,test.best,{button,next,detail,recalculate,assistant,comparison:test,
      trial:{undo:restore,stay:trip.stay,sun:row.shade.sun}})
    }).id='gapTryLess'
   }
@@ -370,7 +370,8 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
    check.scrollIntoView({block:'nearest'})
   }).id='gapSave'
   if(detail)button(extra,'地点与来源',()=>detail('place:'+p.id))
-  button(extra,'重新计算',recalculate)
+  if(assistant)button(extra,'返回问题',recalculate).id='backToAdvice'
+  else button(extra,'重新计算',recalculate)
  }
 }
 function confirmGapRemoval(item,restore,button){

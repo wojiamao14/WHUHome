@@ -114,3 +114,26 @@
 .visitTimes input,.gapForm .visitTimes input{max-width:100%;width:100%;min-width:0;box-sizing:border-box;margin:0;height:42px;border:1px solid #d2ded7;background:white;padding:5px;border-radius:10px;font:inherit}
 #mapGapTimes summary{cursor:pointer;color:#175746;font-weight:600;font-size:13px;padding:6px 0}
 @media(max-width:360px){.visitTimes label,.gapForm .visitTimes label{grid-template-columns:minmax(0,1fr);gap:3px}}
+
+#advice{color:#183c36}
+#advice label{font-size:14px;font-weight:600;display:block}
+#advice textarea,#adviceAnswer select,#adviceAnswer input{display:block;border:1px solid #cce0d7;border-radius:12px;background:#fafcfb;color:#182f2a;min-height:44px;width:100%;font-size:16px;padding:10px;resize:vertical;margin:7px 0}
+#advice textarea:focus{outline:2px solid #358769;outline-offset:1px}
+#advice .adviceTools{display:flex;gap:8px;justify-content:space-between;align-items:center}
+#advice .adviceTools label{display:flex;gap:5px;align-items:center;cursor:pointer;font-weight:500}
+#advicePlans{width:18px;height:18px;accent-color:#17604c}
+#advice button{border-radius:13px;padding:9px 13px;font-size:14px;min-height:44px;color:#165846;font-weight:600;background:#e9f3ed}
+#advice button.answerAction,#adviceAsk{background:#165e4e;color:white}
+#adviceExamples:not([hidden]){display:flex;gap:5px;flex-wrap:wrap;margin:9px 0}
+#adviceExamples button{padding:7px 10px;font-size:13px}
+#adviceAnswer:not(:empty){padding:13px 0 5px;border-top:1px solid #d6e7df;margin-top:13px}
+#adviceAnswer h3{font-size:17px;margin:0}
+#adviceAnswer p{margin:5px 0;font-size:14px}
+#advice small{display:block;font-size:12px;line-height:1.55;color:#516b63}
+#adviceAnswer button{width:100%;margin:6px 0}
+#adviceAnswer .adviceCard{display:grid;gap:4px;justify-content:stretch;text-align:left;padding:12px 14px;line-height:1.5}
+#adviceAnswer .adviceCard b{font-size:16px}
+#adviceAnswer .adviceCard span{font-size:13px;font-weight:500}
+#advice+#assistantMenu{margin-top:14px;gap:5px}
+#advice+#assistantMenu button{padding:10px 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#advice+#assistantMenu button span{font-size:12px;text-align:right}

@@ -93,7 +93,7 @@ function proceed(k){
 }
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
- if(modal.open){modal.close();return true}
+ if(modal.open){const back=$('backToAdvice');if(back)back.click();else modal.close();return true}
  if(page==='geo'&&mapUI?.cancelVerify())return true
  if(page==='reader'){
   if(!frame?.contentWindow?.goBack?.())readerAction('back')
@@ -734,6 +734,11 @@ function renderRoutes(reset,persist=true){
  timing()
 }
 function arrival(){return Date.parse($('arrival').value+':00+08:00')}
+// Shade, walking speed and buffer can change the recommended departure
+// for the same saved journey. Keep the original reminder until explicitly edited.
+function sameJourney(q,p){
+ return q.name===p.name&&(q.at===p.at||!!q.trip&&q.until===p.until)
+}
 function timing(){
  $('add').disabled=true;routePlan=null;$('notice').textContent=''
  if(!selected){$('leave').textContent='';return}
@@ -750,9 +755,10 @@ function timing(){
  if(leave<=now){$('leave').textContent='建议出发时间已过，请调整到达时间。';return}
  const trip={from:origin,to:target,mode:currentMode,speed:+$('speed').value,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[byName(origin),byName(target)].filter(p=>p.kind==='地图选点')}
  let p={at:leave,until:at,trip,name:'出发 · '+origin+' → '+target,url:'',early:0,notified:false}
- const same=nowPlans().some(q=>q.at===leave&&q.name===p.name)
+ const same=nowPlans().find(q=>sameJourney(q,p))
  $('leave').innerHTML='建议 <b>'+stamp(leave)+'</b> 出发'+(same?' · 已添加':'')
- $('add').disabled=same;routePlan=p
+ if(same?.at!==undefined&&same.at!==leave)$('leave').append('。日历仍为 '+stamp(same.at)+' 出发，请核对原日程。')
+ $('add').disabled=!!same;routePlan=p
 }
 $('add').onclick=()=>{
  timing();if(!routePlan||$('add').disabled)return
@@ -762,7 +768,7 @@ $('add').onclick=()=>{
  function commit(notify){
   if(p.at<=Date.now()){$('saveError').textContent='出发时间已过。';return}
   let ps=nowPlans()
-  if(ps.some(q=>q.name===p.name&&q.at===p.at)){$('saveError').textContent='这条日程已存在。';return}
+  if(ps.some(q=>sameJourney(q,p))){$('saveError').textContent='这条日程已存在。';return}
   if(ps.some(q=>q.at<p.until&&endOf(q)>p.at&&!conflicts.some(c=>c.id===q.id&&c.at===q.at&&c.name===q.name))){
    $('saveError').textContent='发现新日程冲突，请关闭后重新确认。';return
   }
@@ -1612,10 +1618,3 @@ function navFree(){if(nav){nav.follow=false;$('navCenter').hidden=false}}
 $('navOverview').onclick=()=>{setNavSheet(false);navFree();mapUI.overview();$('northLabel').textContent='全览'}
 $('navCenter').onclick=()=>{nav.follow=true;$('navCenter').hidden=true;compassMode(nav.north);mapUI.resume()}
 window.addEventListener('pagehide',()=>guideStop(true))
-
-$('askHub').onclick=()=>{
- openSheet('珞智助手','<div id="assistantMenu"><button id="newsChat">通知问答<span>在珞知查询通知与办事信息</span></button><button id="routeChat">问路线<span>在地图导航输入起点、终点和时间</span></button><button id="gapChat">课间去哪儿<span>算两段路和最晚离开时间</span></button></div>')
- $('newsChat').onclick=()=>{modal.close();luo('chat')}
- $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
- $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}
-}
