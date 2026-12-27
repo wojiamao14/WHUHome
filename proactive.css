@@ -1,0 +1,21 @@
+#messageTabs button[value=assist]{flex:1.35}
+#promptCenter{max-width:620px;margin:20px auto;color:#173d35;overflow-wrap:anywhere}
+#promptCenter h2{font-size:20px;margin:0 0 8px}
+#promptCenter h3{font-size:17px;margin:0 0 6px}
+#promptCenter p{font-size:14px;line-height:1.65;margin:6px 0 14px;color:#455f57}
+#promptCenter article,#promptCenter .promptPrefs{background:white;border-radius:18px;margin:14px 0;padding:0 16px}
+#promptCenter article{padding:16px}
+#promptCenter small,#promptCenter .promptFoot{display:block;color:#576e65;font-size:13px;font-weight:400;line-height:1.6;margin-top:4px}
+#promptCenter label{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px;font-weight:600;cursor:pointer;margin:0;padding:15px 0}
+#promptCenter label+label{border-top:1px solid #edf1ee}
+#promptCenter input[role=switch]{appearance:none;flex:none;margin:0;width:42px;height:26px;padding:3px;border:0;border-radius:18px;background:#c6d1cc;cursor:pointer}
+#promptCenter input[role=switch]:checked{background:#12755c}
+#promptCenter input[role=switch]:before{content:'';display:block;border-radius:50%;height:20px;width:20px;background:white;box-shadow:0 1px 4px #10322820}
+#promptCenter input[role=switch]:checked:before{transform:translateX(16px)}
+#promptCenter summary{min-height:44px;cursor:pointer;color:#115848;font-size:15px;line-height:44px}
+#promptCenter details{margin:8px 0 18px;border-block:1px solid #dae5dd;font-size:14px}
+.promptActions{display:flex;gap:4px;flex-wrap:wrap;margin-top:14px}
+#promptCenter button{color:#155e4d;font-size:14px;min-height:44px;border-radius:12px;padding:0 8px;background:transparent}
+#promptCenter .promptActions button:first-child{color:white;background:#105648;padding:0 12px}
+#promptCenter #assistErase{color:#8b3c2c;padding:0}
+@media(max-width:370px){#promptCenter .promptActions button,#promptCenter .promptActions button:first-child{padding:0 5px;font-size:13px}}

@@ -8,7 +8,7 @@ def page_bytes():
     luo=embedded('browser')
     assert luo.count(b"'whu.'+k")==2 and src.count(base64.b64encode(luo))==1
     src=src.replace(base64.b64encode(luo),base64.b64encode(luo.replace(b"'whu.'+k",b"'whuhome.web.whu.'+k")))
-    for method in ('getItem','setItem'):
+    for method in ('getItem','setItem','removeItem'):
         token=('localStorage.'+method+'(k').encode()
         assert src.count(token)==1
         src=src.replace(token,token[:-1]+b"'whuhome.web.'+k")

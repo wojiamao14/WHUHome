@@ -216,6 +216,13 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]))
   return !nowPlans().length&&write('lx.walkPrefs.v1',{detour:10,effort:5})&&!localStorage.getItem('lx.walkPrefs.v1')&&!!localStorage.getItem('whuhome.web.lx.walkPrefs.v1')
  })()`)
+ await check('assistant mute then erase',`(()=>{
+  $('openInbox').click();$('messageTabs').lastElementChild.click()
+  if(!$('assist-transfer')||$('assist-transfer').checked)return false
+  $('assist-transfer').click();$('assist-transfer').click();$('assistErase').click()
+  return !read('lx.proactive.v1',null)&&!read('lx.proactive.log.v1',null)&&goBack()&&page==='lobby'
+ })()`)
+ await pause(250)
  await check('published course simulator',`(()=>{
   $('classEntry').click();$('trialOpen').click();$('trDemo').click()
   const risk=$('trialPane').innerText.includes('8 次预计赶不上')
@@ -281,6 +288,53 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--proactive')){
+ await size(320,720)
+ await check('default off',`$('openInbox').click();$('messageTabs').lastElementChild.click();page==='messagePage'&&$('messageTools').hidden&&!$('promptCenter').hidden&&!$('assist-transfer').checked&&!read('lx.proactive.v1',null)`)
+ await check('history only',`$('promptDemo').open=true;true`)
+ await pause(200)
+ await check('demo one building only',`$('promptDemo').innerText.includes('教五')&&$('promptDemo').innerText.includes('教二')&&!read('lx.proactive.log.v1',null)`)
+ await shot('prompt-demo')
+ await check('formal classes only',`(()=>{
+  Date.now=()=>Date.parse('2026-12-06T09:10:00+08:00')
+  const at=Date.now(),M=60000
+  window.paFixture=[{name:'数据结构',id:'100',courseSeries:'1',placeId:3291,at:at-70*M,until:at+25*M,early:-1},{name:'地图学',id:'101',courseSeries:'2',placeId:2679,at:at+40*M,until:at+135*M,early:-1}]
+  write('whu.plans',paFixture);$('promptDemo').open=false
+  $('assist-transfer').click()
+  return $('promptCenter').innerText.includes('差 5 分钟')&&document.body.scrollWidth<=320
+ })()`)
+ await shot('prompt-transfer')
+ await check('classes and back',`document.querySelector('[data-plan]').click();page==='classesPage'&&goBack()&&page==='messagePage'&&!$('promptCenter').hidden`)
+ await check('shortest route',`document.querySelector('#promptCenter [data-map]').click();page==='geo'&&$('origin').value.includes('第五教学楼')&&$('target').value.includes('信息学部')&&currentMode===0&&goBack()&&page==='messagePage'`)
+ await check('today one suggestion',`goBack();page==='lobby'&&!!$('today-assist-0')&&!$('today-assist-1')`)
+ await pause(400)
+ await check('dismiss once',`$('today-assist-0').click();document.querySelector('#promptCenter [data-skip]').click();messageCenter.refresh();!$('promptCenter').querySelector('article')&&$('promptCenter').innerText.includes('已忽略')`)
+ await check('title only no alert',`window.paNotice=DATA.notices.find(r=>r.u.endsWith('/129211.htm'));assistantFetchedAt=Date.now();assistantFeed=[{...paNotice,body:''}];$('assist-notice').click();!$('promptCenter').querySelector('article')`)
+ await check('full notice',`assistantFeed=[paNotice,paNotice];messageCenter.refresh();$('promptCenter').querySelectorAll('article').length===1&&!!$('promptCenter').querySelector('[data-notice]')`)
+ await size(390,844)
+ await shot('prompt-notice')
+ await check('course moved',`write('whu.plans',[paFixture[0],{...paFixture[1],placeId:3291}]);messageCenter.refresh();!$('promptCenter').querySelector('article')&&!$('promptCenter').innerText.includes('已忽略')`)
+ await check('clear keeps timetable',`write('whu.plans',paFixture);messageCenter.refresh();$('assistErase').click();!read('lx.proactive.v1',null)&&!read('lx.proactive.log.v1',null)&&JSON.stringify(nowPlans())===JSON.stringify(paFixture)&&!$('assist-transfer').checked`)
+ await check('voluntary shade only',`(()=>{
+  const at=Date.parse('2027-06-21T08:00:00+08:00'),M=60000
+  Date.now=()=>at-10*M
+  hourlyWeather={at:Date.now(),modelTime:Date.now(),rows:{[at]:{chance:0,rain:0,feel:27,temp:25,cloud:10,sun:350}}}
+  walkPrefs.detour=20
+  write('whu.plans',[{...paFixture[0],at:at-60*M,until:at},{...paFixture[1],at:at+30*M,until:at+90*M}])
+  $('assist-rain').click();$('compareShade').click()
+  return $('compareResult').textContent.includes('478')&&!read('lx.proactive.log.v1',[]).length
+ })()`)
+ await check('rain and withdrawal',`(()=>{
+  Object.values(hourlyWeather.rows)[0].chance=80
+  messageCenter.refresh()
+  if(!$('promptCenter').innerText.includes('80%'))return false
+  $('assist-rain').click()
+  return !$('promptCenter').querySelector('article')&&!!$('assistErase')
+ })()`)
+ await run("$('assistErase').click();true")
+ await check('back to inbox',`$('messageTabs').firstElementChild.click();!$('messageTools').hidden&&!$('messageList').hidden&&$('promptCenter').hidden`)
+ await send('Browser.close');return
+}
 if(flags.includes('--buildings')){
  await size(390,844)
  await check('open dorm',`$('buildingEntry').click();page==='buildingPage'&&!!$('bFirst')&&$('bFirst').options.length===67&&!!$('bCanvas103752740')`)

@@ -72,6 +72,19 @@
   const items=collect()
   badge(items)
   if(page!=='messagePage')return
+  const assist=tab==='assist'
+  $('promptCenter').hidden=!assist
+  for(const id of ['messageTools','messageList','readMessages'])$(id).hidden=assist
+  if(assist){
+   signature=''
+   $('messageHint').hidden=$('moreMessages').hidden=true
+   for(const b of $('messageTabs').children){
+    if(b.value===tab)b.setAttribute('aria-current','page')
+    else b.removeAttribute('aria-current')
+   }
+   window.coursePrompts?.render()
+   return
+  }
   const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
   if(next===signature)return
   signature=next
@@ -118,11 +131,14 @@
   const {y,button}=child
   child=null
   proceed('messagePage');refresh();scrollTo(0,y)
-  const target=Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
+  const target=tab==='assist'?$('messageTabs').lastElementChild:Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
   ;(target||$('unreadOnly')).focus({preventScroll:true})
   return true
  }
- window.messageCenter={open,refresh,badge,reset(){origin=child=null;signature=''},
+ window.messageCenter={open,refresh,badge,child(dest,button,act){
+   child=dest?{page:dest,y:scrollY,button}:null
+   act()
+  },reset(){origin=child=null;signature=''},
   readerBack(){
    if(child?.page!=='reader'||page!=='reader')return false
    frame?.remove();frame=null
@@ -136,7 +152,7 @@
    if(page==='geo'){exitFinder();clearFix();mapUI?.stopRun()}
    return restore()
   }}
- for(const [key,label] of Object.entries(labels)){
+ for(const [key,label] of Object.entries({...labels,assist:'助手'})){
   const b=document.createElement('button')
   b.value=key;b.textContent=label
   b.onclick=()=>{tab=key;limit=25;refresh()}

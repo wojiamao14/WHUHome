@@ -60,7 +60,7 @@ public final class Updates extends JobService {
    if(name.isEmpty())return;
    Intent open=new Intent(c,Main.class).putExtra("planner",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
    PendingIntent p=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-   Notification n=new Notification.Builder(c,"dates").setSmallIcon(c.getApplicationInfo().icon).setContentTitle("珞知 · 日程提醒").setContentText(name).setStyle(new Notification.BigTextStyle().bigText(name)).setAutoCancel(true).setContentIntent(p).build();
+   Notification n=new Notification.Builder(c,"dates").setSmallIcon(c.getApplicationInfo().icon).setContentTitle("珞知 · 日程提醒").setVisibility(Notification.VISIBILITY_SECRET).setContentText(name).setStyle(new Notification.BigTextStyle().bigText(name)).setAutoCancel(true).setContentIntent(p).build();
    try{c.getSystemService(NotificationManager.class).notify(id.hashCode(),n);}catch(SecurityException ignored){}
    set(c,id,0,"");
   }

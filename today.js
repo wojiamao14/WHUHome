@@ -1,5 +1,5 @@
 // Home reuses the calendar, notice cache, and the contest module's verified date fields.
-let homeFeed=[],homeFetchedAt=0
+let homeFeed=[],homeFetchedAt=0,assistantFeed=[],assistantFetchedAt=0
 function importantNotices(day){
  const storedSet=key=>{const rows=read(key,[]);return new Set(Array.isArray(rows)?rows:[])}
  const finished=storedSet('whu.finished'),seen=read('whu.views',{}),marked=storedSet('whu.marked')
@@ -26,7 +26,8 @@ function paintToday(now=Date.now()){
  if(!window.homeContests)return
  const day=cn(now).slice(0,10),start=Date.parse(day+'T00:00:00+08:00')
  const plans=nowPlans().filter(p=>p.at<start+86400000&&endOf(p)>now).sort((a,b)=>a.at-b.at)
- const notices=importantNotices(day),races=homeContests(day)
+ const prompt=window.coursePrompts?.first(now)
+ const notices=importantNotices(day).filter(x=>!prompt?.url||x.u!==prompt.url),races=homeContests(day)
  const expanded=$('todayToggle').getAttribute('aria-expanded')==='true'
  const list=$('todayRows'),oldFocus=list.contains(document.activeElement)?document.activeElement.id:null
  list.replaceChildren()
@@ -44,6 +45,7 @@ function paintToday(now=Date.now()){
    list.append(button)
   })
  }
+ if(prompt)group('assist','课前助手','bellIcon',[prompt])
  group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:false})),
   '今天暂无日程',()=>luo(true))
  group('notice','重要通知','news',notices.map(x=>({text:x.t,tag:x.d===day?'今天':x.d.slice(5).replace('-','/'),
@@ -68,7 +70,10 @@ async function refreshHomeFeed(){
    if(!r.ok)return
    rows=await r.json()
   }
-  if(Array.isArray(rows)){revisions.receive(rows);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
+  if(Array.isArray(rows)){
+   assistantFeed=rows.slice(0,600).map(r=>({t:r?.t||r?.title,u:r?.u||r?.url,d:r?.d||r?.date,body:r?.body}))
+   assistantFetchedAt=native?Number(Campus.syncTime?.()||0):Date.now()
+   revisions.receive(rows);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
  }catch{/* Keep the last available notices when offline. */}
 }
 function initToday(){

@@ -1093,6 +1093,27 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 .bvPrimary{width:100%;border-radius:14px;background:var(--pine);color:white;margin-top:14px}
 @media(max-width:690px){.bvGrid{grid-auto-flow:row;gap:0}.bvGrid .bvCard{margin-bottom:0}.bvLegend{margin-top:12px}}
 @media(max-width:370px){#buildingPage .headGeo h1{font-size:16px}#buildingPage .headGeo button,#buildingPage #bCompare{padding:0 8px;font-size:13px}.bvCard{padding:12px}.bvDates button{padding:0 6px}#buildingPage select{font-size:13px}.bvHours{gap:1px}}
+#messageTabs button[value=assist]{flex:1.35}
+#promptCenter{max-width:620px;margin:20px auto;color:#173d35;overflow-wrap:anywhere}
+#promptCenter h2{font-size:20px;margin:0 0 8px}
+#promptCenter h3{font-size:17px;margin:0 0 6px}
+#promptCenter p{font-size:14px;line-height:1.65;margin:6px 0 14px;color:#455f57}
+#promptCenter article,#promptCenter .promptPrefs{background:white;border-radius:18px;margin:14px 0;padding:0 16px}
+#promptCenter article{padding:16px}
+#promptCenter small,#promptCenter .promptFoot{display:block;color:#576e65;font-size:13px;font-weight:400;line-height:1.6;margin-top:4px}
+#promptCenter label{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px;font-weight:600;cursor:pointer;margin:0;padding:15px 0}
+#promptCenter label+label{border-top:1px solid #edf1ee}
+#promptCenter input[role=switch]{appearance:none;flex:none;margin:0;width:42px;height:26px;padding:3px;border:0;border-radius:18px;background:#c6d1cc;cursor:pointer}
+#promptCenter input[role=switch]:checked{background:#12755c}
+#promptCenter input[role=switch]:before{content:'';display:block;border-radius:50%;height:20px;width:20px;background:white;box-shadow:0 1px 4px #10322820}
+#promptCenter input[role=switch]:checked:before{transform:translateX(16px)}
+#promptCenter summary{min-height:44px;cursor:pointer;color:#115848;font-size:15px;line-height:44px}
+#promptCenter details{margin:8px 0 18px;border-block:1px solid #dae5dd;font-size:14px}
+.promptActions{display:flex;gap:4px;flex-wrap:wrap;margin-top:14px}
+#promptCenter button{color:#155e4d;font-size:14px;min-height:44px;border-radius:12px;padding:0 8px;background:transparent}
+#promptCenter .promptActions button:first-child{color:white;background:#105648;padding:0 12px}
+#promptCenter #assistErase{color:#8b3c2c;padding:0}
+@media(max-width:370px){#promptCenter .promptActions button,#promptCenter .promptActions button:first-child{padding:0 5px;font-size:13px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1156,11 +1177,12 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button><span>whuhome　2.12.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.13.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>
  <nav id="messageTabs" class="newsSwitch" aria-label="消息分类"></nav>
+ <section id="promptCenter" hidden></section>
  <div id="messageTools"><span id="messageCount" role="status"></span><button id="revisionLog">变更记录</button><button id="unreadOnly" aria-pressed="false">只看未读</button></div>
  <section id="messageList" aria-label="消息列表"></section>
  <button id="moreMessages" hidden>加载更多</button>
@@ -3401,7 +3423,7 @@ const revisions=(()=>{
  return {current,receive,contests,show,list}
 })()
 ;// Home reuses the calendar, notice cache, and the contest module's verified date fields.
-let homeFeed=[],homeFetchedAt=0
+let homeFeed=[],homeFetchedAt=0,assistantFeed=[],assistantFetchedAt=0
 function importantNotices(day){
  const storedSet=key=>{const rows=read(key,[]);return new Set(Array.isArray(rows)?rows:[])}
  const finished=storedSet('whu.finished'),seen=read('whu.views',{}),marked=storedSet('whu.marked')
@@ -3428,7 +3450,8 @@ function paintToday(now=Date.now()){
  if(!window.homeContests)return
  const day=cn(now).slice(0,10),start=Date.parse(day+'T00:00:00+08:00')
  const plans=nowPlans().filter(p=>p.at<start+86400000&&endOf(p)>now).sort((a,b)=>a.at-b.at)
- const notices=importantNotices(day),races=homeContests(day)
+ const prompt=window.coursePrompts?.first(now)
+ const notices=importantNotices(day).filter(x=>!prompt?.url||x.u!==prompt.url),races=homeContests(day)
  const expanded=$('todayToggle').getAttribute('aria-expanded')==='true'
  const list=$('todayRows'),oldFocus=list.contains(document.activeElement)?document.activeElement.id:null
  list.replaceChildren()
@@ -3446,6 +3469,7 @@ function paintToday(now=Date.now()){
    list.append(button)
   })
  }
+ if(prompt)group('assist','课前助手','bellIcon',[prompt])
  group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:false})),
   '今天暂无日程',()=>luo(true))
  group('notice','重要通知','news',notices.map(x=>({text:x.t,tag:x.d===day?'今天':x.d.slice(5).replace('-','/'),
@@ -3470,7 +3494,10 @@ async function refreshHomeFeed(){
    if(!r.ok)return
    rows=await r.json()
   }
-  if(Array.isArray(rows)){revisions.receive(rows);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
+  if(Array.isArray(rows)){
+   assistantFeed=rows.slice(0,600).map(r=>({t:r?.t||r?.title,u:r?.u||r?.url,d:r?.d||r?.date,body:r?.body}))
+   assistantFetchedAt=native?Number(Campus.syncTime?.()||0):Date.now()
+   revisions.receive(rows);if(page==='lobby')paintToday();window.refreshSearchNotices?.();window.messageCenter?.refresh()}
  }catch{/* Keep the last available notices when offline. */}
 }
 function initToday(){
@@ -3499,6 +3526,7 @@ $('rings').innerHTML=Array.from({length:12},(_,i)=>'<path d="M'+(255+i*12)+' -15
 $('pines').innerHTML=Array.from({length:26},(_,i)=>'<use href="#pl" transform="translate('+(i<13?281+i*9:505+i*9)+' '+(212+Math.sin(i*13)*17+(i<13?i:-i+23)*1.5)+') scale('+(1.1+(i%3)/2)+')"/>').join('')
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('whuhome.web.'+k))??d}catch{return d}}
 const write=(k,v)=>{try{localStorage.setItem('whuhome.web.'+k,JSON.stringify(v));return true}catch{return false}}
+const removeLocal=k=>localStorage.removeItem('whuhome.web.'+k)
 const pad=x=>String(x).padStart(2,'0')
 const cn=t=>new Date(t+8*3600000).toISOString().slice(0,16)
 const stamp=t=>cn(t).slice(5).replace('T',' ')
@@ -3777,7 +3805,7 @@ function receive(id,text,err){
   if(weatherDialog&&fresh()&&page==='lobby'&&!modal.open)weatherSheet()
   else if(weatherDialog)toast('天气暂不可用，仍可离线规划路线')
  }
- weatherDialog=false;showWeather();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
+ weatherDialog=false;showWeather();window.coursePrompts?.refresh();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
 }
 function updateWeather(dialog=true){
  weatherDialog=weatherDialog||dialog
@@ -3842,7 +3870,7 @@ function openGeo(plan){
   $('avoid').checked=last?.avoid===true;currentMode=[0,1,2].includes(last?.mode)?last.mode:1
  }
  mapUI.choose(0)
- if(plan?.trip&&(plan.resume||plan.until>plan.at)){
+ if(plan?.trip&&(plan.proactive||plan.resume||plan.until>plan.at)){
   const trip=plan.trip
   if(Array.isArray(trip.custom))restoreCustom(trip)
   if(!byName(trip.from)||!byName(trip.to)){answer('原路线点位不可用，请重新选择。');$('arrival').value='';recalc();return}
@@ -3852,7 +3880,7 @@ function openGeo(plan){
   $('avoid').checked=trip.avoid===true
   currentMode=[0,1,2].includes(trip.mode)?trip.mode:0
   $('arrival').value=cn(plan.resume?Math.ceil((Date.now()+3600000)/900000)*900000:plan.until)
-  answer(plan.trial?'试排路线，'+stamp(plan.at)+' 出发。请核对楼门与步行时间。':plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
+  answer(plan.proactive?'起点按上节课地点估算，可修改。请核对楼门与通行情况。':plan.trial?'试排路线，'+stamp(plan.at)+' 出发。请核对楼门与步行时间。':plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
  }else if(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
@@ -3866,8 +3894,8 @@ function openGeo(plan){
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- openingMap=!plan||!!plan.trial||!!plan.gap||!!classOrigin?.courseId
- try{recalc(true,plan?.gap||plan?.trial?plan.at:null,!plan?.trial,plan?.gap?plan:null)}finally{openingMap=false}
+ openingMap=!plan||!!plan.proactive||!!plan.trial||!!plan.gap||!!classOrigin?.courseId
+ try{recalc(true,plan?.gap||plan?.trial||plan?.proactive?plan.at:null,!plan?.trial&&!plan?.proactive,plan?.gap?plan:null)}finally{openingMap=false}
 }
 function showPoint(p){
  if(finder){
@@ -9105,6 +9133,19 @@ if(typeof module!=='undefined')module.exports=CampusBuildings
   const items=collect()
   badge(items)
   if(page!=='messagePage')return
+  const assist=tab==='assist'
+  $('promptCenter').hidden=!assist
+  for(const id of ['messageTools','messageList','readMessages'])$(id).hidden=assist
+  if(assist){
+   signature=''
+   $('messageHint').hidden=$('moreMessages').hidden=true
+   for(const b of $('messageTabs').children){
+    if(b.value===tab)b.setAttribute('aria-current','page')
+    else b.removeAttribute('aria-current')
+   }
+   window.coursePrompts?.render()
+   return
+  }
   const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
   if(next===signature)return
   signature=next
@@ -9151,11 +9192,14 @@ if(typeof module!=='undefined')module.exports=CampusBuildings
   const {y,button}=child
   child=null
   proceed('messagePage');refresh();scrollTo(0,y)
-  const target=Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
+  const target=tab==='assist'?$('messageTabs').lastElementChild:Array.from($('messageList').children).find(b=>b.messageKey===button.messageKey)
   ;(target||$('unreadOnly')).focus({preventScroll:true})
   return true
  }
- window.messageCenter={open,refresh,badge,reset(){origin=child=null;signature=''},
+ window.messageCenter={open,refresh,badge,child(dest,button,act){
+   child=dest?{page:dest,y:scrollY,button}:null
+   act()
+  },reset(){origin=child=null;signature=''},
   readerBack(){
    if(child?.page!=='reader'||page!=='reader')return false
    frame?.remove();frame=null
@@ -9169,7 +9213,7 @@ if(typeof module!=='undefined')module.exports=CampusBuildings
    if(page==='geo'){exitFinder();clearFix();mapUI?.stopRun()}
    return restore()
   }}
- for(const [key,label] of Object.entries(labels)){
+ for(const [key,label] of Object.entries({...labels,assist:'助手'})){
   const b=document.createElement('button')
   b.value=key;b.textContent=label
   b.onclick=()=>{tab=key;limit=25;refresh()}
@@ -9181,5 +9225,266 @@ if(typeof module!=='undefined')module.exports=CampusBuildings
  $('moreMessages').onclick=()=>{limit+=25;refresh()}
  $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))
  badge()
+})()
+
+;
+// Foreground only. Never edits a course or schedules an alarm.
+const CampusPrompts=(()=>{
+ const minute=60000,day=86400000
+ const cn=t=>new Date(t+480*minute).toISOString().slice(0,16)
+ const kinds=['notice','transfer','rain']
+ const active=(prefs)=>kinds.some(k=>prefs?.[k]===true)
+ // Only the undergraduate school's explicit building lists and single continuous
+ // time ranges. Unmapped rooms, exceptions and ambiguous years fail closed.
+ function closure(row){
+  if(typeof row?.t!=='string'||!/^https:\/\/uc\.whu\.edu\.cn\/info\/1520\/\d+\.htm$/.test(row?.u)||!/^关于.*教学楼.*封(楼|闭).*通知$/.test(row.t)||!/^\d{4}-\d\d-\d\d$/.test(row.d)||typeof row.body!=='string')return
+  const body=row.body.normalize('NFKC').replace(/\s/g,'')
+  if(!body.startsWith('各教学单位:')||!body.includes('本科生院')||!body.includes('教学楼内所有课程一律停课')||/调整|变更|解除|撤销|撤回|更正|取消|部分|除外|例外|暂缓|延期|作废|恢复|另行|不再|仅限|勘误|补充/.test(body))return
+  const year=row.d.slice(0,4)
+  if(!body.startsWith('各教学单位:'+year+'年')&&!body.startsWith('各教学单位:学校将于'+year+'年'))return
+  const m=body.match(/(?:封闭|封楼)时间:(\d{1,2}月\d{1,2}日)(?:\(周[一二三四五六日]\))?(\d\d?:\d\d)[—\-至](?:(\d{1,2}月\d{1,2}日)(?:\(周[一二三四五六日]\))?)?(\d\d?:\d\d)。?(?:考试\(封楼\)|封闭)期间,?(?:上述)?教学楼内所有课程一律停课/)
+  if(!m||body.match(/时间:/g)?.length!==1)return
+  const parse=(date,time)=>{
+   const [month,d]=date.match(/\d+/g).map(x=>x.padStart(2,'0'))
+   const stamp=year+'-'+month+'-'+d+'T'+time.padStart(5,'0'),at=Date.parse(stamp+':00+08:00')
+   return Number.isFinite(at)&&cn(at)===stamp?at:NaN
+  }
+  const start=parse(m[1],m[2]),end=parse(m[3]||m[1],m[4]),published=Date.parse(row.d+'T00:00:00+08:00')
+  if(!(start>=published&&start-published<=31*day&&end>start&&end-start<=4*day))return
+  const scope=body.slice(0,m.index)
+  const single=scope.match(/届时将对((?:信息|工|文理)学部[^。,]+)进行封闭。$/)
+  const list=single?.[1]||scope.split(/对以下教学楼(?:实施封闭管理|进行封闭):/)[1]
+  if(!list)return
+  const names=[]
+  let campus=''
+  for(const part of list.replace(/。$/,'').replace(/([一二三四]区):/g,';$1').split(/[;、]/).filter(Boolean)){
+   const prefix=part.match(/^(文理学部|信息学部|工学部|[一二三四]区)/)?.[0]
+   if(prefix)campus=({一区:'文理学部',二区:'工学部',三区:'信息学部',四区:'医学部'})[prefix]||prefix
+   if(!campus)return
+   const token=part.slice(prefix?.length||0),a=token.match(/^教([一二三四五六])楼$/),b=token.match(/^0?([1-9]\d?)教学楼$/)
+   if(a&&campus==='文理学部')names.push(campus+'第'+a[1]+'教学楼')
+   else if(b&&campus!=='文理学部')names.push(campus+Number(b[1])+'号教学楼')
+   else if(!['计科楼','枫园楼','附3教学楼','B4教学楼'].includes(token))return
+  }
+  if(names.length)return {start,end,names,row}
+ }
+ function events(rows){
+  const urls=new Map()
+  for(const row of rows){
+   if(!row?.u)continue
+   const old=urls.get(row.u)
+   if(!old&&!urls.has(row.u))urls.set(row.u,row)
+   else if(old&&(old.t!==row.t||old.body!==row.body||old.d!==row.d))urls.set(row.u,null)
+  }
+  return Array.from(urls.values(),closure).filter(Boolean)
+ }
+ function identify(values){
+  // Non-security identifier for matching a local dismissal, no raw class text.
+  let n=0
+  for(const c of JSON.stringify(values))n=(Math.imul(n,31)+c.charCodeAt(0))>>>0
+  return n.toString(36)
+ }
+ function evaluate({now,plans,prefs,places,rows=[],route,speed=72,forecast,preview}){
+  const out=[]
+  if(!active(prefs))return out
+  if(![55,72,90].includes(speed))speed=72
+  const today=cn(now).slice(0,10)
+  const valid=p=>Number.isSafeInteger(p.at)&&p.at>0&&p.at<8640000000000000-day&&cn(p.at).startsWith(today)
+  const list=plans.filter(p=>p&&valid(p)).sort((a,b)=>a.at-b.at)
+  function place(p){
+   if(!p?.courseSeries||!p.id||!Number.isSafeInteger(p.until)||p.until<=p.at||p.until-p.at>12*60*minute||p.trial||p.draft||/demo|simulation|trial/.test(p.sourceKind)||/线上|网络授课|网课|腾讯会议|待定/.test(p.location))return
+   return places.find(x=>x.id===p.placeId)
+  }
+  const news=prefs.notice===true?events(rows.filter(r=>r?.d<=today)):[]
+  const version=p=>[p.id,p.at,p.until,p.placeId,p.location,p.name]
+  for(let i=0;i<list.length;i++){
+   const p=list[i],to=place(p)
+   if(!to||p.at<=now)continue
+   const key=identify(version(p)),hit=news.find(e=>e.names.includes(to.n)&&e.start<p.until&&e.end>p.at)
+   if(hit){
+    out.push({kind:'notice',key,p,to,hit,rev:identify([hit.start,hit.end,to.id])})
+    continue
+   }
+   if(!(prefs.transfer===true||prefs.rain===true)||p.at-now>90*minute)continue
+   const a=list[i-1],from=place(a)
+   if(!from||from.id===to.id||a.until<now||a.until-now>45*minute||a.until>p.at||p.at-a.until>60*minute||list.some(x=>x!==a&&x!==p&&x.at<p.at&&x.until>a.at))continue
+   if(news.some(e=>e.names.includes(from.n)&&e.start<a.until&&e.end>a.at))continue
+   const metres=route(from,to)
+   if(!Number.isFinite(metres)||metres<=0)continue
+   const walk=Math.ceil(metres/speed),gap=Math.floor((p.at-a.until)/minute)
+   const leg={p,to,a,from,speed,walk,gap,metres:Math.round(metres),key,rev:identify([version(a),speed,metres])}
+   if(walk>gap){
+    if(prefs.transfer===true)out.push({...leg,kind:'transfer'})
+   }else if(prefs.rain===true){
+    const wx=forecast(a.until,walk*minute)
+    if(wx?.chance>=70&&wx.chance<=100)out.push({...leg,kind:'rain',wx})
+    else if(wx&&!wx.wet&&wx.chance<30&&wx.sun>=250&&gap>=walk+3)preview?.(leg)
+   }
+  }
+  return out
+ }
+ // Voluntary estimate only. Don't produce a notification for a modelled shadow.
+ function shade(leg,routes,forecast){
+  const direct=routes[0],cool=routes.find(r=>r.modes.includes(1))
+  if(!cool||cool===direct||![cool,direct].every(r=>r.shadow?.metres!=null&&r.shadow.unknown===0&&r.shadow.day>=r.length-.01))return
+  const minutes=Math.ceil(cool.length/leg.speed)
+  if(minutes+3>leg.gap)return
+  const wx=forecast(leg.a.until,minutes*minute)
+  if(!wx||wx.hours!==1||wx.wet||wx.chance>=30||!(wx.sun>=250))return
+  const exposed=Math.round(direct.shadow.exposed),less=exposed-Math.round(cool.shadow.exposed)
+  if(less>=150&&less>=exposed*.15)return {minutes,less,exposed}
+ }
+ // Keep at most two distinct decisions a day. A stale record is never rendered.
+ function admit(items,prefs,history,now){
+  const date=cn(now).slice(0,10),hour=Number(cn(now).slice(11,13))
+  const quiet=prefs.quiet!==false&&(hour>=22||hour<7)
+  const log=Array.isArray(history)?history.filter(x=>x?.date===date&&kinds.includes(x.kind)).slice(0,2):[]
+  const visible=[],ignored=[]
+  for(const item of items){
+   if(prefs[item.kind]!==true)continue
+   let old=log.find(x=>x.key===item.key&&x.kind===item.kind&&x.rev===item.rev)
+   if(!old&&!quiet&&log.length<2){
+    old={date,key:item.key,kind:item.kind,rev:item.rev,at:now}
+    log.push(old)
+   }
+   if(old?.ignored)ignored.push(item)
+   else if(old&&!quiet)visible.push(item)
+  }
+  return {visible,ignored,log,quiet}
+ }
+ return {evaluate,shade,active,admit,closure,events,kinds}
+})()
+if(typeof module!=='undefined')module.exports=CampusPrompts
+
+;
+;(()=>{
+ const P=CampusPrompts,key='lx.proactive.v1',ledger='lx.proactive.log.v1'
+ const labels={notice:'教学楼公告',transfer:'课间赶路',rain:'课间天气'}
+ const settings=()=>read(key,{})||{}
+ const time=t=>cn(t).slice(11,16)
+ const root=$('promptCenter')
+ const getEngine=()=>engine||(engine=createSense(DATA))
+ let lastDemo=false
+ function state(now){
+  const prefs=settings()
+  if(!P.active(prefs)){
+   const old=read(ledger,[])
+   const result=P.admit([],prefs,old,now)
+   if(JSON.stringify(old)!==JSON.stringify(result.log))write(ledger,result.log)
+   return {...result,prefs}
+  }
+  const routePrefs=read('home.route',{})||{},avoid=routePrefs.avoid===true
+  const age=now-assistantFetchedAt
+  const rows=age>=0&&age<600000&&!read('whu.customData','')?assistantFeed:[]
+  let sunny
+  const hour=Number(cn(now).slice(11,13))
+  if(prefs.quiet!==false&&(hour>=22||hour<7))return {...P.admit([],prefs,read(ledger,[]),now),prefs}
+  const items=P.evaluate({now,plans:nowPlans(),prefs,places,rows,speed:routePrefs.speed,
+   route:(a,b)=>getEngine().route(a,b,0,avoid)?.length,
+   preview:leg=>{if(!sunny)sunny=leg},
+   forecast:(at,duration)=>{
+    if(!document.hidden)forecastRefresh()
+    return tripWeather.trip(hourlyWeather,at,duration,now)
+   }})
+  const old=read(ledger,[]),result=P.admit(items,prefs,old,now)
+  if(JSON.stringify(old)!==JSON.stringify(result.log)&&!write(ledger,result.log))return {visible:[],ignored:[],log:[],prefs,error:true}
+  return {...result,prefs,avoid,sunny}
+ }
+ function title(x){
+  const at=time(x.p.at)
+  if(x.hit)return at+' 的课与封楼时段重叠'
+  if(x.kind==='rain')return at+' 上课，路上降雨概率 '+x.wx.chance+'%'
+  return at+' 上课，步行预计差 '+(x.walk-x.gap)+' 分钟'
+ }
+ function detail(x){
+  if(x.hit)return `<p>${esc(x.p.name)}，${esc(x.to.n)}。课表仍有这节课，请向老师核对安排。</p><small>${esc(x.hit.row.t)}<br>封楼时间为 ${stamp(x.hit.start)} 至 ${stamp(x.hit.end)}</small>`
+  const basis=`从上节课的${esc(x.from.n)}到${esc(x.to.n)}，按每分钟 ${x.speed} 米估算。起点可在地图修改。`
+  return `<p>${esc(x.a.name)} ${time(x.a.until)} 下课，${esc(x.p.name)} ${time(x.p.at)} 开始。课间 ${x.gap} 分钟，最短约 ${x.metres} 米，步行约 ${x.walk} 分钟，未计进出楼。</p>
+   <small>${basis}${x.wx?'<br>Open-Meteo 校园预报，'+time(Math.floor(x.a.until/3600000)*3600000)+' 至 '+time((Math.floor(x.a.until/3600000)+x.wx.hours)*3600000)+' 最高降雨概率。':'楼门和通行情况待核实。'}</small>`
+ }
+ function card(x,i){
+  return `<article><h3>${title(x)}</h3>${detail(x)}<div class="promptActions">
+   ${x.hit?'<button data-notice="'+i+'">核对公告</button>':'<button data-map="'+i+'">查看最短路线</button>'}
+   <button data-plan="${i}">查看课表</button><button data-skip="${i}">忽略本次</button></div></article>`
+ }
+ function demo(){
+  const notice=DATA.notices.find(x=>x.u==='https://uc.whu.edu.cn/info/1520/129351.htm')
+  const at=Date.parse('2026-12-18T16:00:00+08:00')
+  const test=placeId=>P.evaluate({plans:[{courseSeries:'sample',name:'示例课',id:'a',at,until:at+5400000,placeId}],places,rows:[notice],now:at-3600000,prefs:{notice:true}})
+  const hit=test(3291)[0]
+  if(!hit||test(4871).length)return '历史样例暂不可用'
+  return `<p>2026 年 12 月 18 日，模拟课从 16:00 上到 17:30。本科生院公告的封楼时段从 ${time(hit.hit.start)} 开始。</p>
+   <b>文理教五，提醒核对</b><p>课上到一半时开始封楼。换到文理教二，同一时间不提醒。</p>
+   <b>只限制机动车，不提醒步行</b><p>车辆管控不能说明教室停用。这次演示不使用你的课表。</p>`
+ }
+ function render(){
+  const {visible,ignored,log,prefs,quiet,error,sunny,avoid}=state(Date.now())
+  const enabled=P.active(prefs),focus=root.contains(document.activeElement)?document.activeElement.id:''
+  const hint=error?'本机存储不可用，已暂停建议':!enabled?'按需开启，只在应用内显示':quiet?'夜间免打扰，早上 7 点恢复':!nowPlans().some(p=>p.courseSeries&&p.at>Date.now())?'暂无后续课程':log.length>=2?'今天已给过两条建议':'目前没有需要处理的事'
+  root.innerHTML=`<h2>课前助手</h2>
+   ${visible.map(card).join('')||'<p role="status">'+hint+'</p>'}
+    ${sunny?'<article><h3>'+time(sunny.a.until)+' 下课后</h3><p>'+esc(sunny.from.n)+' 到 '+esc(sunny.to.n)+'</p><button id="compareShade">比较两条路线的日晒</button><p id="compareResult" role="status"></p></article>':''}
+   <section class="promptPrefs">${Object.entries({...labels,quiet:'夜间免打扰'}).map(([k,name])=>`<label><span>${name}<small>${({notice:'只匹配有完整时间和楼栋的本科生院原文',transfer:'从上节课步行到下一节课，时间可能不够',rain:'用校园固定坐标查询天气。降雨概率达到 70% 时提醒，晴天可比较遮阴',quiet:'22:00 至次日 7:00'})[k]}</small></span><input id="assist-${k}" type="checkbox" role="switch" ${(k==='quiet'?prefs[k]!==false:prefs[k]===true)?'checked':''}></label>`).join('')}</section>
+   <p class="promptFoot">只在本机对照正式课表，每天最多两条。关闭对应开关即可静音，原有日程闹钟不受影响。</p>
+   <details id="promptDemo" ${lastDemo?'open':''}><summary>看一次封楼回放</summary><div>${lastDemo?demo():''}</div></details>
+   ${ignored.length?'<h3>今天已忽略</h3>'+ignored.map(x=>'<p>'+title(x)+'</p>').join(''):''}
+   ${enabled||log.length||Object.keys(prefs).length?'<button id="assistErase">关闭助手并清除记录</button>':''}`
+  for(const name of [...P.kinds,'quiet']){
+   $('assist-'+name).onchange=e=>{
+    if(!write(key,{...settings(),[name]:e.target.checked}))toast('无法保存，请检查本机存储空间')
+    render()
+   }
+  }
+  if(sunny)$('compareShade').onclick=()=>{
+   const current=state(Date.now()).sunny
+   if(!current||current.key!==sunny.key||current.rev!==sunny.rev){render();return}
+   const {from,to,a,speed,walk}=current
+   const routes=getEngine().alternatives(from,to,avoid,{model:campusProjection(),mode:'remote',speed,time:a.until,detour:walkPrefs.detour})
+   const q=P.shade(current,routes,(t,d)=>tripWeather.trip(hourlyWeather,t,d))
+   $('compareResult').textContent=q?'最短路线约 '+walk+' 分钟，预计直晒 '+q.exposed+' 米。阴凉路线约 '+q.minutes+' 分钟，多走 '+(q.minutes-walk)+' 分钟，预计少晒 '+q.less+' 米。按下课时出发推演，未实测。':'没有找到留足 3 分钟且预计能少晒至少 150 米的可靠对比。'
+  }
+  const demoPanel=$('promptDemo')
+  demoPanel.ontoggle=()=>{
+   if(!demoPanel.isConnected)return
+   lastDemo=demoPanel.open
+   if(lastDemo)demoPanel.querySelector('div').innerHTML=demo()
+  }
+  if($('assistErase'))$('assistErase').onclick=()=>{
+   try{removeLocal(key);removeLocal(ledger);lastDemo=false;render();toast('已关闭助手并清除记录')}
+   catch{toast('未能清除记录，请检查存储权限')}
+  }
+  root.onclick=e=>{
+   const b=e.target.closest('button[data-map],button[data-plan],button[data-skip],button[data-notice]')
+   if(!b)return
+   const {map,plan,skip,notice}=b.dataset,x=visible[Number(map??plan??skip??notice)]
+   const fresh=state(Date.now()),same=v=>v.key===x.key&&v.rev===x.rev&&v.kind===x.kind
+   const current=fresh.visible.find(same)
+   if(!current){render();toast('安排已更新，请重新查看');return}
+   const {p,a,from,to,speed,hit}=current
+   if(skip!=null){
+    if(!write(ledger,fresh.log.map(v=>same(v)?{...v,ignored:true}:v)))toast('未保存忽略状态')
+    render()
+   }else if(plan!=null)messageCenter.child('classesPage',b,()=>openClasses(p.at))
+   else if(map!=null)messageCenter.child('geo',b,()=>openGeo({proactive:true,at:a.until,until:p.at,
+    trip:{from:from.n,to:to.n,speed,mode:0,buffer:0,avoid:fresh.avoid}}))
+   else if(write('whu.homeNotice',hit.row))messageCenter.child(native?null:'reader',b,()=>luo('notice'))
+   else toast('存储空间不足，无法打开原文')
+  }
+  if(focus)$(focus)?.focus({preventScroll:true})
+ }
+ window.coursePrompts={render,first(now){
+  const x=state(now).visible[0]
+  if(x)return {text:title(x),url:x.hit?.row.u,tag:'查看',open:()=>{lastEntry='openInbox';lobbyScroll=scrollY;messageCenter.open('assist')}}
+ }}
+ function refresh(){
+  if(document.hidden)return
+  if(page==='messagePage'&&!root.hidden){refreshHomeFeed();render()}
+  else if(page==='lobby')paintToday()
+ }
+ window.coursePrompts.refresh=refresh
+ setInterval(()=>{if(page==='messagePage'&&!root.hidden)refresh()},60000)
+ document.addEventListener('visibilitychange',()=>{if(page==='messagePage')refresh()})
+ window.addEventListener('storage',e=>{if(!e.key||[key,ledger,'whu.plans'].some(k=>e.key===k||e.key==='whuhome.web.'+k))refresh()})
+ if(page==='lobby'&&(P.active(settings())||read(ledger,null)))paintToday()
 })()
 </script></body></html>

@@ -30,7 +30,7 @@ emit('assets/schedule-table.js',P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html').replace('{{WHU_VERSION}}', VERSION)
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('building-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')+read('proactive.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')+'\n;\n'+read('proactive.js')+'\n;\n'+read('proactive-ui.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('building-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -45,7 +45,12 @@ s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<us
 # Isolated preview build. Never sign over a production package.
 s=s.replace('android:label="WHUHome"','android:label="whuhome"')
 write('AndroidManifest.xml',s)
-for name in ['Updates','Reader']:write('src/'+name+'.java',transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder'))
+for name in ['Updates','Reader']:
+ text=transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder')
+ if name=='Updates':
+  assert text.count('.setContentText(name)')==1
+  text=text.replace('.setContentText(name)', '.setVisibility(Notification.VISIBILITY_SECRET).setContentText(name)')
+ write('src/'+name+'.java',text)
 s=transform(read('original/Main.java'))
 s=s.replace('getAssets().open("index.html")','getAssets().open(this instanceof Home?"home.html":"index.html")')
 s=s.replace('if(getIntent().getBooleanExtra("planner",false))','if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false))')

@@ -7,6 +7,7 @@ $('rings').innerHTML=Array.from({length:12},(_,i)=>'<path d="M'+(255+i*12)+' -15
 $('pines').innerHTML=Array.from({length:26},(_,i)=>'<use href="#pl" transform="translate('+(i<13?281+i*9:505+i*9)+' '+(212+Math.sin(i*13)*17+(i<13?i:-i+23)*1.5)+') scale('+(1.1+(i%3)/2)+')"/>').join('')
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
+const removeLocal=k=>localStorage.removeItem(k)
 const pad=x=>String(x).padStart(2,'0')
 const cn=t=>new Date(t+8*3600000).toISOString().slice(0,16)
 const stamp=t=>cn(t).slice(5).replace('T',' ')
@@ -285,7 +286,7 @@ function receive(id,text,err){
   if(weatherDialog&&fresh()&&page==='lobby'&&!modal.open)weatherSheet()
   else if(weatherDialog)toast('天气暂不可用，仍可离线规划路线')
  }
- weatherDialog=false;showWeather();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
+ weatherDialog=false;showWeather();window.coursePrompts?.refresh();if(page==='geo'){timing();mapUI?.refreshForecast?.()}
 }
 function updateWeather(dialog=true){
  weatherDialog=weatherDialog||dialog
@@ -350,7 +351,7 @@ function openGeo(plan){
   $('avoid').checked=last?.avoid===true;currentMode=[0,1,2].includes(last?.mode)?last.mode:1
  }
  mapUI.choose(0)
- if(plan?.trip&&(plan.resume||plan.until>plan.at)){
+ if(plan?.trip&&(plan.proactive||plan.resume||plan.until>plan.at)){
   const trip=plan.trip
   if(Array.isArray(trip.custom))restoreCustom(trip)
   if(!byName(trip.from)||!byName(trip.to)){answer('原路线点位不可用，请重新选择。');$('arrival').value='';recalc();return}
@@ -360,7 +361,7 @@ function openGeo(plan){
   $('avoid').checked=trip.avoid===true
   currentMode=[0,1,2].includes(trip.mode)?trip.mode:0
   $('arrival').value=cn(plan.resume?Math.ceil((Date.now()+3600000)/900000)*900000:plan.until)
-  answer(plan.trial?'试排路线，'+stamp(plan.at)+' 出发。请核对楼门与步行时间。':plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
+  answer(plan.proactive?'起点按上节课地点估算，可修改。请核对楼门与通行情况。':plan.trial?'试排路线，'+stamp(plan.at)+' 出发。请核对楼门与步行时间。':plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
  }else if(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
@@ -374,8 +375,8 @@ function openGeo(plan){
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- openingMap=!plan||!!plan.trial||!!plan.gap||!!classOrigin?.courseId
- try{recalc(true,plan?.gap||plan?.trial?plan.at:null,!plan?.trial,plan?.gap?plan:null)}finally{openingMap=false}
+ openingMap=!plan||!!plan.proactive||!!plan.trial||!!plan.gap||!!classOrigin?.courseId
+ try{recalc(true,plan?.gap||plan?.trial||plan?.proactive?plan.at:null,!plan?.trial&&!plan?.proactive,plan?.gap?plan:null)}finally{openingMap=false}
 }
 function showPoint(p){
  if(finder){
