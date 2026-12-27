@@ -271,3 +271,8 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 - 首页「珞智助手」支持询问两段课间、单程和已核对讲座，保留原有三个入口。补选起点、目的地与时间。涉及下一节课时先取得本次对照日程的选择，起点来自前一项时提醒核对。更改日程或出发时间已过会拦住旧结果。可点开两段路线、地图或讲座，再返回原问题。本地规则有词汇与句式限制，不推断陌生地点，不调用定位和外部模型。具体行程仍需二次确认才能写入。
 - 清晨复测发现默认回归在白天重载后「查看已存路线」失配。固定 08:16 重现，测试绕开输入事件，按旧投影保存 10:06，重载后按新投影变成 10:05。改为模拟实际输入并对同路线同到达时间做去重，调提前量时标出原日程时间，提交也重查。旧提醒不改动。固定时刻重新验证恢复、改提前量、另一个时段冲突和回退通过。qa.cjs 已补回归，线上启动等待当前版本页脚和功能可用。
 - 变更 advice.js、advice-ui.js、advice.test.cjs、app.js、gap-ui.js、hub.js、gap.css、qa.cjs、打包脚本、验收与演示文档。node advice.test.cjs、python build.py、python verify_release.py --stage --ui、python scan.test.py 通过，--advice、--gap-time、--talks、--map-gap 的 Web 和安卓桥模拟复测通过，见 delivery/v210-final-ui.log、delivery/night2--advice.log、release/web-advice-meal.png。进入 2.10.0（26）最终回归与统一发布，M09 仍需现场核验。
+
+## 2026-12-27 08:20 · 2.10.0（26）统一发布候选
+
+- 最终构建 275 组校园两段行程对照通过。node qa.cjs 和 --native 完整回归通过，另在两个环境复测 --gap、--map-gap、--gap-shade、--gap-study、--talks、--hours、--gap-time、--advice、--classes、--messages 和 --sections，均通过。安卓为 Edge 模拟接口，未进行实机安装。python verify_release.py --stage --ui 通过，签名与历史证书一致，内置页面与当前源码对应。WHU_REBUILD=1 独立解包重建与逐项对照通过，日志 delivery/v210-offline.log。
+- 发布页 SHA-256 为 a7579589433c3892e2f569c2f5f486d6fe6fc603fd6a95715af2308f5f949b58，APK 为 3c9e0da0425c82b3a433a2366b0fdc4bd2ae62e326d40536b7ba5a5a306a894b。推送后还需核对公开文件和线上首页问答。只发布这一版。M09 IN_PROGRESS，后续重点是现场实走和时段核验，未进入 M10/M11。

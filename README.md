@@ -2,9 +2,11 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.9.0 · 步行偏好、沿途设施与课前选路
+## 2.10.0 · 课间顺路安排与两段遮阴选路
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.9.0) · [下载 whuhome 2.9.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.9.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.10.0) · [下载 whuhome 2.10.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.10.0)
+
+首页打开「珞智助手」，试问“从总图到教五，40分钟想吃饭15分钟”。选择食堂即可看到两段路线、最晚离开时间和遮阴取舍。要用下一节课限制时间，请主动勾选「对照本机日程」。添加前需要确认，步行、场馆和日照均需现场核对。
 
 在「未来预览」设置遮阴绕行上限和缓行偏好，查看沿途设施、历史校门通知及本机现场记录。白天可点选路线核验遮阴，记录不会上传。消息中心支持筛选待核对的变更和查阅赛事日期提取片段。
 
@@ -40,7 +42,7 @@
 
 在「今日速览 → 课表 → 智慧珞珈课表」发起本次同步。在[校方门户](https://zhlj.whu.edu.cn/)自行登录并打开个人课表，保持课程表格可见。首次核对学期和节次后确认。可选自动保存已匹配课程的无冲突变化。登录、验证码仍由校方处理。不会在后台代登录。
 
-- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.9.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
+- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.10.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
 - 仅读取支持的课程表格，按日期和开始时间比对同名课程。完整版学期课表优先，换时段、退课请人工核对旧条目。未识别课程不会清空本地日历。尚未在真实登录页和安卓设备验收，不保证所有校方页面都能识别。此为个人开发的本地工具。
 - 学校页面不提供具体时间时需核对节次。网页版无扩展时仍保留原文件和粘贴入口。
 
@@ -61,7 +63,7 @@
 - 进入「通知与竞赛」，切到「学科竞赛」查看赛事库。点「近期截止」查看已知报名节点，点详情核对官网、通知和 2025 年认定记录。参见 [P1 数据覆盖与限制](P1-REPORT.md)。按级别、推荐单位或名称查找，点详情查看页码、原表备注。只记录历史认定。切换「自建」查看标注的模拟届次或本机导入的数据。复制 example.md 中的表格到「导入」，预览后勾选保存。可选用 PyMuPDF 1.26.5 执行 python recognition.py "原表.pdf" 从指定的 2025 年附件重建 recognition.json。源码包只含结构化数据，不含用户 PDF。赛事库会额外读取公开的 `contest-feed/live.json`（.github/workflows/contests.yml 定时生成），把官网/通知页自动提取的日期节点显示在详情「自动检查节点」中；网页版直接请求，安卓走现有的 Campus.request 桥。同步失败时优先读取本机缓存，再使用随包资料。关注后在前台检查变更，点「提醒」核对记录。也可点「提取通知日期」粘贴通知，在本地解析或使用已配置的 AI 代理复核，再确认加入珞知。
 - 地图导航下的「空档推荐」可手选起点，路网随包提供，无需地图密钥。进入珞境地图会请求一次定位。珞习学习与短、长休息均可配置，暂停不累计，主动结束计实际时长，中断和休息不计入周报。
 - 学科竞赛或校园地点与活动右上角「AI 设置」可填可信 HTTPS 聊天补全代理完整 URL 与模型。服务端管理密钥、限制调用和允许的来源。浏览器需允许跨域访问，建议从本机 HTTP 预览。网页不持久化代理设置。响应 choices[0].message.content 为 JSON 数组字符串，拆解返回 1 至 5 个含 name 和 cost 的对象，排序返回至多 5 个候选数字 ID。未配置、超时或格式错误时保留本地方案。
-- 使用 Python 3.9+ 和 Node 22+。依次运行 python bundle.py、node test.cjs、node domain.test.cjs、node guide.test.cjs、python scan.test.py、node qa.cjs、node qa.cjs --native 和 python pages.py。后两组界面测试需 Windows 上的 Edge。安卓及源码包验证见下文。无新增运行时依赖。
+- 使用 Python 3.9+ 和 Node 22+。依次运行 python bundle.py、node test.cjs、node domain.test.cjs、node gap.test.cjs、node talks.test.cjs、node hours.test.cjs、node advice.test.cjs、node guide.test.cjs、python scan.test.py、node qa.cjs、node qa.cjs --native 和 python pages.py。后两组界面测试需 Windows 上的 Edge。安卓及源码包验证见下文。无新增运行时依赖。
 
 详见 [实施计划](P0-PLAN.md) 与 [验收记录](P0-REPORT.md)，接手请看 [交接说明](HANDOVER.md)。
 
