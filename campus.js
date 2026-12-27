@@ -128,7 +128,7 @@ function campusFuture(rows,solar,ground=null,canopy=null){
    covered:shade+hills+trees,shade:day?Math.round(shade+hills+trees):null,minutes:Math.round((shade+hills+trees)/speed*10)/10,
    energy:complete&&day&&inside<length*.15?Math.round(energy):null}
  }
- return {buildings,frame,shadeAt,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
+ return {buildings,frame,shadeAt,terrainHit,elevation,estimate,hit,crown,treeHit,at:(x,y)=>near(x,y).find(b=>inRing(x,y,b.ring))}
 }
 if(typeof module!=='undefined')module.exports=campusFuture
 

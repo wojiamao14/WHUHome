@@ -69,8 +69,8 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   }
   const tables=offlineData(apk)
   assert.deepEqual(tables,offlineData(fs.readFileSync('docs/index.html')))
-  for(const key of ['net','canopy','campus','raster','context','places','talks','signup','recognition']){
-   const file=({net:'network',campus:'campus-buildings'})[key]||key
+  for(const key of ['net','access','canopy','campus','raster','context','places','talks','signup','recognition']){
+   const file=({net:'network',campus:'campus-buildings',access:'building-access'})[key]||key
    assert.deepEqual(tables[key],JSON.parse(fs.readFileSync(file+'.json','utf8')))
   }
   console.log('offline data parity',tables.places.length,tables.net.pts.length,tables.signup.rows.length,tables.talks.length)
@@ -223,6 +223,8 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   return risk&&$('trialPane').innerText.includes('预计余 7 分钟')&&goBack()&&goBack()&&
    page==='lobby'&&!nowPlans().length&&!read('whu.courseTrial.v1',null)
  })()`)
+ await check('published building page',`$('buildingEntry').click();page==='buildingPage'&&$('bFirst').options.length===67&&goBack()&&page==='lobby'`)
+ await pause(250)
  await check('save local preference',`(()=>{
   $('openFuture').click();$('cfPrefs').click()
   $('shadeLimit').value='20';$('slopeWeight').value='30';$('walkForm').requestSubmit()
@@ -253,6 +255,7 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
    })()`)
   }
  }
+
  await check('course return intact',`goBack()&&page==='classesPage'&&nowPlans().length===1`)
  server.close()
  await send('Browser.close');return
@@ -278,6 +281,30 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--buildings')){
+ await size(390,844)
+ await check('open dorm',`$('buildingEntry').click();page==='buildingPage'&&!!$('bFirst')&&$('bFirst').options.length===67&&!!$('bCanvas103752740')`)
+ await shot('build-light')
+ await check('change sun and compare',`document.querySelector('[data-dir=北]').click();document.querySelector('[data-hour="9"]').click();document.querySelectorAll('#buildingPage [data-date]')[2].click();$('bCompare').click();$('bDate').value.endsWith('12-21')&&document.querySelector('[data-dir=北]').getAttribute('aria-pressed')==='true'&&document.querySelectorAll('[data-hour="9"][aria-pressed=true]').length===2&&$('buildingPage').innerText.includes('楼高未知')`)
+ await size(320,720)
+ await check('paired view',`$('bSummary').innerText.includes('北侧')&&$('bSummary').innerText.includes('本楼缺高')`)
+ await check('narrow layout',`document.body.scrollWidth<=320&&$('buildingPage').scrollWidth<=$('buildingPage').clientWidth`)
+ await check('trip opt in',`window.bFixture=Date.parse('2027-06-21T08:00:00+08:00');write('whu.plans',[{courseSeries:'demo',location:'文理教五',at:bFixture,until:bFixture+3600000}]);document.querySelector('[data-btab=trip]').click();!$('bAllow').checked&&!$('bWeek')&&!document.querySelector('.bvDay')`)
+ await check('weekly paired walks',`$('bAllow').click();$('bWeek').value='2027-06-21';$('bWeek').dispatchEvent(new Event('change'));document.querySelectorAll('.bvDay').length===2&&$('buildingPage').innerText.includes('往返约 12 分钟')&&document.body.scrollWidth<=320`)
+ await shot('build-week')
+ await check('steps blocked',`$('bAvoid').click();!document.querySelector('.bvRoute')&&$('buildingPage').innerText.includes('没有完整往返')`)
+ await check('walk map',`$('bAvoid').click();document.querySelector('.bvRoute').click();$('bRouteMap').width>200&&document.body.scrollWidth<=320`)
+ await shot('build-path')
+ await check('notes and back',`$('bSave').click();$('bSave').click();$('bNotes').children.length===1&&($('bNotes').querySelector('button').click(),!$('bNotes').children.length)&&goBack()&&$('bWeek').value==='2027-06-21'&&$('bAllow').checked`)
+ await check('nearby library',`document.querySelector('[data-btab=near]').click();$('bKind').value='自习';$('bKind').dispatchEvent(new Event('change'));$('buildingPage').innerText.includes('武汉大学图书馆')&&goBack()&&page==='lobby'`)
+ await pause(350)
+ await check('global search',`$('openSearch').click();$('globalQuery').value='信部22舍';refreshSearchNotices();$('searchHits').querySelector('.searchHit').click();page==='buildingPage'&&$('buildingPage').innerText.includes('楼旁道路参考点')&&goBack()&&page==='searchPage'&&$('globalQuery').value==='信部22舍'`)
+ await run("goBack();true")
+ await pause(350)
+ await check('finder return',`$('sense').click();$('findWhere').value='梅园1舍';searchCampus();$('findList').querySelector('.buildingHit').click();page==='buildingPage'&&goBack()&&page==='geo'&&!$('findList').hidden&&$('findWhere').value==='梅园1舍'`)
+ await check('finder quick entry',`goBack();$('buildingFind').click();page==='buildingPage'&&goBack()&&page==='geo'&&nowPlans().length===1`)
+ await send('Browser.close');return
+}
 if(flags.includes('--trial')){
  await size(320,720)
  await check('enter trial',`$('classEntry').click();$('trialOpen').click();!!$('trDemo')&&$('classMain').hidden`)
@@ -910,7 +937,8 @@ if(process.argv.includes('--classes')){
  if(native)await check('registered','nowPlans().every(x=>x.notified)')
  await shot('class-week')
  await check('class navigation','document.querySelector(".classCard .classGo").click();page==="geo"&&finder.goal.n.includes("第五教学楼")&&goBack()&&page==="classesPage"&&$("classAgenda").innerText.includes("高等数学")')
- await check('edit one','document.querySelector(".classCard button").click();$("className").value="微积分";$("classForm").requestSubmit();$("classSave").click();nowPlans().length===4&&nowPlans()[0].name==="微积分"')
+ await check('class building details',`document.querySelector('.classBuilding').click();page==='buildingPage'&&goBack()&&page==='classesPage'`)
+ await check('edit one','document.querySelector(".classCard .classRow button").click();$("className").value="微积分";$("classForm").requestSubmit();$("classSave").click();nowPlans().length===4&&nowPlans()[0].name==="微积分"')
  await pause(200)
  await check('remove one','document.querySelector(".classCard .classRow button:nth-child(2)").click();$("removeClass").firstChild.click();nowPlans().length===3&&goBack()&&page==="lobby"')
  await check('series only','openClasses(nowPlans()[1].at);document.querySelector(".classCard .classRow button:nth-child(2)").click();$("removeClass").children[1].click();nowPlans().length===1&&nowPlans()[0].name==="大学英语"')

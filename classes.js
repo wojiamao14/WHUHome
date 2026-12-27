@@ -76,6 +76,15 @@
      enterFinder(place)
     },'classGo')
     b.title=place.n
+    const profile=window.buildingView?.byPlace(place)
+    if(profile){
+     const link=document.createElement('button')
+     link.className='classBuilding';link.textContent=place.n+' ›'
+     link.onclick=()=>window.buildingView.open(profile.id)
+     const room=panel.querySelector('p')
+     if(p.location===place.n)room.replaceChildren()
+     room.append(link)
+    }
     if(p.at>now){
      const suggest=act(panel,'查看课前出发建议',()=>{
       classOrigin={y:scrollY,button:suggest,courseId:p.id}

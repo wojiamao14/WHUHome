@@ -966,6 +966,12 @@ function campusMap(m,data,onPoint){
   const [dx,dy]=instant.shift(b)
   const basis=b.height?'OSM 标注 '+b.height+' 米':b.levels?'OSM 标注 '+b.levels+' 层'+(h?' · 估算 '+h.toFixed(1)+' 米':' · 未计入投影'):b.remote?(h?'遥感估高约 '+h+' 米':'本模式未使用遥感估高'):h?'假设高度 15 米':'高度未知 · 未计入投影'
   openSheet(b.name||'校园建筑','<p>'+basis+'</p>'+(b.remote?'<p>CNBH 2020 · 约 '+b.remote[0]+' 米 · 有效像元 '+b.remote[1]+'/'+b.remote[2]+'。遥感估算，非实测。</p>':'')+'<p>'+(!h?'当前未参与投影':instant.alt<=0?'夜间无直射光':stamp(instant.time)+' · 平地投影长约 '+Math.hypot(dx,dy).toFixed(1)+' 米，最长计 120 米')+'</p><small>© OpenStreetMap contributors · way '+b.id+' · 未现场复核</small>')
+  if(window.buildingView?.has(b.id)){
+   const detail=document.createElement('button')
+   detail.textContent='查看楼栋日照与通勤';detail.className='primary'
+   detail.onclick=()=>{modal.close();window.buildingView.open(b.id)}
+   $('content').append(detail)
+  }
   return true
  }
  function paintLegend(){

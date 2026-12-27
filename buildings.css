@@ -1,0 +1,49 @@
+#bSummary{margin:12px 0 0;padding:14px;border-radius:17px;background:#15594c;color:white}
+#bSummary small{display:block;color:#deeee6;font-size:12px}
+#bSummary .bvChoice{margin-top:8px}
+#bSummary .bvChoice>div+div{border-left:1px solid #ffffff44;padding-left:12px}
+#bSummary b{display:block;font-size:17px}
+#classesPage .classCard .classBuilding{background:none;font-weight:600;min-height:36px;padding:2px 6px;text-align:left;font-size:13px}
+#buildingPage{max-width:900px;outline:none;padding-bottom:48px;line-height:1.55;overflow-wrap:anywhere;--pine:#105648}
+#buildingPage .headGeo{gap:6px;height:64px}
+#buildingPage .headGeo h1{font-size:19px}
+#buildingPage button,.buildingHit{min-height:44px;font-size:14px}
+#buildingPage #bCompare{font-size:14px;background:#e1efe7;color:var(--pine);padding:0 12px;border-radius:14px}
+.buildingHit{width:100%;justify-content:flex-start;padding:10px 16px;color:#105648;background:#edf6f1}
+#buildingPage label{display:grid;min-width:0;gap:4px;font-size:13px;color:#506961}
+#buildingPage input:not([type=checkbox]),#buildingPage select{min-width:0;max-width:100%;width:100%;box-sizing:border-box;color:#173e34;border-radius:13px;border:1px solid #d5e4dd;background:white;min-height:45px;padding:8px;font-size:15px;font-weight:600}
+.bvChoice,.bvGrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.bvTabs,.bvPills,.bvHours,.bvDates,.bvReading,.bvLegend{display:flex;align-items:center;gap:4px}
+.bvTabs{margin:15px 0;background:#deebe4;padding:4px;border-radius:16px}
+.bvTabs button,.bvPills button{flex:1;min-width:0;border-radius:12px;font-weight:600}
+.bvTabs button[aria-pressed=true]{color:white;background:var(--pine)}
+.bvPills{margin:6px 0}
+.bvPills button[aria-pressed=true],.bvDates button[aria-pressed=true]{background:#e1f0e9;color:#0b5945}
+.bvDates button{flex:none;font-weight:600;padding:0 9px;border-radius:12px}
+#buildingPage .bvDates input{width:145px;margin-right:auto;font-size:13px}
+.bvCard{margin:12px 0;background:white;min-width:0;align-self:start;border-radius:20px;padding:16px;box-shadow:0 5px 24px #0b453609}
+.bvCard h2{font-size:19px;line-height:1.4;margin:0 0 5px}
+.bvCard small,.bvCredit,.bvCard p{font-size:13px;color:#526b63;line-height:1.65}
+.bvCard small{display:block}
+.bvCard canvas{display:block;width:100%;border-radius:14px;height:206px;margin:12px 0 6px}
+.bvHours{gap:2px;margin:6px 0 8px}
+#buildingPage .bvHours button{min-width:0;flex:1;flex-direction:column;gap:3px;font-size:11px;color:#526b63;padding:0;border-radius:5px}
+.bvHours i{height:19px;width:100%;border-radius:4px}
+#buildingPage .bvHours [aria-pressed=true]{outline:2px solid var(--pine);outline-offset:0;color:#123e35;font-weight:bold}
+.bvReading{justify-content:space-between;font-size:13px;color:#506961}
+.bvReading strong{font-size:17px;color:#153d33}
+.bvLegend{flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px}
+.bvLegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.bvSource{margin-top:12px;border-top:1px solid #eaf0ec}
+.bvSource summary{cursor:pointer;font-size:13px;line-height:1.6;padding:12px 0 4px;color:#416057}
+.bvCredit{text-align:center;max-width:570px;margin:12px auto}
+#buildingPage label.bvToggle{display:flex;align-items:center;gap:6px;align-self:end;min-height:44px}
+.bvToggle input{accent-color:var(--pine);height:18px;width:18px;flex:none}
+.bvRoute{width:100%;justify-content:space-between;text-align:left;gap:8px;padding:12px 0}
+.bvRoute+.bvRoute,.bvDay{border-top:1px solid #eaf0ec}
+.bvRoute strong{color:#105648;flex:none}
+.bvDay{padding:10px 0;margin:6px 0;font-size:14px}
+.bvFilter,.bvCard label{margin-top:8px}
+.bvPrimary{width:100%;border-radius:14px;background:var(--pine);color:white;margin-top:14px}
+@media(max-width:690px){.bvGrid{grid-auto-flow:row;gap:0}.bvGrid .bvCard{margin-bottom:0}.bvLegend{margin-top:12px}}
+@media(max-width:370px){#buildingPage .headGeo h1{font-size:16px}#buildingPage .headGeo button,#buildingPage #bCompare{padding:0 8px;font-size:13px}.bvCard{padding:12px}.bvDates button{padding:0 6px}#buildingPage select{font-size:13px}.bvHours{gap:1px}}

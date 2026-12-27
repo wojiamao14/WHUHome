@@ -92,6 +92,7 @@ function proceed(k){
  $('study').hidden=k!=='study';$('meals').hidden=k!=='meals';$('hub').hidden=k!=='hub';page=k;$('mainbar').hidden=$('lobby').hidden=true;$('geo').hidden=k!=='geo';$('reader').hidden=k!=='reader';scrollTo(0,0);$(k).focus({preventScroll:true})
 }
 function goBack(){
+ if(page==='buildingPage')return window.buildingView.back()
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){const back=$('backToAdvice');if(back)back.click();else modal.close();return true}
  if(page==='classesPage'&&window.leaveTrial?.())return true
@@ -1116,6 +1117,16 @@ function searchCampus(){
  const hint=document.createElement('p')
  hint.textContent=!hits.length?'未找到地点，可返回地图点选目的地':q?'选择目的地查看步行路线':source?'附近地点 · 直线距离':'校园地点'
  list.append(hint)
+ const profiles=window.buildingView?.matches(q)||[]
+ if(profiles.length){
+  hint.textContent=hits.length?'查看楼栋或选择步行目的地':'楼栋与宿舍'
+  for(const x of profiles.slice(0,8)){
+   const row=document.createElement('button')
+   row.className='buildingHit';row.textContent=x.name+'　查看楼栋 ›'
+   row.onclick=()=>window.buildingView.open(x.id)
+   list.append(row)
+  }
+ }
  for(const p of hits){
   const row=document.createElement('div'),name=document.createElement('button'),go=document.createElement('button')
   row.className='findResult'

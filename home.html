@@ -52,7 +52,7 @@
 
  <nav id="destinations" aria-label="校园服务">
   <section style="--tone:#0b715b"><button class="dest" id="luo"><i data-i="news"></i><b>通知与竞赛</b><span>珞知</span></button><button class="expandTools" aria-label="通知与竞赛快捷操作" aria-controls="tools0" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools0" hidden><button id="lx-races">学科竞赛</button><button id="findNews">搜通知</button><button id="freshGuide">新生指南</button></div></section>
-  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button>
+  <section style="--tone:#24618b"><button class="dest" id="sense"><i data-i="loc"></i><b>地图导航</b><span>珞境</span></button><button class="expandTools" aria-label="地图导航快捷操作" aria-controls="tools5" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools5" hidden><button id="planWalk">路线规划</button><button id="buildingEntry">楼栋与宿舍</button><button id="freeTime">课间往返</button><button id="sunView">地表光照</button>
    <button id="lx-places">校园地点</button><button id="lx-events">校园活动</button><button id="lx-gap">课间去哪儿</button></div></section>
   <section style="--tone:#ae5834"><button class="dest" id="mealEnter"><i data-i="bowl"></i><b>吃什么</b><span>饭点</span></button><button class="expandTools" aria-label="吃什么快捷操作" aria-controls="tools4" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools4" hidden><button id="mealPick">选餐</button><button id="mealLog">记一餐</button><button id="mealHistory">足迹</button><button id="mealMap">美食地图</button></div></section>
   <section style="--tone:#72519e"><button class="dest" id="studyList"><i data-i="cap"></i><b>学习计划</b><span>珞习</span></button><button class="expandTools" aria-label="学习计划快捷操作" aria-controls="tools1" aria-expanded="false"><i data-i="arrow"></i></button><div id="tools1" hidden><button id="studyTimer">专注计时</button><button id="studyLibrary">复习资料</button><button id="studyNew">新建任务</button></div></section>
@@ -73,6 +73,7 @@
  <button id="moreMessages" hidden>加载更多</button>
  <p id="messageHint"></p>
 </main>
+<main id="buildingPage" hidden tabindex="-1" aria-label="楼栋与宿舍"></main>
 <main id="classesPage" hidden tabindex="-1">
  <section id="trialPane" hidden></section>
  <div id="classMain">
@@ -138,7 +139,7 @@
    </div>
   </div>
   <div id="routeActions" hidden><button id="findTrial" hidden>模拟</button><button id="findGo" hidden>开始导航</button></div>
-  <div id="findKinds"></div>
+  <div id="findKinds"><button id="buildingFind"><i data-i="cap"></i>楼栋与宿舍</button></div>
  </div>
  <div id="mapPanel">
  <button id="cancelVerify" hidden>点选所在路段 · 取消 ×</button>

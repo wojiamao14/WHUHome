@@ -86,14 +86,16 @@
   const contestHits=c.contests.filter(x=>has((x.name+' '+x.meta+' '+x.keywords).toLowerCase(),ts))
    .sort((a,b)=>Number(has(b.name.toLowerCase(),ts))-Number(has(a.name.toLowerCase(),ts))).slice(0,30)
   const placeHits=c.places.filter(p=>has((p.n+' '+p.kind).toLowerCase(),ts)).slice(0,30)
-  const total=noticeHits.length+contestHits.length+placeHits.length
-  sum.textContent=total?'找到 '+total+' 条结果 · 通知 '+noticeHits.length+' · 竞赛 '+contestHits.length+' · 地点 '+placeHits.length+'。':'未找到与「'+q+'」相关的内容，试试更短的关键词或换一个范围。'
+  const buildings=window.buildingView?.matches(q).slice(0,30)||[]
+  const total=noticeHits.length+contestHits.length+placeHits.length+buildings.length
+  sum.textContent=total?'找到 '+total+' 条结果 · 通知 '+noticeHits.length+' · 竞赛 '+contestHits.length+' · 地点 '+(placeHits.length+buildings.length)+'。':'未找到与「'+q+'」相关的内容，试试更短的关键词或换一个范围。'
   const show=k=>tab==='all'||tab===k
   if(show('notice')&&noticeHits.length)group(box,'通知',noticeHits.length,noticeHits.map(n=>hitButton(n.open?'讲座':'通知',hit(n.t,ts),
    [n.d?hit(n.d,ts):'',n.s?hit(n.s,ts):'',n.c?hit(n.c,ts):''].filter(Boolean).join(' · ')+(n.digest||n.body?'<span class="hitSnippet">'+hit(where(n.digest||n.body,ts),ts)+'</span>':''),
    n.open||(()=>openNotice(n)))))
   if(show('contest')&&contestHits.length)group(box,'竞赛',contestHits.length,contestHits.map(x=>hitButton('竞赛',hit(x.name,ts),
    hit(x.meta||'',ts)+(x.keywords?'<span class="hitSnippet">'+hit(where(x.keywords,ts),ts)+'</span>':''),()=>x.open())))
+  if(show('place')&&buildings.length)group(box,'楼栋与宿舍',buildings.length,buildings.map(x=>hitButton('楼栋',hit(x.name,ts),'楼外日照与步行对比',()=>window.buildingView.open(x.id))))
   if(show('place')&&placeHits.length)group(box,'地点',placeHits.length,placeHits.map(p=>hitButton('地点',hit(p.n,ts),
    hit((p.kind||'')+(p.offset?' · 距路网节点约 '+p.offset+' 米':''),ts),()=>openPlace(p))))
  }
