@@ -51,20 +51,155 @@ if(process.argv.includes('--reader')){
  await send('Browser.close');return
 }
 // Exercise the actual Pages file over HTTP, with only this artifact exposed on loopback.
-if(flags.includes('--artifact')||flags.includes('--feeds-live')){
+const privacy=flags.includes('--trip-privacy')
+if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
  const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
- const html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
+ let html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
+ if(privacy){
+  const assert=require('node:assert/strict')
+  const apk=require('child_process').execFileSync('python',['-c',
+   "import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile('docs/Luoxu-P1.apk').read('assets/home.html'))"
+  ],{maxBuffer:16*1024*1024})
+  assert(apk.equals(fs.readFileSync('assets/home.html')),'APK home is stale')
+  function offlineData(content){
+   const start=content.indexOf('const DATA=')
+   const end=content.indexOf(';const LUO="',start)
+   assert(start>=0&&end>start,'offline data block missing')
+   return JSON.parse(content.subarray(start+11,end).toString('utf8'))
+  }
+  const tables=offlineData(apk)
+  assert.deepEqual(tables,offlineData(fs.readFileSync('docs/index.html')))
+  for(const key of ['net','canopy','campus','raster','context','places','talks','signup','recognition']){
+   const file=({net:'network',campus:'campus-buildings'})[key]||key
+   assert.deepEqual(tables[key],JSON.parse(fs.readFileSync(file+'.json','utf8')))
+  }
+  console.log('offline data parity',tables.places.length,tables.net.pts.length,tables.signup.rows.length,tables.talks.length)
+  if(native)html=apk
+ }
  const server=require('node:http').createServer((req,res)=>{
   if(req.url!=='/WHUHome/'){res.writeHead(404);res.end();return}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
   res.end(html)
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
- if(!flags.includes('--feeds-live'))await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(new Error('offline fixture'))"})
+ if(privacy){
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+   const a=window.tripAudit={requests:[],reminders:0,reads:0,fixes:0,watches:0,clear:0}
+   const get=Storage.prototype.getItem
+   Storage.prototype.getItem=function(key){
+    if(String(key).endsWith('whu.plans'))a.reads++
+    return get.call(this,key)
+   }
+   const record=(url,options)=>a.requests.push({url:String(url),method:options?.method||'GET',body:!!options?.body,headers:!!options?.headers})
+   window.fetch=(url,options)=>{record(url,options);return Promise.reject(new Error('offline audit'))}
+   if(window.Campus){
+    window.Campus.request=(id,url,headers,body)=>{record(url,{headers,body});setTimeout(()=>receive(id,'','offline'),10)}
+    window.Campus.remind=()=>a.reminders++
+   }
+   Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+    getCurrentPosition:yes=>{a.fixes++;a.point=yes},
+    watchPosition:yes=>{a.watches++;a.follow=yes;return 19},
+    clearWatch:id=>{if(id===19)a.clear++}
+   }})
+  })()`})
+  await send('Network.enable')
+  const homeURL='http://127.0.0.1:'+server.address().port
+  await send('Fetch.enable',{patterns:[{urlPattern:'http*'}]})
+  ws.addEventListener('message',e=>{
+   const m=JSON.parse(e.data)
+   if(m.method!=='Fetch.requestPaused')return
+   const {requestId,request}=m.params
+   if(request.method==='GET'&&[homeURL+'/WHUHome/',homeURL+'/favicon.ico'].includes(request.url)){
+    send('Fetch.continueRequest',{requestId})
+   }else{
+    console.error('Unexpected request outside the isolated preview')
+    ok=false
+    send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'})
+   }
+  })
+ }
+ else if(!flags.includes('--feeds-live'))await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(new Error('offline fixture'))"})
  await size(320,640)
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/WHUHome/'})
  await pause(1100)
  await check('release footer',`document.querySelector('footer').textContent.includes('${version}')&&page==='lobby'`)
+ if(privacy){
+  await check('real artifact and fresh local state',`native===${native}&&nowPlans().length===0&&!tripAudit.fixes`)
+  await check('question before calendar consent',`(()=>{
+   const base=Date.parse('2027-06-21T10:00:00+08:00')
+   Date.now=()=>base
+   window.fakeDay=[{id:'class-1',at:base-3600000,until:base,name:'COURSE-CANARY-1',placeId:4838},
+    {id:'class-2',at:base+40*60000,name:'COURSE-CANARY-2',placeId:3291}]
+   write('whu.plans',fakeDay)
+   $('askHub').click()
+   $('adviceText').value='下节课前还有40分钟，想吃饭15分钟 Q-CANARY'
+   const before=tripAudit.reads
+   $('adviceAsk').click()
+   return !!$('adviceConsent')&&tripAudit.reads===before&&!$('advicePlans').checked&&!tripAudit.fixes
+  })()`)
+  await check('cancel preserves both classes',`(()=>{
+   $('adviceConsent').click()
+   document.querySelector('.adviceCard').click()
+   $('gapSave').click();$('gapCancel').click()
+   return JSON.stringify(nowPlans())===JSON.stringify(fakeDay)&&!!$('gapSave')&&!tripAudit.fixes
+  })()`)
+  await check('failure to write preserves the original day',`(()=>{
+   $('gapSave').click()
+   const original=Storage.prototype.setItem
+   try{
+    Storage.prototype.setItem=function(key,value){
+     if(String(key).endsWith('whu.plans'))throw new DOMException('fixture','QuotaExceededError')
+     return original.call(this,key,value)
+    }
+    $('gapCommit').click()
+    return $('gapStatus').textContent.includes('未能保存')&&JSON.stringify(nowPlans())===JSON.stringify(fakeDay)&&!tripAudit.reminders
+   }finally{Storage.prototype.setItem=original}
+  })()`)
+  await check('retry once with public stop IDs, no copied questions or course titles',`(()=>{
+   $('gapCommit').click()
+   const saved=nowPlans().find(x=>x.gapTrip)
+   const g=saved?.gapTrip
+   return nowPlans().length===3&&g?.from===4838&&g.stop===3997&&g.to===3291&&g.anchor.id==='class-2'&&
+    !/CANARY|latitude|longitude|coords|path/.test(JSON.stringify(saved))&&!saved.notified&&!tripAudit.reminders
+  })()`)
+  await check('delete only the selected stop',`$('gapRemove').click();$('gapRemoveConfirm').click();JSON.stringify(nowPlans())===JSON.stringify(fakeDay)&&!tripAudit.reminders`)
+  await check('new question starts without previous consent',`$('askHub').click();!$('advicePlans').checked&&!$('adviceText').value&&goBack()&&!tripAudit.fixes`)
+  await check('late one-shot callback ignored',`(()=>{
+   $('sense').click()
+   const {mx,my,west,north}=DATA.raster,[x,y]=engine.pts[900]
+   window.mockPoint={coords:{longitude:west+(x+2)/mx/12000,latitude:north-y/my/12000,accuracy:9}}
+   const previous=tripAudit.point
+   home();previous(mockPoint)
+   return !fixPoint&&!finder&&page==='lobby'
+  })()`)
+  await check('start preview without saving location',`(()=>{
+   $('sense').click();tripAudit.point(mockPoint)
+   chooseDestination(places.find(p=>p.id===4838))
+   return finder.start.id===900&&selected.path[0]===900&&!guideActive&&!tripAudit.watches
+  })()`)
+  await check('stop tracking on exit and ignore late callback',`(()=>{
+   $('findGo').click()
+   if(!guideActive||!tripAudit.watches)return false
+   const callback=tripAudit.follow
+   callback(mockPoint);home();callback(mockPoint)
+   return !guideActive&&!finder&&!fixPoint&&tripAudit.clear===tripAudit.watches
+  })()`)
+  await run('updateWeather(false);true')
+  await pause(350)
+  await check('only public feed and fixed campus weather requests',`(()=>{
+   const list=tripAudit.requests
+   return list.some(r=>r.url===WEATHER)&&list.every(r=>[WEATHER,DATA.noticeFeed].includes(r.url)&&r.method==='GET'&&!r.body&&!r.headers)
+  })()`)
+  await check('no question, position or route history persisted by these previews',`(()=>{
+   const raw=JSON.stringify(localStorage)
+   const c=mockPoint.coords
+   return !raw.includes('Q-CANARY')&&!raw.includes('路点 900')&&!raw.includes(c.latitude.toFixed(6))&&!raw.includes(c.longitude.toFixed(6))&&
+    !raw.includes(String(c.latitude))&&!raw.includes(String(c.longitude))&&!read('home.route',null)&&!tripAudit.reminders
+  })()`)
+  await send('Page.reload');await pause(1300)
+  await check('real reload preserves only original calendar',`$('askHub').click();!$('advicePlans').checked&&!$('adviceText').value&&!tripAudit.fixes&&!tripAudit.watches&&!read('home.route',null)&&nowPlans().map(x=>x.name).join()==='COURSE-CANARY-1,COURSE-CANARY-2'`)
+  server.close();await send('Browser.close');return
+ }
  if(flags.includes('--feeds-live')){
   await run('$("lx-races").click();true')
   for(let i=0;i<60&&await run('!homeFeed.length||$("cwSync").disabled');i++)await pause(250)
