@@ -9,7 +9,8 @@
  let previous,model,ids,tab,when,hour,speed,avoid,target,range,kind,allow,date,route,point,areas
  const chosen=()=>ids.map(id=>catalog.find(x=>x.id===id))
  const nowDate=()=>cn(Date.now()).slice(0,10)
- function open(id){
+ let inspection=null
+ function open(id,preview=null){
   if(previous||guideActive)return
   if(!engine)engine=createSense(DATA)
   model=campusProjection()
@@ -22,9 +23,20 @@
   previous={page,y:scrollY,focus:document.activeElement,bar:$('mainbar').hidden}
   armBack()
   $(page).hidden=true;$('mainbar').hidden=true;page='buildingPage';root.hidden=false
-  root.focus({preventScroll:true});paint();scrollTo(0,0)
+  root.focus({preventScroll:true})
+  if(preview){inspection=preview;showInspection();return}
+  paint();scrollTo(0,0)
  }
  function back(){
+  if(inspection){
+   const {local,y,idx}=inspection
+   inspection=null
+   if(local){
+    paint();scrollTo(0,y)
+    root.querySelectorAll('.doorOffer')[idx]?.focus({preventScroll:true})
+    return true
+   }
+  }
   if(route){const y=route.y;route=null;paint();scrollTo(0,y);return true}
   const p=previous
   root.hidden=true;root.replaceChildren();previous=null
@@ -45,13 +57,14 @@
   if(!areas.has(x.id))areas.set(x.id,B.walk(engine,x.node,avoid,speed))
   return areas.get(x.id)
  }
- function canvas(node,x,walkPath,samples,selected){
-  const width=Math.max(210,Math.round(node.clientWidth)),height=walkPath?310:206
+ function canvas(node,x,walkPath,samples,selected,inset){
+  const width=Math.max(210,Math.round(node.clientWidth)),height=inset?215:walkPath?310:206
   const dpr=Math.min(devicePixelRatio||1,2)
   node.width=width*dpr;node.height=height*dpr
   const ctx=node.getContext('2d');ctx.scale(dpr,dpr)
   const b=wall(x),coords=walkPath?walkPath.map(i=>DATA.net.pts[i]):[...b.ring,...samples.map(q=>q.xy),location(x)]
-  const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1])
+  const extent=inset?[...b.ring,DATA.net.pts[inset.p.id],DATA.net.pts[inset.id]]:coords
+  const xs=extent.map(p=>p[0]),ys=extent.map(p=>p[1])
   const frame=model.frame(Date.parse(when+'T'+pad(hour)+':00:00+08:00'),'remote')
   const lo=Math.min(...xs),hi=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
   const cx=(hi+lo)/2,cy=(bottom+top)/2
@@ -102,7 +115,12 @@
   }
   if(walkPath){
    path(coords);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#2675b5';ctx.lineWidth=4;ctx.stroke()
-   dot(coords[0],'起','#135848',11);dot(coords[coords.length-1],'终','#b44e34',11)
+   if(inset){
+    dot(DATA.net.pts[inset.p.id],'原','#73695b',12)
+    dot(DATA.net.pts[inset.id],'备','#135848',12)
+   }else{
+    dot(coords[0],'起','#135848',11);dot(coords[coords.length-1],'终','#b44e34',11)
+   }
   }else{
    dot(location(x),'','#c94e30',5)
    for(const p of samples)dot(p.xy,p.dir,p===selected?'#0b4039':'#547779',p===selected?13:10)
@@ -164,6 +182,50 @@
    <small>${q.unstable?'换用另一组楼高后结果改变。':q.kind==='unknown'?'日照方向有缺少高度的楼栋。':q.canopy?'去掉树冠后预计变为直晒，落叶期请留意。':q.kind==='sun'?'按晴空推演，未计云层。':'按当前楼高和地表模型估计。'}</small>`
   for(const b of panel.querySelectorAll('[data-dir]'))b.onclick=()=>{side(x,b.dataset.dir)}
   for(const b of panel.querySelectorAll('[data-hour]'))b.onclick=()=>{hour=+b.dataset.hour;for(const entry of chosen())renderSun(entry);compare()}
+ }
+ // Read-only door preview shared by the route planner, timetable and building cards.
+ function offer(host,from,to,pace,budget){
+  if(!host||!engine||guideActive)return
+  const plan=B.alternative(engine,catalog,from,to,pace)
+  if(!plan)return
+  const button=document.createElement('button')
+  button.className='doorOffer';button.type='button'
+  const changes=[plan.a,plan.b].filter(v=>v.x)
+  button.textContent='查看'+(changes.length===1?changes[0].dir+'侧':'两端的')+'备选入口'
+  button.onclick=()=>{
+   if(guideActive||!button.isConnected)return
+   const local=page==='buildingPage'
+   if(previous&&!local)return
+   const next={plan,changes,budget,local,y:scrollY,idx:Array.from(root.querySelectorAll('.doorOffer')).indexOf(button)}
+   if(local){inspection=next;showInspection()}
+   else open(changes[0].x.id,next)
+  }
+  host.append(button)
+ }
+ function drawInspection(){
+  const {plan,changes}=inspection
+  canvas($('doorOverview'),changes[0].x,plan.path)
+  changes.forEach((v,i)=>canvas($('doorInset'+i),v.x,plan.path,null,null,v))
+ }
+ function showInspection(){
+  const {plan,changes,budget}=inspection
+  const {a,b,minutes,length}=plan
+  const diff=minutes-budget
+  const timeNote=!Number.isFinite(budget)?'':diff>0?'计入课间预留时间后，还差 '+diff+' 分钟。':'扣除预留时间后，估计还剩 '+(-diff)+' 分钟。实际通行待核实。'
+  root.innerHTML=`<div class="headGeo"><button class="back" id="bBack">‹ 返回</button><h1>备选入口</h1></div>
+   <section class="bvCard"><h2>${esc(a.p.n)} → ${esc(b.p.n)}</h2>
+    <div class="bvReading"><strong>约 ${minutes} 分钟</strong>${Math.round(length)} 米</div>
+    <p>仅供看图核对。已避开地图标注的台阶，入口开放、坡道和路缘未经现场确认。</p>
+    ${timeNote?'<p>'+timeNote+'不会更改试排结果。</p>':''}
+    <canvas id="doorOverview" aria-label="备选入口之间的室外路线"></canvas>
+    <small>按每分钟 ${plan.speed} 米估算，不含进出楼和换入口的时间。</small></section>
+   <div class="bvGrid">${changes.map((v,i)=>`<section class="bvCard"><h2>${v===a?'起点':'终点'}　${esc(v.x.name)}</h2>
+    <p>备选入口在默认点${v.dir}约 ${v.offset} 米处，图中灰色为默认点，绿色为备选入口。</p>
+    <canvas id="doorInset${i}" aria-label="默认点和备选入口局部图"></canvas>
+    <small>地图入口编号 ${v.node}。两点之间为直线距离，请勿按直线穿行。</small></section>`).join('')}</div>
+   <p class="bvCredit">© OpenStreetMap contributors，ODbL 1.0</p>`
+  $('bBack').onclick=goBack
+  drawInspection();scrollTo(0,0)
  }
  function routeButton(x,r){
   if(!r)return '<p>未找到符合条件的路线</p>'
@@ -228,7 +290,7 @@
  function commute(x){
   const to=walk(x)
   const r=to(places.find(p=>p.id===target))
-  let html=routeButton(x,r)
+  let html=!r&&avoid?'<div class="bBlocked">默认点之间没有避开已标台阶的路线。</div>':routeButton(x,r)
   if(!allow)return html
   const w=B.week(nowPlans(),date,places,CourseRooms.index(places),to)
   if(!w.days.length)return html+'<p>这七天没有可用的线下课程，可改选起始日。</p>'
@@ -296,6 +358,7 @@
     $('bKind').onchange=e=>{kind=e.target.value;paint()}
     $('bRange').onchange=e=>{range=+e.target.value;paint()}
    }
+   if(tab==='trip'&&avoid)for(const x of pair)offer(el('bBody',x).querySelector('.bBlocked'),{way:x.id,id:x.node,n:x.name},places.find(p=>p.id===target),speed)
    for(const b of root.querySelectorAll('[data-to]'))b.onclick=()=>{
     const x=pair.find(x=>x.id===+b.dataset.from)
     routeView(x,walk(x)(places.find(p=>p.id===+b.dataset.to)))
@@ -303,7 +366,7 @@
   }
   compare()
  }
- window.buildingView={open,back,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
+ window.buildingView={open,back,offer,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
  $('buildingEntry').onclick=$('buildingFind').onclick=()=>open()
  let resized
  window.addEventListener('resize',()=>{
@@ -311,7 +374,8 @@
   clearTimeout(resized)
   resized=setTimeout(()=>{
    if(page!=='buildingPage')return
-   if(route)canvas($('bRouteMap'),route.x,route.r.path)
+   if(inspection)drawInspection()
+   else if(route)canvas($('bRouteMap'),route.x,route.r.path)
    else if(tab==='sun')for(const x of chosen())renderSun(x)
   },150)
  })

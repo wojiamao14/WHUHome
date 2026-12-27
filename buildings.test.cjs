@@ -49,3 +49,46 @@ assert.equal(w.total,2*walk(p).minutes)
 assert.equal(walk(p).minutes,Math.ceil(engine.route({id:5304},p).length/72))
 assert.equal(B.walk(engine,5304,true,72)(p),null)
 console.log({buildings:list.length,samples,canopy,changed,missing,night,minutes:w.total})
+
+
+// No new geometry or hidden change of start. Alternatives remain read-only.
+const step=(a,b)=>B.alternative(engine,list,a,b,72)
+const building=n=>{const x=B.search(list,n)[0];return {id:x.node,n:x.name,way:x.id}}
+const five=match('文理教五'),four=match('文理教四'),three=match('文理教三'),info=match('信部一教')
+const defaultNodes=JSON.stringify(list)
+assert.equal(engine.route(five,four,0,true),null)
+assert.equal(engine.route(five,four,0,false).path[0],3291)
+const withoutSteps=new Set(data.net.lines.filter(e=>!e[2]).flatMap(([i,j])=>[i+'-'+j,j+'-'+i]))
+for(const [q,metres] of [[four,156],[three,446],[info,1443]]){
+ const out=step(five,q),back=step(q,five)
+ assert.equal(out.a.id,3267)
+ assert.equal(out.a.node,13239306784)
+ assert.equal(out.a.dir,'西北')
+ assert.equal(out.a.offset,55)
+ assert.equal(out.b.id,q.id)
+ assert.equal(Math.round(out.length),metres)
+ assert.deepEqual(out.path,back.path.slice().reverse())
+ assert(out.path.slice(1).every((v,i)=>withoutSteps.has(out.path[i]+'-'+v)))
+ assert.equal(out.minutes,Math.ceil(out.length/72))
+ assert.equal(out.changes,1)
+}
+assert.equal(JSON.stringify(list),defaultNodes)
+assert.equal(step(building('信部2舍'),five).changes,2)
+assert.equal(step(building('信部6舍'),info).a.id,5322)
+assert.equal(step(building('信部22舍'),info),undefined)
+assert.equal(step(four,info),undefined)
+assert.equal(step(five,five),undefined)
+assert.equal(step({...five,n:'我的位置'},four),undefined)
+assert.equal(step({...five,n:'路点 3291'},four),undefined)
+assert.equal(step({...five,id:9999999},four),undefined)
+assert.equal(step(match('文理教一'),four),undefined)
+assert.equal(B.alternative(engine,B.list({...data,access:{...data.access,snapshot:'old'}}),five,four,72),undefined)
+for(const [col,value] of [[2,'private'],[4,[0,0]],[0,12345]]){
+ const changed=JSON.parse(defaultNodes)
+ changed.find(x=>x.node===3291).doors[1][col]=value
+ assert.equal(B.alternative(engine,changed,five,four,72),undefined)
+}
+const shared=JSON.parse(defaultNodes)
+shared.find(x=>x.node===6699).doors.push(shared.find(x=>x.node===3291).doors[1])
+assert.equal(B.alternative(engine,shared,five,four,72),undefined)
+console.log('Matched map doors, stair-free graph edges, both directions, stale data and isolated pins passed.')

@@ -361,11 +361,77 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--entrances')){
+ await size(320,720)
+ await check('alternative offered, original route still blocked',`(()=>{
+  $('buildingEntry').click()
+  document.querySelector('[data-btab=trip]').click()
+  $('bFirst').value='103751588';$('bFirst').onchange({target:$('bFirst')})
+  $('bGoal').value='10624';$('bGoal').onchange({target:$('bGoal')})
+  if(!document.querySelector('.bvRoute'))return false
+  $('bAvoid').click()
+  return !!document.querySelector('.bBlocked .doorOffer')&&!document.querySelector('.bvRoute')
+ })()`)
+ await check('northwest entrance and return',`document.querySelector('.bBlocked .doorOffer').click();!!$('doorOverview')&&$('doorInset0').width>160&&$('buildingPage').innerText.includes('西北约 55 米')&&$('buildingPage').innerText.includes('156 米')&&document.body.scrollWidth<=320&&!$('walkTiming')`)
+ await shot('door-overview')
+ await run("scrollTo(0,document.body.scrollHeight);true")
+ await shot('door-inset')
+ await check('settings intact',`goBack()&&$('bGoal').value==='10624'&&$('bFirst').value==='103751588'&&$('bAvoid').checked&&!document.querySelector('.bvRoute')`)
+ await check('two disconnected endpoints',`(()=>{
+  const dorm=buildingView.matches('信部2舍')[0]
+  $('bFirst').value=dorm.id;$('bFirst').dispatchEvent(new Event('change'))
+  $('bGoal').value=3291;$('bGoal').dispatchEvent(new Event('change'))
+  document.querySelector('.bBlocked .doorOffer').click()
+  return !!$('doorInset1')&&goBack()&&goBack()&&page==='lobby'
+ })()`)
+ await pause(350)
+ await check('timetable with two occurrences',`(()=>{
+  const at=Date.parse('2027-06-21T08:00:00+08:00')
+  const rows=[0,7].flatMap(d=>[0,1].map(i=>({name:i?'测量':'制图',courseSeries:'door'+i,id:'door'+d+i,at:at+d*86400000+i*4500000,until:at+d*86400000+i*4500000+3600000,schoolTerm:'2027-06-21',notified:true,early:10,location:i?'信部一教':'文理教五'})))
+  write('whu.plans',rows);window.doorPlans=JSON.stringify(nowPlans())
+  $('classEntry').click();$('trialOpen').click();$('trialSettings').open=true;$('trAvoid').click();$('trialSetup').requestSubmit()
+  document.querySelector('.trLeg summary').click()
+  return $('trAvoid').checked
+ })()`)
+ await pause(250)
+ await check('no reranking or writes',`(()=>{
+  const pick=$('leg0').querySelector('select')
+  pick.selectedIndex=1;pick.dispatchEvent(new Event('change'))
+  $('leg0').querySelector('.doorOffer').click()
+  return page==='buildingPage'&&$('buildingPage').innerText.includes('还差 9 分钟')&&goBack()&&page==='classesPage'&&$('leg0').querySelector('select').value==='1'&&$('trAvoid').checked&&$('leg0').innerText.includes('暂无可靠步行估计')&&!read('whu.courseTrial.v1',null)&&JSON.stringify(nowPlans())===doorPlans
+ })()`)
+ await check('exit timetable',`goBack()&&goBack()&&page==='lobby'`)
+ await pause(350)
+ await check('manual route preview keeps stair filter and disables start',`(()=>{
+  const old=$('locate').onclick
+  $('locate').onclick=()=>{}
+  try{enterFinder(byName('文理学部第五教学楼'))}finally{$('locate').onclick=old}
+  $('avoid').checked=true
+  manualStart(byName('文理学部第四教学楼'))
+  window.doorHistory=JSON.stringify(read('home.route',null))
+  return !selected&&!$('allowSteps').hidden&&$('findGo').hidden&&!!$('doorChoice').firstElementChild
+ })()`)
+ await shot('door-finder')
+ await check('finder round trip and explicit opt out',`(()=>{
+  $('doorChoice').firstElementChild.click()
+  if(!goBack()||page!=='geo'||!finder?.manual||!$('avoid').checked||!$('findGo').hidden||selected||JSON.stringify(read('home.route',null))!==doorHistory)return false
+  $('allowSteps').click()
+  return selected.stairs>0&&!$('avoid').checked&&!$('doorChoice').firstElementChild&&!$('findGo').hidden&&$('walkPlannerTiming').contains($('schedule'))
+ })()`)
+ await check('planner preview and false positive blocked',`(()=>{
+  $('walkTools').click();$('avoid').checked=true;recalc(false,null,false)
+  $('why').querySelector('.doorOffer').click()
+  if(!goBack()||page!=='geo'||selected||!$('guideStart').disabled||!$('avoid').checked)return false
+  $('target').value='老图书馆';recalc(false,null,false)
+  return !$('why').querySelector('.doorOffer')&&JSON.stringify(nowPlans())===doorPlans
+ })()`)
+ await send('Browser.close');return
+}
 if(flags.includes('--field-review')){
  await size(320,720)
  await check('invalid data is distinct from absent data',`write('lx.badFixture',null);read('lx.badFixture',[],null)===null&&read('lx.badFixture',42)===42&&(removeLocal('lx.badFixture'),read('lx.badFixture',42,null)===42)`)
  if(flags.includes('--pages'))await run(`localStorage.setItem('lx.shadePairs.v1','["other app"]');true`)
- await check('route review begins empty',`$('buildingEntry').click();document.querySelector('[data-btab=trip]').click();document.querySelector('.bvRoute').click();$('walkTiming').open=true;$('walkReview').hidden`)
+ await check('route review begins empty',`$('buildingEntry').click();document.querySelector('[data-btab=trip]').click();document.querySelector('.bvRoute').click();$('walkTiming').open=true;$('walkReview').hidden&&$('walkTiming').tagName==='DETAILS'&&!!$('walkPlannerTiming')&&document.querySelectorAll('#walkTiming').length===1`)
  await pause(200)
  await check('indoor time excluded, return direction locked',`(()=>{
   const real=Date.now

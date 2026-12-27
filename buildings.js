@@ -102,6 +102,44 @@ const CampusBuildings=(()=>{
   }
   return {days,total,complete}
  }
- return {list,search,gap,samples,sun,walk,week}
+ // Only offer a separate inspection when the normal stair filter disconnects
+ // a route. Never move a map pin or a GPS fix to a different door.
+ function alternative(engine,catalog,from,to,speed){
+  const valid=p=>p&&Number.isInteger(p.id)&&engine.pts[p.id]
+  if(!valid(from)||!valid(to)||from.id===to||!Number.isFinite(speed)||speed<=0)return
+  function options(p){
+   const choices=[{id:p.id,p}]
+   const x=catalog.find(x=>x.name===p.n&&(p.way===x.id?x.node===p.id:x.poi?.id===p.id))
+   if(!x)return choices
+   for(const [way,node,type,id,xy] of x.doors){
+    if(way!==x.id||!['main','yes'].includes(type)||!engine.pts[id]||!Number.isInteger(node)
+     ||engine.pts[id][0]!==xy[0]||engine.pts[id][1]!==xy[1]||choices.some(y=>y.id===id))continue
+    if(catalog.some(y=>y!==x&&y.doors.some(d=>d[3]===id)))continue
+    const dx=xy[0]-engine.pts[p.id][0],dy=xy[1]-engine.pts[p.id][1]
+    if(!dx&&!dy)continue
+    const dir=['东','东南','南','西南','西','西北','北','东北'][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8]
+    choices.push({id,p,x,node,dir,offset:Math.round(Math.hypot(dx,dy))})
+   }
+   return choices
+  }
+  const starts=options(from),ends=options(to)
+  if(starts.length+ends.length===2)return
+  let best
+  for(const a of starts){
+   const {dist,prev}=engine.solve(a.id,0,true)
+   if(a.id===from.id&&Number.isFinite(dist[to.id]))return
+   for(const b of ends){
+    const changes=Number(!!a.x)+Number(!!b.x),length=dist[b.id]
+    if(!changes||!Number.isFinite(length)||length<=0)continue
+    if(best&&(best.changes<changes||best.changes===changes&&best.length<=length))continue
+    const path=[]
+    for(let k=b.id;k!==-1;k=prev[k])path.push(k)
+    if(path.at(-1)!==a.id)continue
+    best={a,b,changes,path:path.reverse(),length,minutes:Math.ceil(length/speed),speed}
+   }
+  }
+  return best
+ }
+ return {list,search,gap,samples,sun,walk,week,alternative}
 })()
 if(typeof module!=='undefined')module.exports=CampusBuildings

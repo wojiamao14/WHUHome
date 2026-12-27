@@ -77,7 +77,7 @@
  }
  function summary(x){
   if(x.overlap)return '重叠 '+x.overlap+' 分钟'
-  if(x.slack==null)return x.a.place&&x.b.place?'未找到可走路线':'地点待确认'
+  if(x.slack==null)return x.a.place&&x.b.place?'默认点之间未找到路线':'地点待确认'
   if(x.slack<0)return '预计差 '+(-x.slack)+' 分钟'
   return (x.slow<0?'慢走可能赶不上，':'')+'预计余 '+x.slack+' 分钟'
  }
@@ -100,7 +100,10 @@
    ${x.overlap?'请调整上课时段。':`课间 ${x.gap} 分钟。${x.slack==null?'暂无可靠步行估计。':`${route?'约 '+Math.round(x.distance)+' 米，步行 '+x.walk+' 分钟':'同楼换教室'}，进出楼预留 ${state.buffer} 分钟，提前 ${state.early} 分钟到。`}`}
    ${route?'<div class="classPair"><button class="trMap">在地图查看</button><button class="trShade">比较遮阴</button></div><p role="status"></p>':''}`
   el.querySelector('select').onchange=e=>leg(i,+e.target.value)
-  if(!route)return
+  if(!route){
+   if(state.avoid&&!x.overlap&&x.a.place&&x.b.place)window.buildingView?.offer(el,x.a.place,x.b.place,state.speed,x.gap-state.buffer-state.early)
+   return
+  }
   const depart=x.a.until+Math.floor(state.buffer/2)*60000
   el.querySelector('.trMap').onclick=e=>{
    classOrigin={button:e.currentTarget,y:scrollY,trial:true}

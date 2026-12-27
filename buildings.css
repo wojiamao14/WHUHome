@@ -77,3 +77,10 @@
 #pairPanel .primary{margin:14px 0;width:100%;min-height:46px}
 #pairRecords>div,.pairRound{border-bottom:1px solid #dbe8e1;padding:6px 0}
 #pairStatus:empty{display:none}
+
+#doorChoice:empty{display:none}
+#findDock .doorOffer,#why .doorOffer,#buildingPage .doorOffer,#trialPane .doorOffer{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:46px;margin-top:8px;padding:8px 12px;font-size:14px;font-weight:650;text-align:left;background:#e1efe7;color:#105648;border:0;border-radius:12px}
+.doorOffer:after{content:'›';font-size:20px}
+.bBlocked{font-size:14px;line-height:1.6;margin-top:12px}
+#doorOverview{height:310px}
+.bvCard canvas[id^=doorInset]{height:215px}

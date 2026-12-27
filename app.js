@@ -726,7 +726,8 @@ function renderRoutes(reset,persist=true){
  if(guideActive){guideRoute=selected;if(guideRoute&&guideLastXY&&!nav?.stale){nav.m=guideOf().measure(selected);guidePaint(guideLastXY,guideLastAcc)}else if(!guideRoute)guideStop()}
  $('notice').textContent=''
  if(!selected){
-  $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':'排除已标台阶后没有连通路线。请改选地点或检查筛选条件。'
+  $('why').textContent=a.id===b.id?'起终点相同，请更换一个地点。':$('avoid').checked?'避开已标台阶后，默认点之间没有连通路线。':'暂未找到连通路线。'
+  if(!finder&&$('avoid').checked)window.buildingView?.offer($('why'),a,b,speed)
   timing();return
  }
  if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
@@ -876,7 +877,7 @@ const routeDock=$('findDock'),routeTray=$('routeTray'),routeDetails=$('routeDeta
 const plannerParts=['.settings','#notice','#schedule','#leave','#add','#why','.plot'].map((selector,i)=>{
  const el=document.querySelector(selector),anchor=document.createComment(selector)
  el.before(anchor)
- return {el,anchor,slot:$(i===0?'walkSettings':i<5?'walkTiming':'walkTerrain')}
+ return {el,anchor,slot:$(i===0?'walkSettings':i<5?'walkPlannerTiming':'walkTerrain')}
 })
 function movePlanner(inside){
  for(const {el,anchor,slot} of plannerParts){
@@ -1019,7 +1020,9 @@ function finderStatus(message){
  $('geo').classList.toggle('hasRoutes',ready)
  $('routeTray').hidden=!ready
  $('routeChoices').replaceChildren()
- $('allowSteps').hidden=!(start&&goal&&start.id!==goal.id&&!selected&&$('avoid').checked)
+ $('allowSteps').hidden=!(start&&goal&&start.id!==goal.id&&!selected&&!pending&&$('avoid').checked)
+ $('doorChoice').replaceChildren()
+ if(!$('allowSteps').hidden)window.buildingView?.offer($('doorChoice'),start,goal,+$('speed').value)
  if(ready)drawChoices()
 }
 function manualName(){return finder?.manual&&finder.start?finder.start.n:'我的位置'}
@@ -1104,7 +1107,7 @@ function chooseDestination(p){
  try{recalc()}finally{openingMap=false}
  if(!selected){
   if(p.id!==f.start.id&&$('avoid').checked){
-   finderStatus('避开已标台阶后没有连通路线。')
+   finderStatus('避开已标台阶后，默认点之间没有连通路线。')
    return
   }
   finderStatus(p.id===f.start.id?'你已在目的地附近':'暂无可用路线，请更换起点或终点')
