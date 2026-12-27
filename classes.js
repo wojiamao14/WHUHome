@@ -7,10 +7,10 @@
  const id=()=>String(Date.now())+String(++serial%10000).padStart(4,'0')
  const overlap=(p,q)=>p.at<endOf(q)&&q.at<endOf(p)
  const building=p=>places.find(x=>x.id===p.placeId)
+ const matchRoom=CourseRooms.index(places)
  function match(room){
   if(!room)return
-  if(!engine)engine=createSense(DATA)
-  return places.find(p=>p.n===room)||engine.parse(room).matches[0]
+  return matchRoom(room,true)
  }
  let selected=mid(Date.now()),all=false
  const act=(el,label,fn,cls='')=>{

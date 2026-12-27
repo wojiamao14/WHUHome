@@ -94,6 +94,7 @@ function proceed(k){
 function goBack(){
  if($('courseView').open){$('courseView').close();return true}
  if(modal.open){const back=$('backToAdvice');if(back)back.click();else modal.close();return true}
+ if(page==='classesPage'&&window.leaveTrial?.())return true
  if(page==='geo'&&mapUI?.cancelVerify())return true
  if(page==='reader'){
   if(!frame?.contentWindow?.goBack?.())readerAction('back')
@@ -358,7 +359,7 @@ function openGeo(plan){
   $('avoid').checked=trip.avoid===true
   currentMode=[0,1,2].includes(trip.mode)?trip.mode:0
   $('arrival').value=cn(plan.resume?Math.ceil((Date.now()+3600000)/900000)*900000:plan.until)
-  answer(plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
+  answer(plan.trial?'试排路线，'+stamp(plan.at)+' 出发。请核对楼门与步行时间。':plan.resume?'已恢复上次路线，请确认到达时间。':'已按日程恢复路线。原定 '+stamp(plan.at)+' 出发，'+stamp(plan.until)+' 到达。')
  }else if(plan){
   $('arrival').value=cn(plan.at)
   let p=places.find(x=>x.id===plan.placeId)||engine.parse(plan.name).matches.pop()
@@ -372,8 +373,8 @@ function openGeo(plan){
  }else if(!$('arrival').value||arrival()<=Date.now()){
   $('arrival').value=cn(Math.ceil((Date.now()+3600000)/900000)*900000)
  }
- openingMap=!plan||!!plan.gap||!!classOrigin?.courseId
- try{recalc(true,plan?.gap?plan.at:null,true,plan?.gap?plan:null)}finally{openingMap=false}
+ openingMap=!plan||!!plan.trial||!!plan.gap||!!classOrigin?.courseId
+ try{recalc(true,plan?.gap||plan?.trial?plan.at:null,!plan?.trial,plan?.gap?plan:null)}finally{openingMap=false}
 }
 function showPoint(p){
  if(finder){
@@ -742,6 +743,7 @@ function sameJourney(q,p){
 function timing(){
  $('add').disabled=true;routePlan=null;$('notice').textContent=''
  if(!selected){$('leave').textContent='';return}
+ if(classOrigin?.trial){$('leave').textContent='试排预览，不写入日程';return}
  const at=arrival(),now=Date.now()
  if(!Number.isFinite(at)){$('leave').textContent='请选择有效到达时间。';return}
  const minutes=engine.estimate(selected,+$('speed').value),leave=at-(minutes+Number($('buffer').value))*60000

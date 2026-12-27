@@ -1,0 +1,44 @@
+#trialOpen{margin-top:8px;background:#105648;color:white;display:flex;gap:9px;align-items:center;padding:12px 14px;border-radius:16px;width:100%;min-height:54px;font-size:14px}
+#trialOpen svg{width:18px;height:18px}
+#trialOpen span{margin-left:auto;font-size:12px;color:#e1eee8}
+#trialPane{color:#123e35;overflow-wrap:anywhere;line-height:1.55}
+#trialPane [hidden]{display:none!important}
+#trialPane h2{font-size:17px}
+#trialPane .trHero{padding:18px;border-radius:20px;background:#105648;color:white;margin:8px 0 14px}
+#trialPane .trHero h2{font-size:25px;line-height:1.3;color:white;margin:10px 0 6px}
+.trHero p,.trHero small{font-size:13px;color:#daeee6;margin:4px 0}
+.trActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.trActions button,#trClear{min-height:44px;padding:8px 12px;border-radius:14px;font-size:14px;background:white;color:#115448;font-weight:600}
+.trActions button+button{color:white;background:#ffffff1a}
+#trialPane summary{cursor:pointer;min-height:44px;line-height:1.65;box-sizing:border-box;padding:10px 0;font-size:15px;font-weight:600}
+#trialPane details.classCard{padding-block:6px}
+#trialPane details[open].classCard{padding-bottom:16px}
+#trialPane details label{display:grid;font-size:14px;line-height:1.7;margin:6px 0;min-width:0}
+#trialPane select{width:100%;max-width:100%;min-width:0;border:1px solid #cbdfd4;background:#f8fbf9;color:#17493f;border-radius:12px;padding:8px;min-height:44px;font-size:15px}
+#trialPane .trCheck{display:flex;align-items:center;gap:10px;min-height:44px}
+#trialPane .trCheck input{width:19px;height:19px;min-height:0;flex:none;accent-color:#105648}
+.trStats{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.trStats :is(td,th){padding:8px 3px;border-bottom:1px solid #eaf0ec}
+.trStats :is(td,th):first-child{text-align:left;width:47%}
+#trialPane button[aria-pressed=true]{background:#105648;color:white}
+.trLeg{padding:6px 0;border-top:1px solid #eaf0ec;font-size:14px}
+.trLeg summary small,.trExtra small{display:block;color:#526b63;font-weight:400;font-size:13px;margin:5px 0}
+.trLeg summary span{font-size:14px}
+.trLeg .classPair{margin:12px 0}
+.trExtra{padding:8px 0;border-top:1px solid #eaf0ec}
+.trExtra button{margin-left:10px}
+.trExtra small{max-height:140px;overflow:auto}
+#trialPane #trHint,#trialPane #trError{margin:0;color:#9c391d}
+#trClear{width:100%;color:#7b3324}
+@media(max-width:370px){#trialPane .headGeo button{padding:4px 8px;font-size:13px}#trialPane .headGeo h1{font-size:17px}#trialOpen{gap:5px;padding-inline:9px}#trialOpen span{font-size:11px}}
+
+.trSwitch{background:#dfece5;border-radius:15px;padding:4px;gap:4px}
+.trSwitch button{min-height:44px;border-radius:12px;color:#105648;font-weight:600}
+#trialPane .trLeg summary{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}
+#trialPane .trLeg summary::-webkit-details-marker{display:none}
+.trLeg summary b,.trLeg summary small:first-of-type{grid-column:1/-1}
+.trLeg summary small:last-child{font-size:12px}
+.trLeg summary b::after{content:'⌄';float:right;color:#467362}
+.trLeg[open] summary b::after{content:'⌃'}
+
+.trList{max-height:35vh;overflow:auto;overscroll-behavior:contain}

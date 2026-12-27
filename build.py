@@ -15,6 +15,8 @@ run('node','twin.test.cjs')
 run('node','campus.test.cjs')
 run('node','forecast.test.cjs')
 run('node','sync.test.cjs')
+run('node','course-rooms.test.cjs')
+run('node','trial.test.cjs')
 root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
 tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
 def java(j,*a):run(jdk/'java.exe','-jar',tools/'lib'/j,*a)

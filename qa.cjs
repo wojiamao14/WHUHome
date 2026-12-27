@@ -216,6 +216,13 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy){
   localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]))
   return !nowPlans().length&&write('lx.walkPrefs.v1',{detour:10,effort:5})&&!localStorage.getItem('lx.walkPrefs.v1')&&!!localStorage.getItem('whuhome.web.lx.walkPrefs.v1')
  })()`)
+ await check('published course simulator',`(()=>{
+  $('classEntry').click();$('trialOpen').click();$('trDemo').click()
+  const risk=$('trialPane').innerText.includes('8 次预计赶不上')
+  document.querySelector('[data-side=B]').click()
+  return risk&&$('trialPane').innerText.includes('预计余 7 分钟')&&goBack()&&goBack()&&
+   page==='lobby'&&!nowPlans().length&&!read('whu.courseTrial.v1',null)
+ })()`)
  await check('save local preference',`(()=>{
   $('openFuture').click();$('cfPrefs').click()
   $('shadeLimit').value='20';$('slopeWeight').value='30';$('walkForm').requestSubmit()
@@ -271,6 +278,32 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--trial')){
+ await size(320,720)
+ await check('enter trial',`$('classEntry').click();$('trialOpen').click();!!$('trDemo')&&$('classMain').hidden`)
+ await check('alternate weeks',`$('trDemo').click();$('trialPane').innerText.includes('8 次预计赶不上')&&document.body.scrollWidth<=320`)
+ await shot('trial-demo')
+ await check('switch plan',`document.querySelector('[data-side=B]').click();document.querySelector('.trLeg summary').click();$('trialPane').innerText.includes('预计余 7 分钟')`)
+ await pause(150)
+ await check('change occurrence',`let sel=$('leg0').querySelector('select');sel.selectedIndex=7;sel.dispatchEvent(new Event('change'));$('leg0').querySelector('select').value==='7'`)
+ await run("document.querySelector('.trShade').click()")
+ await pause(650)
+ await check('dated shade estimate',`$('leg0').innerText.includes('直晒')&&document.body.scrollWidth<=320`)
+ await check('route and return',`document.querySelector('.trMap').click();page==='geo'&&$('origin').value==='文理学部第五教学楼'&&$('target').value==='信息学部1号教学楼'&&goBack()&&!$('trialPane').hidden&&$('leg0').querySelector('select').value==='7'`)
+ await check('no demo writes',`$('trSave').click();!nowPlans().length&&!read('whu.courseTrial.v1',null)&&goBack()&&goBack()&&page==='lobby'`)
+ await size(390,844)
+ await check('real calendar isolated',`window.testClass={id:'original',name:'必修',courseSeries:'g',schoolTerm:'2027-06-21',location:'文理教五',at:Date.parse('2027-06-21T08:00:00+08:00'),until:Date.parse('2027-06-21T09:35:00+08:00'),notified:true};write('whu.plans',[testClass]);$('classEntry').click();$('trialOpen').click();$('trAdd').click();$('trName').value='试排课';$('trLocation').value='三教';$('trWeeks').value='1';$('trFrom').value='09:45';$('trTo').value='11:25';$('trCommit').click();$('trialPane').innerText.includes('未识别')`)
+ await check('resolve ambiguous classroom',`let room=document.querySelector('[data-room="1"]');room.value='2679';room.dispatchEvent(new Event('change'));$('trialPane').innerText.includes('预计差 13 分钟')`)
+ await check('lock and replace',`document.querySelector('[data-repl]').click();!document.querySelector('.trLeg')&&nowPlans()[0].notified`)
+ await check('save and reopen',`$('trSave').click();goBack();$('trialOpen').click();read('whu.courseTrial.v1',{}).extras.length===1&&document.querySelector('[data-repl]').checked`)
+ await check('reconcile changes',`goBack();write('whu.plans',[{...testClass,name:'新课'}]);$('trialOpen').click();!!$('trReview')&&($('trReview').click(),!document.querySelector('[data-repl]').checked)`)
+ await check('paste and conflict',`$('trAdd').click();$('trMode').value='paste';$('trMode').dispatchEvent(new Event('change'));$('trText').value='实验,2027-06-21,08:10,08:40,信部一教';$('trCommit').click();$('trialPane').innerText.includes('1 次时间冲突')`)
+ await shot('trial-conflict')
+ await check('skip single lesson in both drafts',`document.querySelector('[data-omit]').click();!$('trialPane').innerText.includes('1 次时间冲突')&&nowPlans().length===1`)
+ await check('check timetable slot reuse',`write('whu.syncPrefs',{monday:'2027-06-21',times:{2:['08:50','09:35']}});$('trAdd').click();$('trStartSlot').value='2';$('trStartSlot').onchange();$('trFrom').value==='08:50'&&goBack()`)
+ await check('clear only draft',`$('trClear').click();$('trClear').click();!read('whu.courseTrial.v1',null)&&nowPlans().length===1&&nowPlans()[0].notified&&nowPlans()[0].name==='新课'&&goBack()&&goBack()&&page==='lobby'`)
+ await send('Browser.close');return
+}
 if(flags.includes('--trip-input')){
   let taps=0,swipes=0
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2})
