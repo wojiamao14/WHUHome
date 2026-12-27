@@ -10,7 +10,8 @@ def page_bytes():
     src=src.replace(base64.b64encode(luo),base64.b64encode(luo.replace(b"'whu.'+k",b"'whuhome.web.whu.'+k")))
     for method in ('getItem','setItem','removeItem'):
         token=('localStorage.'+method+'(k').encode()
-        assert src.count(token)==1
+        if src.count(token)!=1 or src.count(token[:-1])!=1:
+            raise ValueError("Use the shared read/write/removeLocal helpers for Pages storage: "+method)
         src=src.replace(token,token[:-1]+b"'whuhome.web.'+k")
     return src
 

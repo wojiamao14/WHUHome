@@ -57,3 +57,23 @@
 #walkTiming small{display:block;margin:0 0 10px}
 #walkTiming #wtReset{background:transparent;color:#904333}
 #walkTiming .timerFields label:last-child{grid-column:1/-1}
+
+#walkReview{background:#eff6f1;border-radius:14px;padding:4px 12px 10px;font-variant-numeric:tabular-nums}
+#walkReview div{padding:10px 0}
+#walkReview div+div,#bNotes .bvReading{border-top:1px solid #dbe8e1}
+#walkReview b,#bNotes b{color:#17483b;font-size:14px}
+#walkReview span{float:right;font-size:13px}
+#bNotes b{display:block;margin:3px 0}
+#bNotes .bvReading{padding:8px 0}
+#bNotes button,#pairRecords button{flex:none;min-height:44px;color:#973424;background:none}
+#pairPanel{font-size:14px;color:#183f36;line-height:1.6;border-top:1px solid #dbe8e1;margin-top:10px}
+#pairPanel summary{font-weight:650;cursor:pointer;padding:12px 0}
+#pairPanel small{display:block;color:#496057;margin-top:4px}
+#pairPanel label{display:block;font-size:13px;margin:8px 0;min-width:0}
+#pairPanel input:not([type=checkbox]){box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:7px;background:#f0f6f3;color:#173d35;font-size:14px;border:1px solid #dbe6df;border-radius:10px;display:block}
+#pairPanel .pairConfirm{display:flex;align-items:center;gap:8px;min-height:44px}
+#pairPanel input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:#105648}
+.pairRound>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#pairPanel .primary{margin:14px 0;width:100%;min-height:46px}
+#pairRecords>div,.pairRound{border-bottom:1px solid #dbe8e1;padding:6px 0}
+#pairStatus:empty{display:none}

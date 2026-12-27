@@ -37,6 +37,7 @@ const WalkTiming=(()=>{
     text+='<button id="wtSave" class="bvPrimary">'+(done?'保存分段用时':'只保存到楼门')+'</button>'
    }
    if(started)text+='<button id="wtReset">放弃本次计时</button>'
+   $('wtDirection').disabled=started
    body.innerHTML=text
    if(started&&!done){tick();interval=setInterval(tick,1000)}
    const status=$('wtStatus')

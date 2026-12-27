@@ -579,7 +579,16 @@ function campusMap(m,data,onPoint){
  }
  function showChecks(){
   const rows=checks(),diff=r=>(r.seen==='sun')!==(r.expected==='sun')
-  openSheet('遮阴记录','<p>'+ (rows.length?'本机共 '+rows.length+' 条，其中 '+rows.filter(diff).length+' 条遮挡判断不同。只比较有无遮挡，不评估来源是否正确。':'暂无记录。白天在现场点「现场核验遮阴」，再点地图上的所选路线。')+'</p><div id="checkRows"></div><small id="checkStatus">记录只用于个人对照，不影响选路。</small>')
+  const exposed=rows.filter(r=>diff(r)&&r.seen==='sun').length
+  openSheet('遮阴记录','<p>'+ (rows.length?'现场选点 '+rows.length+' 次。预计有阴影却直晒 '+exposed+' 次，预计直晒却有阴影 '+(rows.filter(diff).length-exposed)+' 次。只比较有无遮挡。':'暂无单点记录。白天在现场可点选路线核验遮阴。')+'</p><div id="checkRows"></div><small id="checkStatus">记录只用于个人对照，不影响选路。</small>')
+  const mount=document.createElement('div')
+  $('checkRows').before(mount)
+  const base=routes[0],shade=routes.find(r=>r.modes.includes(1)),speed=+$('speed').value
+  const first=Date.parse($('cfDate').value+'T00:00:00+08:00')+(+$('cfSlider').value)*60000
+  FieldReviewUI.shade(mount,{base,shade,speed,first,
+   active:()=>routes[0]===base&&routes.includes(shade)&&speed===+$('speed').value,
+   project:at=>[base,shade].map(r=>forecast.estimate(r.path,pts,at,speed,'remote'))
+  })
   rows.forEach((r,i)=>{
    const row=document.createElement('div')
    row.innerHTML='<span><strong>'+(diff(r)?'遮挡不符':'遮挡一致')+'</strong><small>'+cn(r.at).replace('T',' ')+'</small>估计'+esc(shadeNames[r.expected])+' · 现场'+esc(shadeNames[r.seen])+'</span><button>删除</button>'
@@ -728,10 +737,15 @@ function campusMap(m,data,onPoint){
    const shade=choices.find(x=>x.shadeMode)
    const baseline=shade===current?choices[0]:current
    const gain=shade&&Math.round(shade.q.covered/shade.q.length*100)-Math.round(baseline.q.covered/baseline.q.length*100)
-   if(q.day&&shade&&gain>0){
+   if(q.day&&shade&&shade!==baseline){
     const delta=Math.round(shade.q.length-baseline.q.length)
-    tips.push((shade===current?'比最短路':'选「遮阴」')+(delta>0?'多走 '+delta+' 米，':delta<0?'少走 '+(-delta)+' 米，':'')+'遮阴多 '+gain+' 个百分点')
-   }else if(q.day&&shade===current)tips.push('当前路线已是候选中遮阴占比最高的走法')
+    tips.push((shade===current?'比最短路':'选「遮阴」')+(delta>0?'多走 '+delta+' 米，':delta<0?'少走 '+(-delta)+' 米，':'')+(gain===0?'遮阴占比相近':'遮阴'+(gain>0?'多 ':'少 ')+Math.abs(gain)+' 个百分点'))
+    const span=FieldReview.delta(baseline.q,shade.q)
+    if(span){
+     const amount=(a,b)=>b-a<=5?'约 '+Math.round((a+b)/2)+' 米':'约 '+a+' 至 '+b+' 米'
+     tips.push(span[0]>0?'预计少晒'+amount(...span):span[1]<0?(gain>0?'但预计反而多晒':'预计多晒')+amount(-span[1],-span[0]):'直晒距离差异不明确')
+    }
+   }else if(q.day&&shade===current)tips.push('遮阴路线与最短路重合')
    else if(best&&q.energy!==null&&q.energy-best.q.energy>=2)tips.push('换「'+best.label+'」直射量约少 '+(q.energy-best.q.energy)+' Wh/㎡')
    else if(gentle&&q.climb-gentle.q.climb>=3)tips.push('换「'+gentle.label+'」少爬约 '+(q.climb-gentle.q.climb)+' 米')
    if(!q.day)tips.push('夜间请结合照明和开放情况选路')

@@ -175,3 +175,10 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 [发布记录](https://github.com/wojiamao14/WHUHome/actions/runs/52134852160)对应 87e6d8d。python verify_release.py --online 通过，网页、APK、扩展与本地文件逐字节一致。网页 SHA-256 为 `5c6b7fc308e5a951723a3c1f5b028f84edf042e3318447b2b508aeac0557899a`，APK 为 `f1ac3d9593a9adb67fd6b590730f0e9186b638effc17ff9f429ba3f2aea2182b`。
 
 首次公开环境测试在强制刷新后等待 1.25 秒即访问尚未初始化的页面，导致测试中断。改为确认文档已替换、版本一致且消息模块已加载。node qa.cjs --pages --contest-clocks --no-shots 和对应 --native 复测均通过，含课程返回、刷新后合并和已读状态。此次只改验收等待条件，产品文件未变。
+
+## 2.16.0（33）个人用时和遮阴对照
+
+- node field-review.test.cjs 通过。检查楼间与室内分离、同向同时段分组、中位数、恰好 180 秒和 181 秒、绕行、错误入口、旧记录、重复和非法时刻。另测遮阴占比提升但直晒变长、无日光、交换后结论反转、两轮间隔、误差边界、云遮及未判定路段。
+- node qa.cjs --field-review --no-shots 和追加 --native 通过。隔离数据验证计时锁定方向、并发删除保护、旧入口返回、选中路线保留、无记录不写入、对照输入校验、去重和删除。网页 320 像素布局已截图检查。--buildings 和模拟安卓 --future 回归通过。
+- 网页 --core、--cross、--trip-privacy 和 python scan.test.py 通过。首次发布准备检查发现遮阴记录直接读取存储会绕过网页应用隔离，已统一使用公共读写方法，并将隔离检查提前到安卓签名前。python build.py、python verify_release.py --stage 和 --ui --rollback 通过。升级与回退中额外检查单点遮阴、两条路线对照和竞赛开关的保留。
+- 本次仅使用隔离测试数据和本地页面演练。未以合成记录替代计划中的 32 次现场通行、12 组独立遮阴验证、真实学生反馈和安卓真机验收，不修改公共推荐或主动推送。

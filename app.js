@@ -5,7 +5,12 @@ const icon=k=>'<svg class="ico" aria-hidden="true"><use href="#'+k+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i))
 $('rings').innerHTML=Array.from({length:12},(_,i)=>'<path d="M'+(255+i*12)+' -15 C'+(306+i*14)+' 91 '+(314+i*8)+' 57 '+(329+i*12)+' 207" fill="none" stroke="#efffcb" opacity=".14"/>').join('')
 $('pines').innerHTML=Array.from({length:26},(_,i)=>'<use href="#pl" transform="translate('+(i<13?281+i*9:505+i*9)+' '+(212+Math.sin(i*13)*17+(i<13?i:-i+23)*1.5)+') scale('+(1.1+(i%3)/2)+')"/>').join('')
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+const read=(k,d,invalid=d)=>{
+ try{
+  const raw=localStorage.getItem(k)
+  return raw===null?d:JSON.parse(raw)??invalid
+ }catch{return invalid}
+}
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const removeLocal=k=>localStorage.removeItem(k)
 const pad=x=>String(x).padStart(2,'0')

@@ -152,6 +152,9 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrad
     const before=JSON.parse(sessionStorage.getItem('before'))
     const newer={
      'lx.classReceipts.v1':[{id:'702',due:Date.now()-60000,at:Date.now(),condition:1,answer:'late'}],
+     'lx.contestCompare.v1':true,
+     'lx.shadeChecks.v1':[{at:Date.now()-600000,expected:'sun',seen:'tree'}],
+     'lx.shadePairs.v1':[{date:'2026-12-21',hour:10,speed:72,error:12,rounds:[{a:160,b:60,range:[20,22]},{a:125,b:44,range:[14,17]}]}],
      'lx.building.notes.v1':[{way:104218610,to:2679,at:cn(Date.now()),what:'测试计时',timing:{out:null,walk:300,inside:null,total:300,rev:false,estimate:6}}]
     }
     sessionStorage.setItem('expected',JSON.stringify({...before,...newer}))
@@ -358,6 +361,65 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--field-review')){
+ await size(320,720)
+ await check('invalid data is distinct from absent data',`write('lx.badFixture',null);read('lx.badFixture',[],null)===null&&read('lx.badFixture',42)===42&&(removeLocal('lx.badFixture'),read('lx.badFixture',42,null)===42)`)
+ if(flags.includes('--pages'))await run(`localStorage.setItem('lx.shadePairs.v1','["other app"]');true`)
+ await check('route review begins empty',`$('buildingEntry').click();document.querySelector('[data-btab=trip]').click();document.querySelector('.bvRoute').click();$('walkTiming').open=true;$('walkReview').hidden`)
+ await pause(200)
+ await check('indoor time excluded, return direction locked',`(()=>{
+  const real=Date.now
+  let clock=real()-1020000
+  try{
+   Date.now=()=>clock
+   $('wtDirection').selectedIndex=1
+   $('wtStart').click();if(!$('wtDirection').disabled)return false
+   clock+=120000;$('wtExit').click();clock+=720000;$('wtEntry').click();clock+=180000;$('wtFinish').click()
+   document.querySelectorAll('.timerFields select').forEach(s=>s.selectedIndex=1)
+   $('wtSave').click();$('walkTiming').open=false
+   $('walkReview').scrollIntoView()
+   return !$('wtDirection').disabled&&$('walkReview').innerText.includes('返程，普通时段')&&$('walkReview').innerText.includes('楼间实走 12 分')&&$('bNotes').innerText.includes('预计')&&document.body.scrollWidth<=320
+  }finally{Date.now=real}
+ })()`)
+ await shot('walk-review')
+ await check('concurrent update not lost, deletion rebuilds',`(()=>{
+  const key='lx.building.notes.v1',[n]=read(key,[])
+  write(key,[{...n,at:cn(Date.now()),timing:{...n.timing,fields:['普通时段','晴','没有台阶','临时绕行']}},n])
+  $('bNotes').querySelector('button').click()
+  if(read(key,[]).length!==2||!$('walkReview').innerText.includes('未计入'))return false
+  $('bNotes').querySelector('button').click();$('bNotes').querySelector('button').click()
+  return $('walkReview').hidden&&!read(key,[]).length&&goBack()&&goBack()&&page==='lobby'
+ })()`)
+ await pause(400)
+ await check('future map offers two different walks',`weatherTried=Date.now();$('openFuture').click();$('cfDate').value='2026-12-21';$('cfSlider').value=900;$('cfSlider').oninput();$('cfSlider').onchange();window.pairPath=selected.path.join();$('cfChecks').click();$('pairPanel').open=true;!!$('pairForm')&&$('cfAdvice').innerText.includes('晒')`)
+ await check('no projection persistence',`$('pairForm')&&$('pairRecords').childElementCount===0&&read('lx.shadePairs.v1',[]).length===0`)
+ await check('paired round boundaries',`(()=>{
+  window.pairKey='lx.shadePairs.v1'
+  window.fillPair=()=>{
+   $('pairDate').value='2026-12-21';$('pairTime0').value='10:00';$('pairTime1').value='10:45'
+   $('pair0A').value=160;$('pair0B').value=60;$('pair1A').value=125;$('pair1B').value=44
+   $('pairError').value=12;$('pairClear').checked=true
+  }
+  fillPair()
+  $('pairClear').checked=false
+  if($('pairForm').checkValidity())return false
+  $('pairClear').checked=true;$('pairTime1').value='09:30';$('pairForm').requestSubmit()
+  return !read(pairKey,[]).length&&$('pairStatus').innerText.includes('同一天')&&modal.scrollWidth<=modal.clientWidth+1
+ })()`)
+ await shot('shade-pair')
+ await check('save private pair and prevent duplicates',`(()=>{
+  fillPair();$('pairForm').requestSubmit()
+  const list=read(pairKey,[])
+  if(list.length!==1||!FieldReview.valid(list[0])||/coords|path|origin|target|location|latitude|longitude|name|courseSeries/.test(JSON.stringify(list)))return false
+  fillPair();$('pairForm').requestSubmit()
+  return read(pairKey,[]).length===1&&$('pairStatus').innerText.includes('已保存')&&$('pairRecords').innerText.includes('最短路晒了')&&!read('lx.shadeChecks.v1',[]).length
+ })()`)
+ if(flags.includes('--pages'))await check('personal records isolated on Pages',`localStorage.getItem(pairKey)==='["other app"]'&&JSON.parse(localStorage.getItem('whuhome.web.'+pairKey)).length===1`)
+ await run("modal.scrollTop=0;true")
+ await shot('shade-result')
+ await check('remove pair and restore route',`goBack();$('cfChecks').click();$('pairPanel').open=true;$('pairRecords').querySelector('button').click();!read(pairKey,[]).length&&goBack()&&page==='geo'&&selected.path.join()===pairPath&&goBack()&&page==='lobby'`)
+ await send('Browser.close');return
+}
 if(flags.includes('--contest-clocks')){
  await size(320,720)
  await check('consent off, no new inbox items',`(()=>{
