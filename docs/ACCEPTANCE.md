@@ -190,3 +190,9 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - node qa.cjs --entrances --no-shots 和追加 --native 的模拟安卓用例通过。在 320 像素下验证楼栋、试排、目的地搜索与规划四个入口，检查返回时保留日期选择、动身条件、起终点、台阶开关及正式日程。原路线仍不通时导航按钮不可用。只有主动选择包含台阶的路线才关闭台阶过滤。
 - 首轮用例发现地图的出发时间栏和楼栋分段计时使用了相同标识。已拆开，增加同时存在时的唯一性和返回规划页的控件归属检查。网页 --field-review、--buildings、--trial、--core、--cross、--trip-privacy 均通过。
 - python scan.test.py、python build.py、python verify_release.py --stage 以及 --ui --rollback 均通过。原签名、内置资源、提醒、旧数据恢复和地图署名检查通过。没有真机、学生或新增现场样本。
+
+### 2.17.0 公开环境复核
+
+[1f2e512 发布记录](https://github.com/wojiamao14/WHUHome/actions/runs/52165565294)已完成。python verify_release.py --online 通过。网页、签名 APK 和扩展的公开下载与本地文件一致，APK SHA-256 为 `d97f44eee9e48544b838048569c9c5c8df28f340ae40764e18812a74f041a2bd`。node qa.cjs --pages --entrances --no-shots 和 --pages --field-review --no-shots 通过，含课表和地图返回、隔离数据读写和清除。
+
+复核试点清单时，发现部分宿舍仍沿用早期未接入的说法。已按楼栋目录区分地图标注入口、楼旁参考点和正式课表地点，追加七行试点表逐项核对，避免把路网点与已验证入口混为一谈。

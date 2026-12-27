@@ -92,3 +92,15 @@ const shared=JSON.parse(defaultNodes)
 shared.find(x=>x.node===6699).doors.push(shared.find(x=>x.node===3291).doors[1])
 assert.equal(B.alternative(engine,shared,five,four,72),undefined)
 console.log('Matched map doors, stair-free graph edges, both directions, stale data and isolated pins passed.')
+
+
+// Keep the pilot checklist in sync with the linked building catalog, not only the classroom POIs.
+const pilot=require('node:fs').readFileSync(require('node:path').join(__dirname,'docs','COURSE_PILOT.md'),'utf8')
+const matrix=pilot.split(/\r?\n/).filter(line=>/^\| [^|]+ \|\d+\|/.test(line))
+assert.equal(matrix.length,7)
+for(const line of matrix){
+ const [,label,way,node,offset,status]=line.split('|')
+ const x=B.search(list,label.trim())[0]
+ assert(x&&x.id===+way&&x.node===+node&&String(x.poi?.offset??'未知')===offset&&status.includes(x.basis),line)
+}
+console.log('Pilot reference nodes and entrance provenance match the current building catalog.')
