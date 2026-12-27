@@ -276,3 +276,9 @@ M09 尚待真实设备与校园现场核验，优先记录落叶与常绿树段�
 
 - 最终构建 275 组校园两段行程对照通过。node qa.cjs 和 --native 完整回归通过，另在两个环境复测 --gap、--map-gap、--gap-shade、--gap-study、--talks、--hours、--gap-time、--advice、--classes、--messages 和 --sections，均通过。安卓为 Edge 模拟接口，未进行实机安装。python verify_release.py --stage --ui 通过，签名与历史证书一致，内置页面与当前源码对应。WHU_REBUILD=1 独立解包重建与逐项对照通过，日志 delivery/v210-offline.log。
 - 发布页 SHA-256 为 a7579589433c3892e2f569c2f5f486d6fe6fc603fd6a95715af2308f5f949b58，APK 为 3c9e0da0425c82b3a433a2366b0fdc4bd2ae62e326d40536b7ba5a5a306a894b。推送后还需核对公开文件和线上首页问答。只发布这一版。M09 IN_PROGRESS，后续重点是现场实走和时段核验，未进入 M10/M11。
+
+## 2026-12-27 08:22 · 2.10.0 线上验收完成
+
+- 主分支已从 2d26e9e 正常推送至 987c680。python verify_release.py --online 通过，公开 HTML、签名 APK、同步扩展与本地逐字节一致。线上 [首页](https://wojiamao14.github.io/WHUHome/?v=2.10.0) 和 [安卓下载](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.10.0) 可用。node qa.cjs --pages --advice 直接访问生产站点，在独立临时浏览器里通过存储隔离、主动对照、日程变更、问答返回、320/390/768 宽度等检查。见 delivery/v210-online.log、delivery/v210-online-advice.log。
+- 补充 --reader、--weather-live、--feeds-live 均通过。检查时 181 条通知中 107 条带正文，237 条赛事目录正常加载，该批次抓取统计为 219 中 133，不能视为全部报名状态都已核实。固定校址天气可加载并推演明日中午。当前签名和线上产物已核对，勿重复发布。以上线上结果本地留档。
+- 余下时间适合做独立于发布的端到端验收，如线上两段跨地图行程、重载和过时回退、保存与取消、固定时间讲座和场馆限时，以及将验收结果与现场待核对点整理进本地交付目录 delivery/v210-offline。只修复已复现的实质问题，不新增功能或重复推送。08:55 以后按定时任务要求结束并删除该任务。
