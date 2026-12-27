@@ -830,6 +830,13 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 
 .messageRow .unreadText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .messageRow time:empty{display:none}
+
+#raceCourseCheck:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px;font-weight:600;color:#163c32;background:white;border-radius:16px;padding:14px;cursor:pointer}
+#raceCourseSummary{display:block;font-size:13px;font-weight:400;line-height:1.6;margin-top:5px;color:#516c60}
+#raceCourseToggle{appearance:none;padding:3px;flex:none;width:42px;height:26px;border-radius:16px;background:#c6d1cc;cursor:pointer}
+#raceCourseToggle:checked{background:#12755c}
+#raceCourseToggle:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white}
+#raceCourseToggle:checked:before{transform:translateX(16px)}
 .gapPage{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
 .gapForm{padding:18px;border-radius:20px;background:#fff;min-width:0}
 .gapForm h2{margin:0 0 4px;font-size:21px;letter-spacing:-.4px}
@@ -1218,12 +1225,13 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button><span>whuhome　2.14.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.15.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>
  <nav id="messageTabs" class="newsSwitch" aria-label="消息分类"></nav>
  <section id="promptCenter" hidden></section>
+ <label id="raceCourseCheck" hidden><span>核对竞赛截止与上课时间<small id="raceCourseSummary"></small></span><input type="checkbox" role="switch" id="raceCourseToggle"></label>
  <div id="messageTools"><span id="messageCount" role="status"></span><button id="revisionLog">变更记录</button><button id="unreadOnly" aria-pressed="false">只看未读</button></div>
  <section id="messageList" aria-label="消息列表"></section>
  <button id="moreMessages" hidden>加载更多</button>
@@ -5946,7 +5954,70 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
  setInterval(()=>{if(!document.hidden)tick()},1000)
  tick()
 })()
-</script><script>// Only reviewed university notices may be offered as upcoming events.
+</script><script>// Fixed primary-source decisions. No time imputed from a date or a personal alarm.
+const ContestClocks=(()=>{
+ const checked='2026-12-27'
+ const decisions=[
+  {id:'whu:2025:1:21',day:'2027-01-04',time:'12:00',stage:'花旗杯线上注册',
+   url:'https://citicup.scu.edu.cn/'},
+  {id:'whu:2025:2:21',day:'2027-01-29',time:'04:00',stage:'MCM / ICM 注册',
+   local:'2027-01-28T15:00:00-05:00',url:'https://www.contest.comap.org/undergraduate/contests/mcm/instructions.html'},
+  {id:'whu:2025:3:12',day:'2026-12-30',time:'24:00',stage:'数字孪生设计挑战赛正式报名，仅限预报名通过团队',
+   url:'https://12umic.hit.edu.cn/2026/1215/c20012a409384/page.htm'},
+  {id:'whu:2025:5:2',day:'2027-04-26',time:'14:00',stage:'蓝桥杯视觉艺术设计赛报名及交作品',
+   track:'视觉艺术设计赛 · 含交作品',url:'https://x-static.lanqiao.cn/upload/202610/courseimg/bba5ad62-84ee-40be-bb68-362924f64470.pdf#page=3'}
+ ]
+ function resolve(base,latest,nodes=[]){
+  const d=decisions.find(d=>d.id===base?.id)
+  if(!d||latest?.id!==base.id||latest.background||latest.name!==base.name||base.info!==latest.info)return
+  const track=d.track&&latest.tracks?.find(t=>t?.label===d.track)
+  if(d.track?track?.until!==d.day||track.time!==d.time:
+   latest.until!==d.day||!latest.notices?.some(n=>n.url===d.url))return
+  const at=Date.parse(d.day+'T'+d.time+':00+08:00')
+  if(!Number.isFinite(at)||d.local&&Date.parse(d.local)!==at)return
+  // A new cutoff, withdrawal or a conflicting time at the same source invalidates
+  // this comparison. Don't turn an automatic extraction into a verified time.
+  for(const n of nodes){
+   if(n.stale||/参考|转载|其他高校|往届/.test(n.scope))continue
+   if(/撤销|取消|另行通知|暂停|变更|调整|延期|延长/.test(n.quote)||n.kind==='延期截止')return
+   if(!['报名截止','作品提交'].includes(n.kind))continue
+   if(n.day!==d.day){
+    if(n.kind==='作品提交'&&!d.track)continue
+    if(d.track&&latest.tracks.some(t=>t.until===n.day))continue
+    return
+   }
+   const times=Array.from(String(n.quote||'').matchAll(/(\d{1,2})\s*[:：时点]\s*(\d{2})?/g),m=>m[1].padStart(2,'0')+':'+(m[2]||'00'))
+   if(n.time)times.push(n.time)
+   if(times.some(t=>t!==d.time))return
+  }
+  return {...d,at,checked}
+ }
+ function course(p){
+  return p&&p.id&&p.courseSeries&&!p.trial&&!p.draft&&!['demo','simulation','trial'].includes(p.sourceKind)
+    &&Number.isSafeInteger(p.at)&&Number.isSafeInteger(p.until)&&p.until>p.at&&p.until-p.at<=43200000
+ }
+ function match(clock,plans,now){
+  if(!clock||clock.at<=now)return []
+  return plans.filter(p=>course(p)&&p.at<=clock.at&&clock.at<p.until)
+   .sort((a,b)=>a.at-b.at)
+ }
+ // Retain the existing unread/read state. A comparison by itself never creates a badge.
+ function combine(rows,hits){
+  const moved=new Set(),top=[]
+  for(const hit of hits){
+   const row=rows.find(r=>r.alert?.id===hit.clock.id&&!moved.has(r))
+   if(row)moved.add(row)
+   top.push({...row,type:'contest',key:'clash:'+hit.clock.id,title:hit.title,read:row?row.read:true,at:hit.clock.at,
+    note:hit.note+(row?'。'+row.note:''),hit,open:hit.open})
+  }
+  return [...top,...rows.filter(r=>!moved.has(r))]
+ }
+ return {resolve,course,match,combine,decisions}
+})()
+if(typeof module!=='undefined')module.exports=ContestClocks
+
+;
+// Only reviewed university notices may be offered as upcoming events.
 // The extractor provides archival evidence, never independent confirmation.
 const CampusTalks=(()=>{
  const url=/^https:\/\/www\.whu\.edu\.cn\/info\/5231\/(\d+)\.htm$/
@@ -6869,6 +6940,13 @@ function paintGapStudy(row,saved,button,when,restore){
  const today=()=>LX.fmt(Date.now()).slice(0,10)
  function news(x){return feeds.get(x.id)}
  function liveNodes(x){return LX.liveNodes(news(x),live)}
+ function clockOf(x){
+  if(!ContestClocks.decisions.some(d=>d.id===x.id))return
+  return ContestClocks.resolve(DATA.signup.rows.find(f=>f.id===x.id),news(x),liveNodes(x))
+ }
+ function clockText(clock){
+  return clock.day+' '+clock.time+(clock.time==='24:00'?'（次日零点）':'')
+ }
 function nodesOf(x){
 const f=news(x)||{}
 return {f,...LX.contestDates(f,live)}
@@ -6878,6 +6956,8 @@ return {f,...LX.contestDates(f,live)}
   if(!f||!news(x))return ''
   const now=today()
   if(f.background)return '往届参考'
+  const clock=clockOf(x)
+  if(clock&&clock.at<=Date.now()&&!untils.some(d=>d>clock.day))return '本期已截止'
   if(f.tracks&&f.tracks.some(d=>d.until>=now))return '分赛道报名'
   if(untils.length){
    const future=untils.filter(d=>d>=now)
@@ -6963,6 +7043,9 @@ return {f,...LX.contestDates(f,live)}
  function signupView(x){
   const f=news(x)
   if(!f)return ''
+  const clock=clockOf(x)
+  const confirmed=clock?'<div class="lxRef"><b>'+esc(clock.stage)+'</b><p>'+esc(clockText(clock))+' 前完成（北京时间）</p><small>核对于 '+clock.checked+'，校内安排另查。</small>'+
+   '<a href="'+esc(clock.url)+'" target="'+(native?'_self':'_blank')+'" rel="noopener noreferrer">核对主办方时间表 ↗</a></div>':''
   const source=(item,label)=>{
    const href=LX.link(item.url)
    const title=esc(item.title)
@@ -6970,11 +7053,12 @@ return {f,...LX.contestDates(f,live)}
    return '<div class="lxRef"><small>'+esc(label)+' · '+esc(new URL(item.url).hostname)+'</small>'+link+'</div>'
   }
   return '<section class="lxNews"><b>'+esc(phase(x))+'</b><small>资料更新至 '+DATA.signup.asOf+'</small>'+
-   (f.until?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
-   (f.tracks||[]).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
+   confirmed+
+   (f.until&&!clock?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
+   (f.tracks||[]).filter(t=>!clock||clock.track!==t.label).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
    liveView(x)+
    LX.liveLinks(f,live).map(s=>source(s,(s.stale?'上次发现':'自动发现')+' · 请核对赛区')).join('')+
-   '<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>'+
+   (clock&&!clock.track?'':'<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>')+
    f.notices.map(s=>source(s,s.scope+(f.sites.some(p=>p.url===s.url)?' · 赛事入口':''))).join('')+
    f.sites.filter(s=>!f.notices.some(n=>n.url===s.url)).map(s=>source(s,s.scope)).join('')+
    (f.background?source(f.background,f.background.scope):'')+
@@ -7404,6 +7488,37 @@ return {f,...LX.contestDates(f,live)}
   $('cwInbox').onclick=()=>window.messageCenter.open('contest')
  }
  window.contestMessages={
+  compare(){
+   const now=Date.now(),plans=nowPlans(),followed=new Set(fav())
+   const hits=[]
+   let exact=0,pending=0
+   for(const x of catalogue){
+    if(!followed.has(x.id)||news(x)?.background)continue
+    const clock=clockOf(x)
+    if(!clock){
+     if(nodesOf(x).due.some(d=>d>=today()))pending++
+     continue
+    }
+    if(clock.at<=now)continue
+    exact++
+    const lessons=ContestClocks.match(clock,plans,now)
+    if(!lessons.length)continue
+    const p=lessons[0]
+    const note=clock.stage+'，'+clockText(clock)+' 截止。与'+p.name+'（'+cn(p.at).slice(11)+' 至 '+cn(p.until).slice(11)+'）重叠'+(lessons.length>1?'，共 '+lessons.length+' 节':'')
+    hits.push({clock,title:x.name,note,open(button){
+     const current=clockOf(x)
+     const list=ContestClocks.match(current,nowPlans(),Date.now())
+     if(!saved(x.id)||!list.length||current.at!==clock.at){messageCenter.refresh();return toast('安排已变更，请重新核对')}
+     detail(x.id)
+     const b=document.createElement('button')
+     b.className='primary';b.id='clashLesson';b.textContent='查看冲突课程'
+     b.onclick=()=>{modal.close();messageCenter.child('classesPage',button,()=>openClasses(current.at))}
+     $('lxActs').prepend(b)
+    }})
+   }
+   hits.sort((a,b)=>a.clock.at-b.clock.at)
+   return {hits,exact,pending,hasCourses:plans.some(p=>ContestClocks.course(p)&&p.until>now)}
+  },
   rows:()=>watch.alerts.filter(a=>saved(a.id)).map(a=>({
    type:'contest',key:'contest:'+a.id+':'+a.at,at:a.at,title:get(a.id)?.name||'关注赛事',
    note:a.change,read:a.read,alert:a,open:()=>detail(a.id)
@@ -7458,7 +7573,8 @@ return {f,...LX.contestDates(f,live)}
   for(const x of followed){
    if(news(x)?.background)continue
    const {due,untils}=nodesOf(x)
-   const date=due.find(v=>v>=day&&LX.date(v).precision==='date')
+   const clock=clockOf(x)
+   const date=due.find(v=>v>=day&&LX.date(v).precision==='date'&&!(clock&&v===clock.day&&clock.at<=Date.now()))
    if(date)dates.push({name:x.name,date,kind:untils.includes(date)?'报名截止':'作品提交',open(){enter('stars');detail(x.id)}})
   }
   return {count:followed.length,dates:dates.sort((a,b)=>a.date.localeCompare(b.date))}
@@ -9251,6 +9367,7 @@ if(typeof module!=='undefined')module.exports=WalkTiming
  function visit(item,button){
   const y=scrollY
   mark([item])
+  if(item.hit){item.open(button);return}
   if(item.alert){item.open();return}
   const p=item.plan
   if(!p&&!write('whu.homeNotice',{...item.row,u:item.u})){toast('无法打开通知，请检查存储空间');return}
@@ -9266,6 +9383,7 @@ if(typeof module!=='undefined')module.exports=WalkTiming
   badge(items)
   if(page!=='messagePage')return
   const assist=tab==='assist'
+  $('raceCourseCheck').hidden=tab!=='contest'
   $('promptCenter').hidden=!assist
   for(const id of ['messageTools','messageList','readMessages'])$(id).hidden=assist
   if(assist){
@@ -9278,10 +9396,15 @@ if(typeof module!=='undefined')module.exports=WalkTiming
    window.coursePrompts?.render()
    return
   }
-  const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
+  const enabled=tab==='contest'&&read('lx.contestCompare.v1',false)===true
+  const compare=enabled?contestMessages.compare():null
+  $('raceCourseToggle').checked=enabled
+  $('raceCourseSummary').textContent=compare?(compare.hasCourses?'已核实时刻 '+compare.exact+' 项，'+compare.hits.length+' 项与课程重叠。':'暂无可对照的课程。')+(compare.pending?compare.pending+' 项时间待核对。':''):'只在本页对照已关注赛事和本机正式课表。'
+  const next=JSON.stringify([tab,only,limit,compare?.hits.map(x=>x.note),items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
   if(next===signature)return
   signature=next
-  const list=$('messageList'),selected=items.filter(x=>tab==='all'||x.type===tab)
+  const list=$('messageList'),filtered=items.filter(x=>tab==='all'||x.type===tab)
+  const selected=compare?ContestClocks.combine(filtered,compare.hits):filtered
   const pending=selected.filter(x=>!x.read),visible=only?pending:selected
   for(const b of $('messageTabs').children){
    if(tab===b.value)b.setAttribute('aria-current','page')
@@ -9294,26 +9417,27 @@ if(typeof module!=='undefined')module.exports=WalkTiming
   $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
   $('messageHint').hidden=!visible.length
-  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''
   for(const item of visible.slice(0,limit)){
-   const day=cn(item.at).slice(0,10)
+   const day=item.hit?'截止时正在上课':cn(item.at).slice(0,10)
    if(last!==day){
     const h=document.createElement('h2')
-    h.textContent=day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
+    h.textContent=item.hit?day:day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
     list.append(h);last=day
    }
    const b=document.createElement('button')
    b.messageKey=item.key
    b.className='messageRow '+item.type+(item.read?' seen':'')
    b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':'<span class="unreadText">，未读</span>')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':item.type==='plan'?'':cn(item.at).slice(11,16))+'</time>'
+   if(item.hit)b.querySelector('time').textContent='›'
    b.onclick=()=>visit(item,b)
    list.append(b)
    if(focus===item.key)b.focus({preventScroll:true})
   }
-  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
+  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':compare?'暂无赛事变更或时间冲突':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
  }
  function open(category='all'){
   origin=page==='hub'?scrollY:null
@@ -9353,6 +9477,11 @@ if(typeof module!=='undefined')module.exports=WalkTiming
  }
  $('openInbox').onclick=()=>{lastEntry='openInbox';lobbyScroll=scrollY;open()}
  $('unreadOnly').onclick=()=>{only=!only;limit=25;refresh()}
+ $('raceCourseToggle').onchange=e=>{
+  if(!write('lx.contestCompare.v1',e.target.checked))toast('无法保存，请检查本机空间')
+  only=false;limit=25;refresh()
+ }
+ setInterval(()=>{if(!document.hidden&&page==='messagePage'&&tab==='contest'&&!modal.open)refresh()},60000)
  $('revisionLog').onclick=()=>revisions.show(tab)
  $('moreMessages').onclick=()=>{limit+=25;refresh()}
  $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))

@@ -52,3 +52,10 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 
 .messageRow .unreadText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .messageRow time:empty{display:none}
+
+#raceCourseCheck:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px;font-weight:600;color:#163c32;background:white;border-radius:16px;padding:14px;cursor:pointer}
+#raceCourseSummary{display:block;font-size:13px;font-weight:400;line-height:1.6;margin-top:5px;color:#516c60}
+#raceCourseToggle{appearance:none;padding:3px;flex:none;width:42px;height:26px;border-radius:16px;background:#c6d1cc;cursor:pointer}
+#raceCourseToggle:checked{background:#12755c}
+#raceCourseToggle:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white}
+#raceCourseToggle:checked:before{transform:translateX(16px)}

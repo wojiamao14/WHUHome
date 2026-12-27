@@ -3,7 +3,7 @@ from pathlib import Path as P
 import os,sys,subprocess as sp,zipfile,hashlib,secrets,shutil
 def run(*args):sp.run(list(map(str,args)),check=True)
 run(sys.executable,'bundle.py')
-for f in ['campus.js','forecast.js','reminders.js','walk-timing.js','reminders-ui.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
+for f in ['campus.js','forecast.js','reminders.js','contest-clocks.js','walk-timing.js','reminders-ui.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
 run('node','test.cjs')
 run('node','domain.test.cjs')
 run('node','gap.test.cjs')
@@ -20,6 +20,7 @@ run('node','trial.test.cjs')
 run('node','buildings.test.cjs')
 run('node','proactive.test.cjs')
 run('node','reminders.test.cjs')
+run('node','contest-clocks.test.cjs')
 root=P(os.environ.get('WHU_TOOLCHAIN','../apk'))
 tools=root/'tools';jdk=root/'java/bin';api=root/'sdk/android.jar'
 def java(j,*a):run(jdk/'java.exe','-jar',tools/'lib'/j,*a)

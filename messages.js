@@ -58,6 +58,7 @@
  function visit(item,button){
   const y=scrollY
   mark([item])
+  if(item.hit){item.open(button);return}
   if(item.alert){item.open();return}
   const p=item.plan
   if(!p&&!write('whu.homeNotice',{...item.row,u:item.u})){toast('无法打开通知，请检查存储空间');return}
@@ -73,6 +74,7 @@
   badge(items)
   if(page!=='messagePage')return
   const assist=tab==='assist'
+  $('raceCourseCheck').hidden=tab!=='contest'
   $('promptCenter').hidden=!assist
   for(const id of ['messageTools','messageList','readMessages'])$(id).hidden=assist
   if(assist){
@@ -85,10 +87,15 @@
    window.coursePrompts?.render()
    return
   }
-  const next=JSON.stringify([tab,only,limit,items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
+  const enabled=tab==='contest'&&read('lx.contestCompare.v1',false)===true
+  const compare=enabled?contestMessages.compare():null
+  $('raceCourseToggle').checked=enabled
+  $('raceCourseSummary').textContent=compare?(compare.hasCourses?'已核实时刻 '+compare.exact+' 项，'+compare.hits.length+' 项与课程重叠。':'暂无可对照的课程。')+(compare.pending?compare.pending+' 项时间待核对。':''):'只在本页对照已关注赛事和本机正式课表。'
+  const next=JSON.stringify([tab,only,limit,compare?.hits.map(x=>x.note),items.map(x=>[x.key,x.read,x.title,x.note,x.at])])
   if(next===signature)return
   signature=next
-  const list=$('messageList'),selected=items.filter(x=>tab==='all'||x.type===tab)
+  const list=$('messageList'),filtered=items.filter(x=>tab==='all'||x.type===tab)
+  const selected=compare?ContestClocks.combine(filtered,compare.hits):filtered
   const pending=selected.filter(x=>!x.read),visible=only?pending:selected
   for(const b of $('messageTabs').children){
    if(tab===b.value)b.setAttribute('aria-current','page')
@@ -101,26 +108,27 @@
   $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
   $('messageHint').hidden=!visible.length
-  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''
   for(const item of visible.slice(0,limit)){
-   const day=cn(item.at).slice(0,10)
+   const day=item.hit?'截止时正在上课':cn(item.at).slice(0,10)
    if(last!==day){
     const h=document.createElement('h2')
-    h.textContent=day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
+    h.textContent=item.hit?day:day===cn(Date.now()).slice(0,10)?'今天':day.slice(5).replace('-',' 月 ')+' 日'
     list.append(h);last=day
    }
    const b=document.createElement('button')
    b.messageKey=item.key
    b.className='messageRow '+item.type+(item.read?' seen':'')
    b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':'<span class="unreadText">，未读</span>')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':item.type==='plan'?'':cn(item.at).slice(11,16))+'</time>'
+   if(item.hit)b.querySelector('time').textContent='›'
    b.onclick=()=>visit(item,b)
    list.append(b)
    if(focus===item.key)b.focus({preventScroll:true})
   }
-  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
+  if(!visible.length)list.innerHTML='<div class="inboxEmpty">'+icon('bellIcon')+(only?'没有未读消息':compare?'暂无赛事变更或时间冲突':'暂无'+(tab==='all'?'消息':labels[tab]+'提醒'))+'</div>'
  }
  function open(category='all'){
   origin=page==='hub'?scrollY:null
@@ -160,6 +168,11 @@
  }
  $('openInbox').onclick=()=>{lastEntry='openInbox';lobbyScroll=scrollY;open()}
  $('unreadOnly').onclick=()=>{only=!only;limit=25;refresh()}
+ $('raceCourseToggle').onchange=e=>{
+  if(!write('lx.contestCompare.v1',e.target.checked))toast('无法保存，请检查本机空间')
+  only=false;limit=25;refresh()
+ }
+ setInterval(()=>{if(!document.hidden&&page==='messagePage'&&tab==='contest'&&!modal.open)refresh()},60000)
  $('revisionLog').onclick=()=>revisions.show(tab)
  $('moreMessages').onclick=()=>{limit+=25;refresh()}
  $('readMessages').onclick=()=>mark(collect().filter(x=>tab==='all'||x.type===tab))

@@ -122,3 +122,16 @@
 安卓保留原通知权限与非精确闹钟策略。系统有可能延迟处理，参见 [Android 闹钟说明](https://developer.android.com/develop/background-work/services/alarms) 与 [通知权限](https://developer.android.com/develop/ui/views/notifications/notification-permission)。独立状态存于本机 course_checks，包括触发时间、开课时间、处理状态、处理时间和是否重建。读取记录或重启时清理超过七天的条目。没有系统处理结果的记录保留未知，不推定为送达。本人反馈用 lx.classReceipts.v1 保存实例标识、时间、场景和结果，读取时限七天，最多 200 条，可清空。
 
 分段计时复用 lx.building.notes.v1，与旧记录合计最多 100 条。只在主动保存后存储方向、楼栋与地点编号、出发分钟、三段秒数、估时、时段、天气、台阶、通行及楼层区间。未测项为空。地点与时段可能反映生活习惯，记录留在本机，支持逐条删除，不自动用来修改步速或路网。未增加服务器、定位请求或外部数据发送。
+
+## 2.15.0 竞赛截止与课表对照
+
+2026 年 12 月 27 日复核四个具体节点。界面统一用北京时间。仅记录必要的事实、适用范围和主办方原文链接。
+
+- [花旗杯官网](https://citicup.scu.edu.cn/)要求 2027 年 1 月 4 日中午 12 时前线上注册。
+- [COMAP 参赛说明](https://www.contest.comap.org/undergraduate/contests/mcm/instructions.html)的 MCM / ICM 注册截止为 2027 年 1 月 28 日下午 3 时（美国东部标准时间）。换算为北京时间 1 月 29 日 04 时，测试同时核对两种时区。
+- [机械创新设计大赛数字孪生赛道通知](https://12umic.hit.edu.cn/2026/1215/c20012a409384/page.htm)给出的正式报名截止为 2026 年 12 月 30 日 24 时，计算时用次日零点。仅适用于通过预报名的团队。
+- [蓝桥杯费用说明第 3 页](https://x-static.lanqiao.cn/upload/202610/courseimg/bba5ad62-84ee-40be-bb68-362924f64470.pdf#page=3)的 2027 年 4 月 26 日 14 时仅适用于视觉艺术设计赛的报名和作品提交。
+
+只确认这四个节点。[ASC27 注册页](https://www.asc-events.net/StudentChallenge/ASC27/Register.php)只列日期，保留原日期展示。其他学校的校内截止和用户自定提醒也不参与推断。赛事名称、说明、关键日期或赛道不匹配，以及检测到延期、撤销或矛盾时刻时暂停相应对照。未接入主办方实时接口，需以最新通知为准。
+
+消息中心的对照默认关闭。lx.contestCompare.v1 仅存布尔开关，读取本机已有关注与正式课表，按上课起点含、结束点不含判定。未登记额外系统通知，不保存冲突清单，不上传课程或关注数据。

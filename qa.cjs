@@ -358,6 +358,30 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--contest-clocks')){
+ await size(320,720)
+ await check('consent off, no new inbox items',`(()=>{
+  window.clockNow=Date.parse('2026-12-29T10:00:00+08:00')
+  Date.now=()=>clockNow
+  window.clockCiti='whu:2025:1:21'
+  window.clockClass={id:'301',courseSeries:'a',name:'测量课',at:Date.parse('2027-01-04T11:30:00+08:00'),until:Date.parse('2027-01-04T12:20:00+08:00'),early:-1}
+  write('whu.plans',[clockClass])
+  write('lx.fav',[clockCiti,'whu:2025:2:15'])
+  $('openInbox').click();$('messageTabs').children[2].click()
+  return !$('raceCourseToggle').checked&&!$('raceCourseCheck').hidden&&!document.querySelector('.messageRow.contest')
+ })()`)
+ await check('one reference date not ranked',`$('raceCourseToggle').click();document.body.scrollWidth<=320&&$('raceCourseSummary').innerText.includes('1 项时间待核对')&&$('messageList').innerText.includes('测量课')&&$('messageList').innerText.includes('12:00')&&document.querySelectorAll('.messageRow.contest').length===1&&$('readMessages').disabled`)
+ await shot('conflict')
+ await check('source and class return',`document.querySelector('.messageRow.contest').click();!!$('clashLesson')&&!!modal.querySelector('a[href="https://citicup.scu.edu.cn/"]')&&($('clashLesson').click(),page==='classesPage'&&$('classAgenda').innerText.includes('测量课')&&goBack()&&page==='messagePage'&&$('raceCourseToggle').checked)`)
+ await check('cancelled watch and moved course',`write('lx.fav',[]);messageCenter.refresh();const noWatch=!document.querySelector('.messageRow.contest');write('lx.fav',[clockCiti]);write('whu.plans',[{...clockClass,until:clockClass.at+1800000}]);messageCenter.refresh();noWatch&&!document.querySelector('.messageRow.contest')`)
+ await check('no usable classes',`write('whu.plans',[]);messageCenter.refresh();$('raceCourseSummary').innerText.includes('暂无可对照的课程')`)
+ await check('expiry and disable',`write('whu.plans',[clockClass]);clockNow=clockClass.until;messageCenter.refresh();!document.querySelector('.messageRow.contest')&&($('raceCourseToggle').click(),!$('raceCourseToggle').checked&&JSON.stringify(nowPlans())===JSON.stringify([clockClass]))`)
+ await run(`write('lx.watch.v1',{seen:{},alerts:[{id:clockCiti,at:clockNow-300000,read:false,change:'报名资料有变更'}]});true`)
+ await send('Page.reload',{ignoreCache:true});await pause(1250)
+ await check('merge change, no duplicate',`Date.now=()=>Date.parse('2026-12-29T10:00:00+08:00');$('openInbox').click();$('messageTabs').children[2].click();$('raceCourseToggle').click();document.querySelectorAll('.messageRow.contest').length===1&&$('messageList').innerText.includes('报名资料有变更')&&$('messageList').innerText.includes('测量课')&&!$('readMessages').disabled`)
+ await check('read state kept, no duplicate',`$('readMessages').click();$('readMessages').disabled&&document.querySelectorAll('.messageRow.contest').length===1&&read('lx.watch.v1').alerts[0].read&&($('messageTabs').firstElementChild.click(),$('raceCourseCheck').hidden&&!$('messageList').innerText.includes('测量课'))`)
+ await send('Browser.close');return
+}
 if(flags.includes('--reminders')){
  await size(320,720)
  await check('existing courses, unrelated items preserved',`(()=>{

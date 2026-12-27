@@ -162,3 +162,10 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - python verify_release.py --online 通过。网页、签名 APK、课表扩展逐字节匹配本地文件。
 - python verify_release.py --rollback 通过。核对 500cbbd 及当前 APK 的包名、版本、签名和内置资源，网页与模拟安卓各自完成升级、回退和恢复。测试数据包括提前 15 分钟提醒、关注、课表、试排、同步偏好、助手开关、计时和本人反馈。临时页面回退未对用户站点、设备或生产数据进行任何操作。
 - python verify_release.py --ui 增加数据署名回归。两端均可打开来源说明，核对 OSM、地表覆盖、地形、楼高、树冠及天气来源文字和链接。软件测试不能取代对新增数据授权的逐项审查。[复盘记录](RELEASE_REVIEW.md)列出证据、限制和回退流程。
+
+## 2.15.0（32）已关注赛事的时间核对
+
+- node contest-clocks.test.cjs 通过。覆盖四项主办方截止、时区跨日、24 时、不同赛道、范围变化、延期和矛盾时间。上课起点重叠，刚好下课不冲突。排除普通日程、试排、模拟和异常时长。
+- node qa.cjs --contest-clocks --no-shots 及追加 --native 的模拟安卓用例通过。检查 320 像素布局、默认关闭、仅日期不触发、原文、课程跳转和原分类返回，覆盖移课、取消关注、无课、过期、关闭和已有未读变更合并。使用隔离的测试课表和固定时钟。
+- 网页 --messages、--cross、--core、--trip-privacy 均通过。python scan.test.py、python build.py、python verify_release.py --stage 及 --ui --rollback 通过。安装包沿用 cn.whuhome.preview 及原签名，网页与内置页面均完成 2.13.0 数据升级、页面回退和恢复。
+- 四个节点有据可查，不代表其余认定赛事都已核到时分。未接入院系内部报名时间，未产生系统通知。仍无真实学生、安卓真机送达或现场走测验收。

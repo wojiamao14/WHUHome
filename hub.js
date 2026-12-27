@@ -36,6 +36,13 @@
  const today=()=>LX.fmt(Date.now()).slice(0,10)
  function news(x){return feeds.get(x.id)}
  function liveNodes(x){return LX.liveNodes(news(x),live)}
+ function clockOf(x){
+  if(!ContestClocks.decisions.some(d=>d.id===x.id))return
+  return ContestClocks.resolve(DATA.signup.rows.find(f=>f.id===x.id),news(x),liveNodes(x))
+ }
+ function clockText(clock){
+  return clock.day+' '+clock.time+(clock.time==='24:00'?'（次日零点）':'')
+ }
 function nodesOf(x){
 const f=news(x)||{}
 return {f,...LX.contestDates(f,live)}
@@ -45,6 +52,8 @@ return {f,...LX.contestDates(f,live)}
   if(!f||!news(x))return ''
   const now=today()
   if(f.background)return '往届参考'
+  const clock=clockOf(x)
+  if(clock&&clock.at<=Date.now()&&!untils.some(d=>d>clock.day))return '本期已截止'
   if(f.tracks&&f.tracks.some(d=>d.until>=now))return '分赛道报名'
   if(untils.length){
    const future=untils.filter(d=>d>=now)
@@ -130,6 +139,9 @@ return {f,...LX.contestDates(f,live)}
  function signupView(x){
   const f=news(x)
   if(!f)return ''
+  const clock=clockOf(x)
+  const confirmed=clock?'<div class="lxRef"><b>'+esc(clock.stage)+'</b><p>'+esc(clockText(clock))+' 前完成（北京时间）</p><small>核对于 '+clock.checked+'，校内安排另查。</small>'+
+   '<a href="'+esc(clock.url)+'" target="'+(native?'_self':'_blank')+'" rel="noopener noreferrer">核对主办方时间表 ↗</a></div>':''
   const source=(item,label)=>{
    const href=LX.link(item.url)
    const title=esc(item.title)
@@ -137,11 +149,12 @@ return {f,...LX.contestDates(f,live)}
    return '<div class="lxRef"><small>'+esc(label)+' · '+esc(new URL(item.url).hostname)+'</small>'+link+'</div>'
   }
   return '<section class="lxNews"><b>'+esc(phase(x))+'</b><small>资料更新至 '+DATA.signup.asOf+'</small>'+
-   (f.until?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
-   (f.tracks||[]).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
+   confirmed+
+   (f.until&&!clock?'<p>'+esc((f.from?f.from+' 至 ':'截止 ')+f.until)+'</p>':'')+
+   (f.tracks||[]).filter(t=>!clock||clock.track!==t.label).map(t=>'<div class="lxRef"><b>'+esc(t.label)+'</b><br>'+esc(t.until+' '+t.time)+' 截止</div>').join('')+
    liveView(x)+
    LX.liveLinks(f,live).map(s=>source(s,(s.stale?'上次发现':'自动发现')+' · 请核对赛区')).join('')+
-   '<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>'+
+   (clock&&!clock.track?'':'<p>'+esc(f.info||'未核实武大当届报名窗口，请查阅原文。')+'</p>')+
    f.notices.map(s=>source(s,s.scope+(f.sites.some(p=>p.url===s.url)?' · 赛事入口':''))).join('')+
    f.sites.filter(s=>!f.notices.some(n=>n.url===s.url)).map(s=>source(s,s.scope)).join('')+
    (f.background?source(f.background,f.background.scope):'')+
@@ -571,6 +584,37 @@ return {f,...LX.contestDates(f,live)}
   $('cwInbox').onclick=()=>window.messageCenter.open('contest')
  }
  window.contestMessages={
+  compare(){
+   const now=Date.now(),plans=nowPlans(),followed=new Set(fav())
+   const hits=[]
+   let exact=0,pending=0
+   for(const x of catalogue){
+    if(!followed.has(x.id)||news(x)?.background)continue
+    const clock=clockOf(x)
+    if(!clock){
+     if(nodesOf(x).due.some(d=>d>=today()))pending++
+     continue
+    }
+    if(clock.at<=now)continue
+    exact++
+    const lessons=ContestClocks.match(clock,plans,now)
+    if(!lessons.length)continue
+    const p=lessons[0]
+    const note=clock.stage+'，'+clockText(clock)+' 截止。与'+p.name+'（'+cn(p.at).slice(11)+' 至 '+cn(p.until).slice(11)+'）重叠'+(lessons.length>1?'，共 '+lessons.length+' 节':'')
+    hits.push({clock,title:x.name,note,open(button){
+     const current=clockOf(x)
+     const list=ContestClocks.match(current,nowPlans(),Date.now())
+     if(!saved(x.id)||!list.length||current.at!==clock.at){messageCenter.refresh();return toast('安排已变更，请重新核对')}
+     detail(x.id)
+     const b=document.createElement('button')
+     b.className='primary';b.id='clashLesson';b.textContent='查看冲突课程'
+     b.onclick=()=>{modal.close();messageCenter.child('classesPage',button,()=>openClasses(current.at))}
+     $('lxActs').prepend(b)
+    }})
+   }
+   hits.sort((a,b)=>a.clock.at-b.clock.at)
+   return {hits,exact,pending,hasCourses:plans.some(p=>ContestClocks.course(p)&&p.until>now)}
+  },
   rows:()=>watch.alerts.filter(a=>saved(a.id)).map(a=>({
    type:'contest',key:'contest:'+a.id+':'+a.at,at:a.at,title:get(a.id)?.name||'关注赛事',
    note:a.change,read:a.read,alert:a,open:()=>detail(a.id)
@@ -625,7 +669,8 @@ return {f,...LX.contestDates(f,live)}
   for(const x of followed){
    if(news(x)?.background)continue
    const {due,untils}=nodesOf(x)
-   const date=due.find(v=>v>=day&&LX.date(v).precision==='date')
+   const clock=clockOf(x)
+   const date=due.find(v=>v>=day&&LX.date(v).precision==='date'&&!(clock&&v===clock.day&&clock.at<=Date.now()))
    if(date)dates.push({name:x.name,date,kind:untils.includes(date)?'报名截止':'作品提交',open(){enter('stars');detail(x.id)}})
   }
   return {count:followed.length,dates:dates.sort((a,b)=>a.date.localeCompare(b.date))}
