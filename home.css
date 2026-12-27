@@ -456,10 +456,10 @@ body.walking{overflow:hidden}
 .walk.simulating #navMain:after{content:'模拟';font-size:11px;color:#b1f8da;background:#ffffff17;vertical-align:middle;border-radius:6px;margin-left:6px;padding:3px 5px;white-space:nowrap}
 @media(max-height:520px) and (orientation:landscape){#navTop{right:auto;width:46%}#navFoot{left:auto;width:49%}.walk #navOrientation{max-width:43%}#navTop #navMain{font-size:20px}.walk.bigTurns #navMain{font-size:25px}}
 
-#priority{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
-#priority button{display:flex;gap:6px;justify-content:center;align-items:center;background:#e0f0e8;border-radius:16px;color:#104e43;font-weight:650;font-size:clamp(12px,3.4vw,16px);padding:10px 2px;min-height:54px}
-#priority button:first-child{background:#105648;color:#fff}
-@media(max-width:500px){#priority button{flex-direction:column}}
+#priority{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:8px 0}
+#priority button{display:flex;gap:6px;justify-content:center;align-items:center;background:transparent;border-radius:12px;color:#104e43;font-weight:650;font-size:clamp(12px,3.4vw,16px);padding:10px 2px;min-height:54px}
+#priority button:hover,#priority button:active{background:#e4f2eb}
+@media(max-width:500px){#priority button{flex-direction:column;gap:5px}}
 
 @media(max-width:500px) and (max-height:760px){
  #mainbar{height:50px}#banner .intro{display:flex;align-items:center;gap:10px;padding:10px}
@@ -543,7 +543,7 @@ body.walking{overflow:hidden}
 #destinations section{background:white;border:1px solid #dfebe4;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr 52px;align-items:center}
 #destinations button{background:none;border:0;color:#23453e}
 #destinations .dest{display:flex;align-items:center;justify-content:flex-start;padding:14px;gap:12px}
-.dest svg{width:36px;height:36px;background:var(--tone);color:white;border-radius:11px;padding:8px}
+.dest svg{width:30px;height:30px;color:var(--tone);padding:3px}
 .dest b{font-size:16px}
 .dest span{margin-left:auto;color:#62786f;font-size:13px}
 #destinations .expandTools{height:100%;position:relative}
@@ -563,7 +563,7 @@ body.walking{overflow:hidden}
  #destinations section{border:0;border-radius:0}
  #destinations section+section{border-top:1px solid #edf2ef}
  #destinations .dest{padding:12px 14px}
- .dest svg{width:32px;height:32px;padding:6px}
+ .dest svg{width:26px;height:26px;padding:2px}
  #priority button{font-size:13px}
 }
 
@@ -596,14 +596,18 @@ body.walking{overflow:hidden}
 #todayRows .briefRow{display:grid;grid-template-columns:30px minmax(0,1fr) auto 14px;gap:10px;width:100%;padding:10px 14px;align-items:center;background:none;color:#173c34;text-align:left}
 #todayRows .briefRow+.briefRow{border-top:1px solid #edf2ef}
 #todayRows button:hover,#todayRows button:active{background:#f2f8f5}
-.briefRow svg:first-child{width:30px;height:30px;padding:6px;border-radius:10px;background:#e8f3ed;color:#166248}
-.briefRow.notice svg:first-child{color:#31649b;background:#eaf2fb}
-.briefRow.race svg:first-child{color:#995825;background:#fbf0e3}
+.briefRow svg:first-child{width:26px;height:26px;padding:3px;color:#496c60}
+
+
 .briefRow svg:last-child{width:14px;color:#799189}
 .briefRow small,.briefRow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.briefRow small{color:#59746a;font-size:11px;line-height:16px}
+.briefRow small{color:#587068;font-size:12px;line-height:19px}
 .briefRow b{font-size:14px;font-weight:600;line-height:21px}
 .briefRow.empty b{font-weight:400;color:#536c63}
+#todayRows .briefRow{min-height:52px}
+#todayPanel:not(.expanded) .briefRow.notice{min-height:82px}
+#lobby footer{display:flex;align-items:center;justify-content:center;gap:0 8px;flex-wrap:wrap}
+#lobby footer button{min-height:44px}
 .briefRow strong{white-space:nowrap;font:500 12px system-ui;color:#326458;font-variant-numeric:tabular-nums}
 .briefRow strong.due{color:#ae451e;font-weight:700}
 #todayPanel.expanded .briefRow b{white-space:normal;overflow-wrap:anywhere}

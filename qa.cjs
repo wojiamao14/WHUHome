@@ -271,6 +271,124 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--trip-input')){
+  let taps=0,swipes=0
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2})
+  await run(`(()=>{window.trustedCount=0;addEventListener('click',e=>{if(e.isTrusted)trustedCount++},true);Date.now=()=>Date.parse('2027-06-21T10:00:00+08:00');return true})()`)
+  const rect=async selector=>await run(`(()=>{
+   const b=document.querySelector('${selector}'),m=$('sheet')
+   if(!b||!b.getClientRects().length)return null
+   const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
+   const a=m.open?m.getBoundingClientRect():{top:0,bottom:innerHeight}
+   const top=Math.max(0,a.top)+6,bottom=Math.min(innerHeight,a.bottom)-6
+   return {x,y,w:r.width,h:r.height,top,bottom,hit:b.contains(document.elementFromPoint(x,y)),width:innerWidth}
+  })()`)
+  const touch=(type,x,y)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+  async function tap(selector){
+   for(let attempt=0;attempt<7;attempt++){
+    const r=await rect(selector)
+    if(!r)throw Error('missing '+selector+' after '+taps+' taps')
+    if(r.hit&&r.y>=r.top&&r.y<=r.bottom){
+     if(r.h<30||r.w<30)throw Error('small target '+selector+JSON.stringify(r))
+     await touch('touchStart',r.x,r.y);await pause(50);await touch('touchEnd')
+     await pause(190)
+     taps++
+     return
+    }
+    const height=r.bottom-r.top,mid=(r.top+r.bottom)/2
+    const x=r.width/2,sign=r.y>mid?1:-1
+    const delta=sign*Math.min(height*.56,Math.abs(r.y-mid)+18)
+    const y=mid+delta/2
+    await touch('touchStart',x,y)
+    for(let i=1;i<=7;i++){
+     await touch('touchMove',x,y-delta*i/7)
+     await pause(28)
+    }
+    await pause(110);await touch('touchEnd');await pause(280)
+    swipes++
+   }
+   throw Error('blocked '+selector+' '+JSON.stringify(await rect(selector)))
+  }
+  async function key(key,windowsVirtualKeyCode){
+   for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode,text:key==='Enter'&&type==='keyDown'?'\r':''})
+   await pause(110)
+  }
+  for(const [w,h] of [[320,640],[390,844],[740,360]]){
+   await size(w,h)
+   await tap('#askHub')
+   await tap('#adviceText')
+   await send('Input.insertText',{text:'从总图到教五，40分钟想吃饭15分钟'})
+   await tap('#adviceAsk')
+   await check('real input '+w,`$('adviceAnswer').innerText.includes('梅园食堂')&&!$('advicePlans').checked`)
+   await tap('.adviceCard')
+   await check('detail '+w,`!!$('gapMap')&&!nowPlans().length&&modal.scrollWidth<=modal.clientWidth+1`)
+   await check('map allows vertical scroll '+w,`['pan-y','auto','manipulation'].includes(getComputedStyle($('gapMap')).touchAction)`)
+   await tap('#gapSave')
+   await check('confirmation visible '+w,`!!$('gapCommit')&&!nowPlans().length`)
+   await shot('trip-confirm-'+w)
+   await tap('#gapCancel')
+   await check('cancel '+w,`!$('gapCommit')&&!!$('backToAdvice')&&!nowPlans().length`)
+   await tap('#backToAdvice')
+   await check('query returned '+w,`$('adviceText').value.includes('吃饭15分钟')`)
+   await tap('#close')
+   await check('close '+w,`!modal.open&&page==='lobby'&&!nowPlans().length&&document.documentElement.scrollWidth<=innerWidth+1`)
+  }
+  await check('trusted taps only',`trustedCount===${taps}`)
+  console.log('real input events',taps,'taps',swipes,'swipes')
+  await size(390,844)
+  await tap('#askHub')
+  for(let i=0;i<9&&!(await run(`document.activeElement.id==='adviceText'`));i++)await key('Tab',9)
+  await check('tab to question',`document.activeElement.id==='adviceText'`)
+  await send('Input.insertText',{text:'从总图到教五，40分钟想吃饭15分钟'})
+  await key('Tab',9);await key('Tab',9);await check('submit focus',`document.activeElement.id==='adviceAsk'`);await key('Enter',13)
+  await check('keyboard consent off',`!!document.querySelector('.adviceCard')&&!$('advicePlans').checked`)
+  await key('Tab',9);await check('detail focus',`document.activeElement.classList.contains('adviceCard')`);await key('Enter',13)
+  await check('keyboard details',`!!$('gapMap')&&modal.open`)
+  await key('Escape',27)
+  await check('escape no commit',`!modal.open&&page==='lobby'&&!nowPlans().length&&document.activeElement.id==='askHub'`)
+  await send('Browser.close');return
+ }
+if(flags.includes('--compact-ui')){
+ await run(`window.testDay=Date.parse("2027-06-21T10:00+08:00");Date.now=()=>testDay;write('whu.plans',[]);paintLobby();true`)
+ await shot('compact-home')
+ for(const width of [320,390,740]){
+  await size(width,800)
+  await check('stable row after refresh '+width,`(()=>{
+   homeFeed=[];paintToday(testDay)
+   const y=$('today-race-0').getBoundingClientRect().top
+   homeFeed=[{t:'关于期末考试期间临时调整教学楼开放时间的通知和地图信息说明',d:'2027-06-21',u:'https://example.org/admin',s:'测试'}]
+   paintToday(testDay)
+   const row=$('today-notice-0'),r=row.getBoundingClientRect()
+   return row.innerText.includes('期末考试')&&row.tagName==='BUTTON'&&r.height>=44&&Math.abs($('today-race-0').getBoundingClientRect().top-y)<1&&
+    !row.querySelector('.due')&&document.documentElement.scrollWidth<=innerWidth
+  })()`)
+ }
+ await size(390,850)
+ await check('assistant options are single rows',`$('askHub').click();$('assistantMenu').children.length===3&&[...$('assistantMenu').children].every(b=>b.offsetHeight>=44&&!b.querySelector('span'))`)
+ await shot('compact-ask')
+ await check('results hide secondary navigation',`$('adviceText').value='从总图到教五，40分钟想吃饭15分钟';$('adviceAsk').click();$('assistantMenu').hidden&&$('adviceExamples').hidden&&!!document.querySelector('.adviceCard')`)
+ await shot('compact-results')
+ await check('return to a blank question',`$('adviceReset').click();!$('adviceText').value&&document.activeElement===$('adviceText')&&!$('assistantMenu').hidden&&!$('advicePlans').checked`)
+ await check('inline save and cancellation',`(()=>{
+  $('adviceText').value='从总图到教五，40分钟想吃饭15分钟';$('adviceAsk').click()
+  document.querySelector('.adviceCard span').click();$('gapSave').click()
+  const ok=!!$('gapMap')&&!!$('gapConfirm')&&document.activeElement===$('gapCommit')&&document.querySelectorAll('dialog[open]').length===1
+  $('gapCancel').click()
+  return ok&&!nowPlans().length&&document.activeElement===$('gapSave')
+ })()`)
+ await run("$('sheet').scrollTop=0;true")
+ await shot('compact-trip')
+ await check('inline removal can be undone before writing',`(()=>{
+  $('gapSave').click();$('gapCommit').click()
+  const map=$('gapMap')
+  $('gapRemove').click()
+  const ok=map===$('gapMap')&&document.activeElement===$('gapKeep')&&nowPlans().length===1
+  $('gapKeep').click()
+  return ok&&document.activeElement===$('gapRemove')&&nowPlans().length===1&&document.querySelectorAll('dialog[open]').length===1
+ })()`)
+ await check('explicit remove',`$('gapRemove').click();$('gapRemoveConfirm').click();!modal.open&&nowPlans().length===0`)
+ await send('Browser.close');return
+}
 if(flags.includes('--advice')){
  await size(360,800)
  await check('ask without access',`(()=>{
@@ -458,11 +576,11 @@ if(flags.includes('--gap-shade')){
  await check('trial without editing',`$('gapTryLess').click();$('gapTrial').innerText.includes('停留 11 分钟')&&$('gapCool').getAttribute('aria-pressed')==='true'&&$('lxStay').value==='12'&&nowPlans().length===1`)
  await check('trial arrival unchanged',`modal.innerText.includes('提前 5 分到')&&modal.innerText.includes('10:23')`)
  await check('undo trial',`$('gapUndoTrial').click();!!$('gapTryLess')&&!$('gapCool')&&modal.innerText.includes('停留 12 分')`)
- await check('mixed pair',demo(29)+'.includes("去程最短 · 后段遮阴")')
+ await check('mixed pair',demo(29)+'.includes("去程最短，后段遮阴")')
  await check('mixed time',`$('gapCool').getAttribute('aria-pressed')==='true'&&$('gapCool').innerText.includes('58%')&&modal.innerText.includes('最晚 10:16')`)
  await check('actual mixed outgoing',`$('gapOut').click();currentMode===0&&engine.estimate(selected,72)===4&&goBack()`)
  await check('actual mixed last',`$('gapBack').click();currentMode===1&&selected.shadow.start===baseTime+16*60000&&engine.estimate(selected,72)===8&&goBack()`)
- await check('both legs',demo(30)+'.includes("去程遮阴 · 后段遮阴")')
+ await check('both legs',demo(30)+'.includes("去程遮阴，后段遮阴")')
  await check('gain',`$('gapTradeoff').innerText.includes('105 米')&&$('gapCool').innerText.includes('66%')`)
  await shot('visit-shade')
  for(const w of [320,430,768,1280]){

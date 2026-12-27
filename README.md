@@ -2,9 +2,9 @@
 
 [2.0 开发进度](docs/WHUHOME_PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [产品材料](docs/competition/PRODUCT.md)
 
-## 2.10.0 · 课间顺路安排与两段遮阴选路
+## 2.10.1 · 课间顺路安排与两段遮阴选路
 
-[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.10.0) · [下载 whuhome 2.10.0 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.10.0)
+[在线体验](https://wojiamao14.github.io/WHUHome/?v=2.10.1) · [下载 whuhome 2.10.1 预览 APK](https://wojiamao14.github.io/WHUHome/Luoxu-P1.apk?v=2.10.1)
 
 首页打开「珞智助手」，试问“从总图到教五，40分钟想吃饭15分钟”。选择食堂即可看到两段路线、最晚离开时间和遮阴取舍。要用下一节课限制时间，请主动勾选「对照本机日程」。添加前需要确认，步行、场馆和日照均需现场核对。
 
@@ -42,7 +42,7 @@
 
 在「今日速览 → 课表 → 智慧珞珈课表」发起本次同步。在[校方门户](https://zhlj.whu.edu.cn/)自行登录并打开个人课表，保持课程表格可见。首次核对学期和节次后确认。可选自动保存已匹配课程的无冲突变化。登录、验证码仍由校方处理。不会在后台代登录。
 
-- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.10.0)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
+- 安卓使用独立校方窗口。桌面 Chrome 或 Edge [下载本地扩展](https://wojiamao14.github.io/WHUHome/WHUHome-Sync.zip?v=2.10.1)，解压，在扩展管理中开启开发者模式并加载该目录，刷新 WHUHome。同步窗口为 10 分钟。另开标签时在对应课表标签点扩展图标。
 - 仅读取支持的课程表格，按日期和开始时间比对同名课程。完整版学期课表优先，换时段、退课请人工核对旧条目。未识别课程不会清空本地日历。尚未在真实登录页和安卓设备验收，不保证所有校方页面都能识别。此为个人开发的本地工具。
 - 学校页面不提供具体时间时需核对节次。网页版无扩展时仍保留原文件和粘贴入口。
 

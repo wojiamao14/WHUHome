@@ -458,10 +458,10 @@ body.walking{overflow:hidden}
 .walk.simulating #navMain:after{content:'模拟';font-size:11px;color:#b1f8da;background:#ffffff17;vertical-align:middle;border-radius:6px;margin-left:6px;padding:3px 5px;white-space:nowrap}
 @media(max-height:520px) and (orientation:landscape){#navTop{right:auto;width:46%}#navFoot{left:auto;width:49%}.walk #navOrientation{max-width:43%}#navTop #navMain{font-size:20px}.walk.bigTurns #navMain{font-size:25px}}
 
-#priority{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
-#priority button{display:flex;gap:6px;justify-content:center;align-items:center;background:#e0f0e8;border-radius:16px;color:#104e43;font-weight:650;font-size:clamp(12px,3.4vw,16px);padding:10px 2px;min-height:54px}
-#priority button:first-child{background:#105648;color:#fff}
-@media(max-width:500px){#priority button{flex-direction:column}}
+#priority{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:8px 0}
+#priority button{display:flex;gap:6px;justify-content:center;align-items:center;background:transparent;border-radius:12px;color:#104e43;font-weight:650;font-size:clamp(12px,3.4vw,16px);padding:10px 2px;min-height:54px}
+#priority button:hover,#priority button:active{background:#e4f2eb}
+@media(max-width:500px){#priority button{flex-direction:column;gap:5px}}
 
 @media(max-width:500px) and (max-height:760px){
  #mainbar{height:50px}#banner .intro{display:flex;align-items:center;gap:10px;padding:10px}
@@ -545,7 +545,7 @@ body.walking{overflow:hidden}
 #destinations section{background:white;border:1px solid #dfebe4;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr 52px;align-items:center}
 #destinations button{background:none;border:0;color:#23453e}
 #destinations .dest{display:flex;align-items:center;justify-content:flex-start;padding:14px;gap:12px}
-.dest svg{width:36px;height:36px;background:var(--tone);color:white;border-radius:11px;padding:8px}
+.dest svg{width:30px;height:30px;color:var(--tone);padding:3px}
 .dest b{font-size:16px}
 .dest span{margin-left:auto;color:#62786f;font-size:13px}
 #destinations .expandTools{height:100%;position:relative}
@@ -565,7 +565,7 @@ body.walking{overflow:hidden}
  #destinations section{border:0;border-radius:0}
  #destinations section+section{border-top:1px solid #edf2ef}
  #destinations .dest{padding:12px 14px}
- .dest svg{width:32px;height:32px;padding:6px}
+ .dest svg{width:26px;height:26px;padding:2px}
  #priority button{font-size:13px}
 }
 
@@ -598,14 +598,18 @@ body.walking{overflow:hidden}
 #todayRows .briefRow{display:grid;grid-template-columns:30px minmax(0,1fr) auto 14px;gap:10px;width:100%;padding:10px 14px;align-items:center;background:none;color:#173c34;text-align:left}
 #todayRows .briefRow+.briefRow{border-top:1px solid #edf2ef}
 #todayRows button:hover,#todayRows button:active{background:#f2f8f5}
-.briefRow svg:first-child{width:30px;height:30px;padding:6px;border-radius:10px;background:#e8f3ed;color:#166248}
-.briefRow.notice svg:first-child{color:#31649b;background:#eaf2fb}
-.briefRow.race svg:first-child{color:#995825;background:#fbf0e3}
+.briefRow svg:first-child{width:26px;height:26px;padding:3px;color:#496c60}
+
+
 .briefRow svg:last-child{width:14px;color:#799189}
 .briefRow small,.briefRow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.briefRow small{color:#59746a;font-size:11px;line-height:16px}
+.briefRow small{color:#587068;font-size:12px;line-height:19px}
 .briefRow b{font-size:14px;font-weight:600;line-height:21px}
 .briefRow.empty b{font-weight:400;color:#536c63}
+#todayRows .briefRow{min-height:52px}
+#todayPanel:not(.expanded) .briefRow.notice{min-height:82px}
+#lobby footer{display:flex;align-items:center;justify-content:center;gap:0 8px;flex-wrap:wrap}
+#lobby footer button{min-height:44px}
 .briefRow strong{white-space:nowrap;font:500 12px system-ui;color:#326458;font-variant-numeric:tabular-nums}
 .briefRow strong.due{color:#ae451e;font-weight:700}
 #todayPanel.expanded .briefRow b{white-space:normal;overflow-wrap:anywhere}
@@ -786,7 +790,11 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 #messageTools{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:13px;color:#526e66}
 #unreadOnly[aria-pressed=true]{background:#105648;color:white}
 #messageList h2{font-size:14px;margin:20px 0 9px}
-.messageRow{display:flex;align-items:flex-start;gap:12px;padding:16px;width:100%;text-align:left;background:white;border-radius:17px;margin:7px 0;color:#153d34;box-shadow:0 2px 10px #123d3507}
+.messageRow{display:flex;align-items:flex-start;gap:12px;padding:16px;width:100%;text-align:left;background:white;border-radius:0;margin:0;color:#153d34}
+#messageList h2+.messageRow{border-radius:16px 16px 0 0}
+#messageList .messageRow+.messageRow{border-top:1px solid #edf1ef}
+#messageList .messageRow:last-child,#messageList .messageRow:has(+h2){border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+.messageRow:not(.seen) small:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#117058;margin:0 6px 2px 0}
 .messageRow .ico,.inboxEmpty .ico{padding:9px;width:38px;height:38px;background:#e4f2ea;color:#146b54;border-radius:13px;flex:none}
 .messageRow.contest .ico{color:#9d601d;background:#fff1d9}
 .messageRow.plan .ico{color:#405c99;background:#e9efff}
@@ -817,8 +825,11 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 
 #revisionPending{min-height:44px;background:#e3f1eb;color:#145649;padding:8px 12px;border-radius:12px}
 #revisionPending[aria-pressed=true]{background:#105648;color:white}
-#revisionList blockquote{margin:10px 0;padding:6px 10px;border-left:3px solid #609e86;color:#47695c;font-size:13px;overflow-wrap:anywhere}
+#revisionList blockquote{margin:10px 0;padding:10px 12px;background:#f3f6f4;border-radius:8px;color:#47695c;font-size:13px;overflow-wrap:anywhere}
 #revisionList blockquote a{font-size:14px;line-height:1.6}
+
+.messageRow .unreadText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.messageRow time:empty{display:none}
 .gapPage{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
 .gapForm{padding:18px;border-radius:20px;background:#fff;min-width:0}
 .gapForm h2{margin:0 0 4px;font-size:21px;letter-spacing:-.4px}
@@ -847,7 +858,8 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 .gapSteps span+span:before{content:"›";margin-right:9px;color:#648975}
 .gapLeave{color:#794513;font-weight:600}
 .gapArrow{color:#17654d}
-.gapTrip #gapMap{width:100%;height:auto;display:block;border-radius:15px}
+/* This route overview is static. Let vertical swipes scroll the itinerary. */
+.gapTrip #gapMap{touch-action:pan-y;width:100%;height:auto;display:block;border-radius:15px}
 .gapLegend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;font-size:12px;color:#435953;margin-top:7px}
 .gapLegend span:before{display:inline-block;content:"";width:16px;vertical-align:middle;border-top:3px solid #137561;margin-right:4px}
 .gapLegend span+span:before{border-top:3px dashed #6852ad}
@@ -856,7 +868,8 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 .gapTrip li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:8px;list-style:none;padding:8px 0;border-bottom:1px solid #eef2ef}
 .gapTrip time{font-weight:700;font-variant-numeric:tabular-nums;max-width:48px}
 .gapTrip li span{color:#486556;font-size:12px}
-.gapTrip li:nth-child(3) span,#gapStatus{color:#96420b;font-weight:bold}
+.gapTrip li:nth-child(3) span{font-weight:650;color:#185f51}
+#gapStatus:not(.normal){color:#96420b;font-weight:650}
 #gapLegs button{margin:0 0 10px}
 #gapExtra{margin-top:8px}
 @media(max-width:370px){
@@ -942,22 +955,51 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 #advice textarea:focus{outline:2px solid #358769;outline-offset:1px}
 #advice .adviceTools{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #advice .adviceTools label{display:flex;gap:5px;align-items:center;cursor:pointer;font-weight:500}
-#advicePlans{width:18px;height:18px;accent-color:#17604c}
+#advicePlans{width:18px;height:18px;accent-color:#17604c;margin:0}
+#advice .adviceTools label{min-height:44px;font-weight:400}
 #advice button{border-radius:13px;padding:9px 13px;font-size:14px;min-height:44px;color:#165846;font-weight:600;background:#e9f3ed}
-#advice button.answerAction,#adviceAsk{background:#165e4e;color:white}
+#advice button.answerAction,#advice #adviceAsk{background:#165e4e;color:white}
 #adviceExamples:not([hidden]){display:flex;gap:5px;flex-wrap:wrap;margin:9px 0}
 #adviceExamples button{padding:7px 10px;font-size:13px}
 #adviceAnswer:not(:empty){padding:13px 0 5px;border-top:1px solid #d6e7df;margin-top:13px}
-#adviceAnswer h3{font-size:17px;margin:0}
+#adviceAnswer h3{font-size:clamp(15px,4vw,17px);margin:0;text-wrap:balance}
 #adviceAnswer p{margin:5px 0;font-size:14px}
 #advice small{display:block;font-size:12px;line-height:1.55;color:#516b63}
 #adviceAnswer button{width:100%;margin:6px 0}
-#adviceAnswer .adviceCard{display:grid;gap:4px;justify-content:stretch;text-align:left;padding:12px 14px;line-height:1.5}
+#adviceAnswer .adviceCard{display:grid;grid-template-columns:1fr auto;gap:4px 8px;text-align:left;padding:14px 0;line-height:1.5;background:none;color:#173c34;border-radius:0;border-bottom:1px solid #e2ebe5;margin:0 0 8px}
+#adviceAnswer .adviceCard:hover,#adviceAnswer .adviceCard:active{background:#f1f7f4}
+#adviceAnswer .adviceCard strong{font-size:13px;color:#17604c;align-self:center;font-variant-numeric:tabular-nums}
+#adviceAnswer .adviceCard span,#adviceAnswer .adviceCard small,#adviceAnswer .adviceCard b{grid-column:1/-1}
+#adviceAnswer .adviceCard strong{grid-column:1/-1}
+@media(min-width:351px){#adviceAnswer .adviceCard b:has(+strong){grid-column:1} #adviceAnswer .adviceCard strong{grid-column:2;grid-row:1}}
+#adviceAnswer .adviceCard span{color:#526960}
+#adviceAnswer h3{margin:0 0 6px;line-height:1.45}
+#advicePrivacy{display:block;margin-top:12px}
+#advice #adviceReset{display:block;margin:8px auto 0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#adviceAnswer .adviceCard span:after{content:'›';float:right;font-size:18px;line-height:17px}
+#gapExtra #backToAdvice,#gapExtra>button:not(#gapSave):not(#gapRemove):not(#gapDirect){background:transparent;color:#27594b}
 #adviceAnswer .adviceCard b{font-size:16px}
 #adviceAnswer .adviceCard span{font-size:13px;font-weight:500}
-#advice+#assistantMenu{margin-top:14px;gap:5px}
-#advice+#assistantMenu button{padding:10px 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
-#advice+#assistantMenu button span{font-size:12px;text-align:right}
+#advice+#assistantMenu{margin-top:16px;gap:0}
+#advice+#assistantMenu button{display:flex;gap:12px;padding:10px 4px;min-height:50px;font-size:15px;font-weight:500;background:none;border-top:1px solid #e8eeea;border-radius:0}
+#advice+#assistantMenu button:hover,#advice+#assistantMenu button:active{background:#f1f7f4}
+#advice+#assistantMenu svg:last-child{margin-left:auto;width:16px;color:#708a7e}
+
+.gapTrip .tripSummary{font-size:14px;margin:0 0 12px;color:#50685e}
+.gapTrip .tripNote,.gapTrip .tripCredit{display:block;margin-top:10px;color:#546e64;line-height:1.5}
+.gapTrip .tripCredit{font-size:11px}
+#gapShade details small{display:block;line-height:1.65}
+#gapShade summary{width:100%;padding:8px 0}
+.gapTrip #gapExtra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gapTrip #gapExtra button{margin:0;min-height:44px}
+.gapTrip #gapExtra #gapRemove{color:#a6372e;background:transparent}
+.gapTrip #gapExtra #gapRemoveConfirm{background:#a6372e;color:white}
+#gapConfirm,#removeGap{width:100%;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#gapConfirm small,#gapConfirm p,#removeGap p{width:100%;margin:0;line-height:1.55}
+#removeGap{background:#f7f5f3;border-radius:12px}
+.gapTrip li{font-variant-numeric:tabular-nums}
+.gapTrip li b{font-weight:500}
+@media(max-width:370px){.gapTrip li{grid-template-columns:43px minmax(0,1fr)}.gapTrip li span{grid-column:2}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1021,10 +1063,10 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button>　·　whuhome　2.10.0　·　我家猫　/　非官方校园应用</footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.10.1　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
- <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部已读</button></div>
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>
  <nav id="messageTabs" class="newsSwitch" aria-label="消息分类"></nav>
  <div id="messageTools"><span id="messageCount" role="status"></span><button id="revisionLog">变更记录</button><button id="unreadOnly" aria-pressed="false">只看未读</button></div>
  <section id="messageList" aria-label="消息列表"></section>
@@ -3287,28 +3329,28 @@ function paintToday(now=Date.now()){
  const list=$('todayRows'),oldFocus=list.contains(document.activeElement)?document.activeElement.id:null
  list.replaceChildren()
  function group(key,title,glyph,rows,empty,action){
-  const entries=rows.length?rows:[{text:empty,tag:'查看',open:action}]
+  const entries=rows.length?rows:[{text:empty,tag:({plan:'打开日历',notice:'看通知',race: races.count?'我的关注':'选竞赛'})[key],open:action}]
   entries.slice(0,expanded?(key==='notice'?5:entries.length):1).forEach((item,i)=>{
    const button=document.createElement('button')
    button.id='today-'+key+'-'+i
    button.className='briefRow '+key+(!rows.length?' empty':'')
    const label=key==='race'&&expanded&&rows.length?item.kind:title
-   button.innerHTML=icon(glyph)+'<span><small>'+label+(rows.length>1&&!expanded?' · '+rows.length:'')+'</small><b>'+esc(item.text)+'</b></span><strong'+(item.hot?' class="due"':'')+'>'+esc(item.tag)+'</strong>'+icon('arrow')
+   button.innerHTML=icon(glyph)+'<span>'+(rows.length?'<small>'+label+(rows.length>1&&!expanded?'（'+rows.length+'）':'')+'</small>':'')+'<b>'+esc(item.text)+'</b></span><strong'+(item.hot?' class="due"':'')+'>'+esc(item.tag)+'</strong>'+icon('arrow')
    button.title=item.text
    if(key==='race'&&rows[i])button.setAttribute('aria-label',item.text+' · '+item.date+' '+item.kind)
    button.onclick=item.open||action
    list.append(button)
   })
  }
- group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:p.at<=now})),
-  '今天没有待办日程',()=>luo(true))
+ group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:false})),
+  '今天暂无日程',()=>luo(true))
  group('notice','重要通知','news',notices.map(x=>({text:x.t,tag:x.d===day?'今天':x.d.slice(5).replace('-','/'),
   open:()=>{if(write('whu.homeNotice',{...x.row,u:x.u}))luo('notice');else luo()}})),
   '近期暂无重点通知',()=>luo())
  group('race','竞赛截止','time',races.dates.map(x=>{
   const days=(Date.parse(x.date)-Date.parse(day))/86400000
   return {text:x.name,date:x.date,kind:x.kind,tag:(days===0?'今天':days===1?'明天':x.date.slice(5).replace('-','/'))+(x.kind==='作品提交'?'提交':'截止'),hot:days<=1,open:x.open}
- }),races.count?'关注赛事暂无明确截止日':'还没有关注赛事',()=>(races.count?$('lx-stars'):$('lx-races')).click())
+ }),races.count?'关注赛事暂无明确截止日':'尚未关注竞赛',()=>(races.count?$('lx-stars'):$('lx-races')).click())
  $('todayToggle').hidden=!expanded&&!notices.length&&plans.length===0&&!races.count&&!read('home.route',null)&&!nowPlans().some(p=>p.at>now)
  if(oldFocus)($(oldFocus)||$('todayToggle')).focus({preventScroll:true})
 }
@@ -3525,7 +3567,7 @@ function luo(planner=false){
 function paintLobby(){
  window.messageCenter?.badge()
  const now=Date.now(),d=new Date(now+8*3600000),hh=d.getUTCHours()
- $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
+ $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
  let list=nowPlans().filter(p=>endOf(p)>now),n=list[0]
  paintToday(now)
@@ -6135,8 +6177,8 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     <label>空档 / 分<input id="lxFree" type="number" inputmode="numeric" min="5" max="360" required></label>
     <label>停留 / 分<input type="number" id="lxStay" inputmode="numeric" value="10" min="1" max="180" required></label>
    </div>
-   <details><summary id="gapMore">指定时间 · 一句话安排 · 开放时段</summary>
-    <input id="lxAsk" aria-label="自然语言" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
+   <details><summary id="gapMore">时间和路线偏好</summary>
+    <input id="lxAsk" aria-label="用一句话描述安排" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
     <div class="visitTimes">
      <label>指定出发<input type="datetime-local" id="gapStart"></label>
      <label>最迟到达<input type="datetime-local" id="gapLimit"></label>
@@ -6145,10 +6187,10 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     <div class="lxPair"><label>步速<select id="gapSpeed"><option value="55">慢走 55 米/分</option><option value="72">正常 72 米/分</option><option value="90">快走 90 米/分</option></select></label>
     <label>提前到达<select id="gapBuffer">${[0,5,10,15].map(v=>'<option value="'+v+'">'+v+' 分钟</option>').join('')}</select></label></div>
     <label><input type="checkbox" id="gapAvoid"> 避开已标注台阶</label>
-    <label><input type="checkbox" id="gapKnown"> 只看有常规开放时段依据的地点</label>
-    <label><input type="checkbox" id="gapPreferShade"> 查看详情时优先选时间够用的遮阴路线</label>
+    <label><input type="checkbox" id="gapKnown"> 只看有开放时间记录的地点</label>
+    <label><input type="checkbox" id="gapPreferShade"> 时间允许时优先走阴凉处</label>
    </details>
-   <button id="lxGo" type="submit">算算来得及去哪儿</button>
+   <button id="lxGo" type="submit">查找顺路地点</button>
   </form>
   <section class="gapResults" aria-label="可达地点"><div id="gapSaved"></div><div id="lxReason" role="status"></div><div id="lxMatches"></div></section>
  </div>`
@@ -6256,15 +6298,15 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     return
    }
    const total=document.createElement('small')
-   total.textContent=note+' · '+rows.length+' 处可达 · 按常规时段初筛，非实时'
+   total.textContent=rows.length+' 个地点来得及去，开放时间请以现场为准。'+(note==='本地路网估算'?'':note)
    msg.append(total)
    for(const row of rows){
     const el=button(list,'',()=>inspect(row),'gapChoice')
     el.dataset.stop=row.p.id
-    el.innerHTML='<span><b>'+esc(row.p.n)+'</b><small>'+esc(row.p.kind)+' · '+(row.access.state==='regular'?'常规时段内':'开放待核实')+' · '+(row.extra?'多走 '+row.extra+' 分':'顺路')+'</small></span>'+
+    el.innerHTML='<span><b>'+esc(row.p.n)+'</b><small>'+esc(row.p.kind)+'，'+(row.extra?'多走 '+row.extra+' 分':'顺路')+'</small></span>'+
      '<span class="gapLimit">可停 <strong>'+row.maxStay+'</strong> 分</span>'+
      '<span class="gapSteps"><span>步行 '+row.out+' 分</span><span>停留 '+trip.stay+' 分</span><span>再走 '+row.back+' 分</span></span>'+
-     '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">查看 ›</span>'
+     '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">›</span>'
    }
   }
   function inspect(row){
@@ -6357,9 +6399,9 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  const {from:a,to:b,depart,finish}=trip,M=60000
  const when=t=>cn(t).slice(0,10)===cn(depart).slice(0,10)?cn(t).slice(11):stamp(t)
  const p=row.p
- const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'前往'+b.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+((trip.finish-row.reach)/M)+' 分到']]
+ const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'离开'+p.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+((trip.finish-row.reach)/M)+' 分到']]
  openSheet(p.n,`<div class="lx gapTrip">
-  <p>两段共约 ${row.metres} 米 · 步行 ${row.walk} 分钟</p>
+  <p class="tripSummary">全程 ${row.metres} 米${!saved&&comparison&&comparison.best!==comparison.baseline?'':'，步行约 '+row.walk+' 分钟'}，停留 ${trip.stay} 分钟</p>
   <div id="gapShade"></div><div id="gapTrial"></div>
   <canvas id="gapMap" width="720" height="376" aria-label="两段步行路线和可停留的路网范围"></canvas>
   <div class="gapLegend"><span>去程</span><span>下一站</span><span>可停留节点</span></div>
@@ -6368,8 +6410,9 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   <small id="gapStatus" role="status"></small>
   ${hoursInfo(row.access.rule)}
   <div id="gapStudy"></div>
-  <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
-  <div id="gapExtra"></div></div>`)
+  <div id="gapExtra"></div>
+  <small class="tripNote">开放与入口待核实，停留时间需包含排队和进出楼时间。</small>
+  <small class="tripCredit">北京时间，步速 ${trip.speed} 米/分。© OpenStreetMap contributors</small></div>`)
  paintGapMap($('gapMap'),engine,trip,row)
 
  const candidate=saved||CampusGap.draft(trip,row,next)
@@ -6391,7 +6434,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   if(trial){
    const change=Math.round(trial.sun-row.shade.sun)
    const gain=change>0?'少晒约 '+change+' 米':change<0?'多晒约 '+(-change)+' 米':'预计日晒路程相近'
-   preview.textContent='试算停留 '+trip.stay+' 分钟 · 比原选择'+gain+'。'
+   preview.textContent='试算停留 '+trip.stay+' 分钟，比原选择'+gain+'。'
    button(preview,'恢复 '+trial.stay+' 分钟',trial.undo).id='gapUndoTrial'
   }else if(comparison?.tryLess){
    const delta=comparison.tryLess
@@ -6407,17 +6450,17 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   }
  }
  if(!stale){
-  button($('gapLegs'),'去这里',checkLeg(()=>{
+  button($('gapLegs'),'查看去程',checkLeg(()=>{
    const actual=engine.hours.visit(p,Math.max(depart,Date.now())+row.out*M,trip.stay)
    if(actual.state==='skip'){status.textContent=actual.why+'，请重新规划。';return}
    gapLeg(trip,a,p,depart,row.leaveBy-trip.stay*M,0,restore,row.shade,0)
   }),backFirst?'':'route').id='gapOut'
-  button($('gapLegs'),a.id===b.id?'回到起点':'去下一站',checkLeg(()=>gapLeg(trip,p,b,row.leave,finish,trip.buffer,restore,row.shade,1)),backFirst?'route':'').id='gapBack'
+  button($('gapLegs'),a.id===b.id?'查看返程':'查看下一段',checkLeg(()=>gapLeg(trip,p,b,row.leave,finish,trip.buffer,restore,row.shade,1)),backFirst?'route':'').id='gapBack'
   if(late&&a.id!==b.id)button(extra,'还没出发？看直达路线',checkLeg(()=>gapLeg(trip,a,b,Date.now(),finish,trip.buffer,restore))).id='gapDirect'
  }
  if(stale)status.textContent=stale
  else if(now>row.leaveBy)status.textContent='已过最晚离开时间，请核对下一项安排。'
- else if(backFirst)status.textContent='如果已到'+p.n+'，最晚 '+when(row.leaveBy)+' 离开。'
+ else if(backFirst){status.classList.add('normal');status.textContent='下一段从'+p.n+'出发。'}
  else if(late)status.textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
  if(!stale&&now<row.leave)paintGapStudy(row,saved,button,when,restore)
  if(saved){
@@ -6427,11 +6470,11 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
    const label=document.createElement('small')
    label.textContent='临时路点仅用于本次规划。如需保存，请改选校园地点。'
    extra.append(label)
-  }else if(!stale)button(extra,'保存到日程',()=>{
+  }else if(!stale)button(extra,'加入日程',()=>{
    const check=document.createElement('div');check.id='gapConfirm'
-   check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+' · 停留 '+trip.stay+' 分钟</p><small>在本机日历保存一条完整行程，包含提前量。可在课间页或今日速览继续查看。不会开启系统提醒。</small>'
+   check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+'</p><small>整段行程将保存到本机日历，不设置系统提醒。</small>'
    extra.replaceChildren(check)
-   button(check,'确认保存',()=>{
+   button(check,'保存这段行程',()=>{
     const plans=nowPlans(),warning=CampusGap.conflict(candidate,plans,Date.now())
     if(warning){status.textContent=warning;return}
     const item={...candidate,id:String(Date.now())}
@@ -6441,7 +6484,8 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
     if(page==='geo')windowQuery();else $('gapForm')?.refreshGap?.()
     openSavedGap(item.id)
    },'primary').id='gapCommit'
-   button(check,'取消',restore).id='gapCancel'
+   button(check,'取消',()=>{restore();$('gapSave')?.focus()}).id='gapCancel'
+   $('gapCommit').focus({preventScroll:true})
    check.scrollIntoView({block:'nearest'})
   }).id='gapSave'
   if(detail)button(extra,'地点与来源',()=>detail('place:'+p.id))
@@ -6450,8 +6494,11 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  }
 }
 function confirmGapRemoval(item,restore,button){
- openSheet('移除课间安排？','<div class="lx" id="removeGap"><p>'+esc(item.name)+' · '+stamp(item.at)+'</p><p>只移除这一条行程，保留课表和其他日程。</p></div>')
- button($('removeGap'),'确认移除',()=>{
+ const panel=document.createElement('div')
+ panel.id='removeGap'
+ panel.innerHTML='<p>移除 '+stamp(item.at)+' 的这段行程？课表和其他日程会保留。</p>'
+ $('gapExtra').replaceChildren(panel)
+ button(panel,'移除这段行程',()=>{
   const plans=nowPlans(),index=plans.findIndex(p=>p.id===item.id&&p.at===item.at&&p.gapTrip?.stop===item.gapTrip.stop)
   if(index<0||JSON.stringify(plans[index])!==JSON.stringify(item)){toast('安排有变，请重新打开。');return}
   plans.splice(index,1)
@@ -6463,7 +6510,8 @@ function confirmGapRemoval(item,restore,button){
   else $('gapForm')?.refreshGap?.()
   toast('已移除本次课间安排')
  },'primary').id='gapRemoveConfirm'
- button($('removeGap'),'取消',restore)
+ button(panel,'取消',()=>{restore();$('gapRemove')?.focus()}).id='gapKeep'
+ $('gapKeep').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'})
 }
 
 // Map and assistant share the budget, geometry and confirmation flow. No
@@ -6537,22 +6585,25 @@ function paintGapShade(comparison,row,saved,inspect,button){
    })
    b.id=short?'gapFast':'gapCool'
    b.setAttribute('aria-pressed',String(row===item))
-   b.innerHTML='<b>'+(short?'最短':'多遮阴')+' · '+item.walk+' 分</b><span>遮阴约 '+percent(item)+'</span>'
+   b.innerHTML='<b>'+(short?'最短':'多遮阴')+' '+item.walk+' 分</b><span>遮阴约 '+percent(item)+'</span>'
   }
   const delta=Math.round(baseline.shade.sun-best.shade.sun)
   const cost=best.walk-baseline.walk
   reason.textContent=(cost?'多走 '+cost+' 分钟':'用时相同')+'，'+(delta===0?'预计日晒路程相近':(delta>0?'预计少晒 ':'预计多晒 ')+Math.abs(delta)+' 米')+'。'
  }else{
-  reason.textContent=(q.modes.includes(1)?'已选多遮阴':'最短路')+' · 遮阴约 '+percent(row)+'。'
+  reason.textContent=(q.modes.includes(1)?'已选多遮阴':'最短路')+'，遮阴约 '+percent(row)+'。'
   if(!saved)reason.textContent+=rejected?'绕行会挤占停留或提前量。':'未找到更高遮阴比例的可行路线。'
  }
- const legs=q.modes.map((m,i)=>(i?'后段':'去程')+(m?'遮阴':'最短')).join(' · ')
+ const legs=q.modes.map((m,i)=>(i?'后段':'去程')+(m?'遮阴':'最短')).join('，')
  const evidence=document.createElement('small')
  const night=Math.max(0,Math.round(row.metres-q.day))
- evidence.textContent=legs+' · 估算日晒 '+Math.round(q.sun)+' 米'+(q.unknown>0?' · 未知 '+Math.ceil(q.unknown)+' 米':'')+(night?' · 夜间 '+night+' 米':'')
+ evidence.textContent=legs+'。预计日晒 '+Math.round(q.sun)+' 米'+(q.unknown>0?'，未知 '+Math.ceil(q.unknown)+' 米':'')+(night?'，夜间 '+night+' 米':'')
  const method=document.createElement('details')
  method.innerHTML='<summary>遮阴怎么算</summary><small>按预计经过时刻估算建筑、地形与树冠投影，停留后重算第二段。遮阴比例按两段遮挡米数除以总路程，未知及夜间不作遮阴。每段最多绕行 '+q.detour+'%，从按时可达的候选中比较。未计云量和季节落叶，非现场实测。</small>'
- box.append(reason,evidence,method)
+ box.append(reason)
+ if(q.modes[0]!==q.modes[1]||q.unknown>0||night)box.append(evidence)
+ else method.querySelector('summary').after(evidence)
+ box.append(method)
 }
 
 function paintGapStudy(row,saved,button,when,restore){
@@ -7336,15 +7387,19 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
  function show(state={}){
   openSheet('珞智助手',`<div id="advice">
    <form id="adviceForm">
-    <label for="adviceText">想去哪里，或想怎么用这段时间？</label>
-    <textarea id="adviceText" rows="2" required maxlength="120" placeholder="从总图到教五，40分钟想吃饭15分钟"></textarea>
-    <div class="adviceTools"><label><input id="advicePlans" type="checkbox"> 对照本机日程</label><button id="adviceAsk">帮我算算</button></div>
+    <textarea id="adviceText" rows="2" required maxlength="120" aria-label="想问什么" placeholder="从总图去教五，想顺路吃饭"></textarea>
+    <div class="adviceTools"><label><input id="advicePlans" type="checkbox"> 对照本机日程</label><button id="adviceAsk">查看建议</button></div>
    </form>
    <div id="adviceAnswer" aria-live="polite"></div>
    <div id="adviceExamples"></div>
-   <small>本机规则 · 用北京时间计算。不上传问题或课表，不读取定位。</small>
+   <small id="advicePrivacy">仅在本机计算，不上传课表或读取定位。</small>
+   <button type="button" hidden id="adviceReset">换个问题</button>
   </div>
-  <div id="assistantMenu"><button id="newsChat">通知问答<span>查通知与办事信息</span></button><button id="routeChat">问路线<span>打开地图规划</span></button><button id="gapChat">课间去哪儿<span>手动选时段与地点</span></button></div>`)
+  <nav id="assistantMenu" aria-label="其他功能">
+   <button id="newsChat">${icon('news')}通知问答${icon('arrow')}</button>
+   <button id="routeChat">${icon('pathway')}问路线${icon('arrow')}</button>
+   <button id="gapChat">${icon('time')}课间去哪儿${icon('arrow')}</button>
+  </nav>`)
   $('newsChat').onclick=()=>{modal.close();luo('chat')}
   $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
   $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}
@@ -7354,8 +7409,10 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
    const el=document.createElement(tag);el.textContent=s;parent.append(el);return el
   }
   function reset(){
-   state={};box.replaceChildren();examples.hidden=false
+   state={};box.replaceChildren();examples.hidden=false;$('assistantMenu').hidden=false;again.hidden=true;privacy.hidden=false
   }
+  const again=$('adviceReset'),privacy=$('advicePrivacy')
+  again.onclick=()=>{input.value='';plans.checked=false;reset();input.focus()}
   input.oninput=reset
   plans.onchange=()=>{box.replaceChildren();if(input.value.trim())run()}
   for(const [label,q] of [['课间吃饭','下节课前还有40分钟，想吃饭15分钟'],['走阴凉处','两小时后从总图到教五，想走阴凉处'],['近期讲座','近期有什么讲座？']]){
@@ -7371,16 +7428,17 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
   }
   function run(){
    if(!engine)engine=createSense(DATA)
-   input.blur();examples.hidden=true;box.replaceChildren()
+   input.blur();examples.hidden=true;$('assistantMenu').hidden=true;box.replaceChildren();again.hidden=false;privacy.hidden=true
    state={...state,text:input.value.trim(),calendar:plans.checked}
    const restore=()=>show({...state})
    const prefs=read('home.route',{})||{}
    const opts={...state,now:Date.now(),plans:plans.checked?nowPlans():null,talks:assistantTalks(),
     speed:[55,72,90].includes(prefs.speed)?prefs.speed:72}
    const a=CampusAdvice.resolve(engine,CampusGap,state.text,opts)
-   if(a.error){text(a.error);return}
+   if(a.error){text(a.error);$('assistantMenu').hidden=false;return}
    if(a.needCalendar){
-    text('要判断下一节课前来不来得及，需要对照这台设备上的日程。也可以直接写起点、终点和空档。')
+    privacy.hidden=false
+    text('需要核对下一节课的时间和地点。你也可以直接写出起点、终点和空档。')
     action(box,'本次对照日程',()=>{plans.checked=true;run()},'answerAction').id='adviceConsent'
     return
    }
@@ -7391,14 +7449,14 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
       openTalk(t.id)
       if($('lxActs'))action($('lxActs'),'返回问题',restore).id='backToAdvice'
      },'adviceCard')
-     text(t.name+' · '+t.speaker,'b',b)
-     text(stamp(t.start.at)+' · '+t.venue,'span',b)
-     text((t.start.at<=Date.now()?'往期预告':'查看武大公告与听讲安排')+' ›','small',b)
+     text(t.name+'　'+t.speaker,'b',b)
+     text(stamp(t.start.at)+'，'+t.venue,'span',b)
+     text((t.start.at<=Date.now()?'往期预告':'查看武大公告与听讲安排'),'small',b)
     }
     return
    }
    if(a.needFrom||a.needTo||a.needTime){
-    text(a.needTime?'还需要知道能用多久。':'还缺少确定的地点，请补选。')
+    if(a.needFrom&&a.to)text('目的地是'+a.to.n+'。')
     const from=a.needFrom&&choose('adviceFrom','从哪里出发',false)
     const to=a.needTo&&choose('adviceTo',a.type==='gap'?'最后到哪里':'目的地',a.type==='gap')
     let mins
@@ -7421,25 +7479,26 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
     const r=CampusAdvice.direct(engine,a,campusProjection(),walkPrefs)
     if(r.error){text(r.error);return}
     text(a.from.n+' → '+r.dest.n,'h3')
-    text(stamp(r.at)+' 出发 · 约 '+r.walk+' 分钟 · '+stamp(r.arrive)+' 到')
+    text(stamp(r.at)+' 出发，步行约 '+r.walk+' 分钟，'+(cn(r.at).slice(0,10)===cn(r.arrive).slice(0,10)?cn(r.arrive).slice(11):stamp(r.arrive))+' 到达。')
     const shade=r.selected.shadow
-    text(Math.round(r.selected.length)+' 米 · '+(shade.metres===null?'无直射光':'估算遮阴 '+Math.round(shade.ratio*100)+'%')+' · '+r.access.why)
+    text(Math.round(r.selected.length)+' 米，'+(shade.metres===null?'无直射光':'估算遮阴 '+Math.round(shade.ratio*100)+'%')+'。'+r.access.why+'。')
     if(r.fallback)text('偏好路线时间不够，已改用最短路。')
-    text('路网估算 · 每分钟 '+a.speed+' 米 · 预留 '+a.buffer+' 分钟。开放、天气与进楼时间请另核对。','small')
-    action(box,'查看这条路线',()=>{
+    text('按每分钟 '+a.speed+' 米估算，预留 '+a.buffer+' 分钟。','small')
+    action(box,'在地图上查看',()=>{
      if(r.at<Date.now()||plans.checked&&JSON.stringify(nowPlans())!==JSON.stringify(opts.plans)){
       run();text('时间或日程已变，请重新核对。');return
      }
      linkHub('advice',restore)
      openGeo({gap:true,at:r.at,until:r.until,trip:{from:a.from.n,to:r.dest.n,mode:r.mode,speed:a.speed,avoid:a.avoid,buffer:a.buffer}})
-     answer('珞智助手 · '+stamp(r.at)+' 出发。步行时间按路网估算，请核对实际入口。')
+     answer(stamp(r.at)+' 出发，请核对实际入口。')
     },'answerAction').id='adviceRoute'
     return
    }
    const trip=a.trip
    text(trip.from.n+' → '+trip.to.n,'h3')
-   text(stamp(trip.depart)+' 起 · 可用 '+trip.budget+' 分钟 · 提前 '+trip.buffer+' 分到')
-   if(a.c.next&&a.c.deadline===trip.finish)text('到达上限 · '+stamp(trip.finish)+' '+(a.c.next.name||'下一项日程'),'small')
+   const localTime=t=>cn(t).slice(0,10)===cn(Date.now()).slice(0,10)?cn(t).slice(11):stamp(t)
+   text(localTime(trip.depart)+' 出发，可用 '+trip.budget+' 分钟。'+(trip.buffer?'已预留 '+trip.buffer+' 分钟。':''))
+   if(a.c.next&&a.c.deadline===trip.finish)text('下一项'+(a.c.next.name?'安排为'+a.c.next.name:'日程')+'，'+localTime(trip.finish)+' 开始。','small')
    if(!trip.fits.length){
     const miss=trip.direct+trip.buffer-trip.budget
     text(!Number.isFinite(miss)?'当前路网无可达方案。':miss>0?'直接走也差 '+miss+' 分钟。':trip.nearest?'时间不足，到'+trip.nearest.p.n+'最多能停 '+Math.max(0,trip.nearest.maxStay)+' 分钟。':'没有符合条件的停留点。')
@@ -7455,12 +7514,15 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
      }
      showGapTrip(trip,choice,{button:action,next:a.c.next,recalculate:restore,comparison:comparison||undefined,assistant:true})
     },'adviceCard')
-    text(choice.p.n+' · 停 '+trip.stay+' 分钟','b',b)
-    text('步行 '+choice.out+' + '+choice.back+' 分 · 最晚 '+stamp(choice.leaveBy)+' 走','span',b)
+    text(choice.p.n,'b',b)
+    const latest=cn(choice.leaveBy).slice(0,10)===cn(trip.depart).slice(0,10)?cn(choice.leaveBy).slice(11):stamp(choice.leaveBy)
+    text('最晚 '+latest+' 离开','strong',b)
+    text('步行 '+choice.walk+' 分钟，停留 '+trip.stay+' 分钟','span',b)
+    b.setAttribute('aria-label',choice.p.n+'，步行 '+choice.walk+' 分钟，停留 '+trip.stay+' 分钟，最晚 '+latest+' 离开，查看两段路线')
     const shade=choice.shade
-    text((shade?.ratio!=null?'估算遮阴 '+Math.round(shade.ratio*100)+'% · ':'')+choice.access.why+' ›','small',b)
+    if(shade?.ratio!=null||choice.access.state==='regular')text((shade?.ratio!=null?'估算遮阴 '+Math.round(shade.ratio*100)+'%。':'')+(choice.access.state==='regular'?choice.access.why:''),'small',b)
    }
-   text((plans.checked?'查看两段路线':'点选后对照本机日程，查看两段路线')+'。未计排队或进楼，不自动保存。','small')
+   text((plans.checked?'':'打开详情时会核对本机日程。')+'开放时间请另行核实，停留包含排队和进出楼时间。','small')
   }
   $('adviceForm').onsubmit=e=>{e.preventDefault();run()}
   if(state.text)run()
@@ -7639,12 +7701,12 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
    b.innerHTML='<small>'+(d===mid(now)?'今':'一二三四五六日'[j])+'</small><b>'+Number(date(d).slice(-2))+'</b><i class="'+(count?'hasClass':'')+'"></i>'
   }
   const list=all?rows:rows.filter(p=>mid(p.at)===selected)
-  box.innerHTML='<div class="classRow"><b>'+(all?'全部课程':date(selected))+' · '+list.length+' 节</b></div>'
+  box.innerHTML='<div class="classRow"><b>'+(all?'全部课程':date(selected))+'，共 '+list.length+' 节</b></div>'
   act(box.firstChild,all?'按天看':'全部课程',()=>{all=!all;render()})
   if(!list.length){
    const next=rows.find(p=>p.at>=selected+day)
    const panel=document.createElement('section');panel.className='classCard'
-   panel.innerHTML='<b>'+(rows.length?'这一天没有课':'还没有课程')+'</b><p>'+(next?'下一节 · '+esc(stamp(next.at)+' '+next.name):'手动添加课程，或从表格复制多行导入。')+'</p>'
+   panel.innerHTML='<b>'+(rows.length?'这一天没有课':'还没有课程')+'</b><p>'+(next?'下一节 '+esc(stamp(next.at)+' '+next.name):'手动添加课程，或从表格复制多行导入。')+'</p>'
    if(next)act(panel,'查看下一节',()=>{selected=mid(next.at);render()})
    else act(panel,'添加课程',()=>form())
    box.append(panel)
@@ -7658,7 +7720,7 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
     if(slots.length){
      const best=slots.reduce((a,b)=>a.minutes>=b.minutes?a:b)
      const label=slots.length>1?'最长空档 ':best.minutes<gap?'剩余空档 ':'课间 '
-     const link=act(box,label+best.minutes+' 分钟 · 看顺路安排 ›',()=>{
+     const link=act(box,label+best.minutes+' 分钟，查看顺路安排 ›',()=>{
       classGapOrigin={y:scrollY,button:link}
       openClassGap(best.depart)
      },'classGap')
@@ -7772,7 +7834,7 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
     }
    }
    const summary=document.createElement('b')
-   summary.textContent=pending.length+' 节 · 跳过重复 '+duplicates+' 节 · 冲突 '+conflicts+' 节'
+   summary.textContent='待保存 '+pending.length+' 节'+(duplicates?'，跳过重复 '+duplicates+' 节':'')+(conflicts?'，冲突 '+conflicts+' 节':'')
    preview.prepend(summary)
    if(preview.querySelector('p')){
     const details=document.createElement('div')
@@ -7781,7 +7843,7 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
     preview.append(details)
    }
    if(pending.length){
-    const b=act(preview,conflicts?'保留冲突并保存':'确认保存',()=>{
+    const b=act(preview,conflicts?'保留冲突并保存':'保存课程',()=>{
      if(JSON.stringify(nowPlans())!==JSON.stringify(snapshot)){
       preview.textContent='日程已变化，请重新检查后保存。';return
      }
@@ -8008,7 +8070,7 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
    const at=p.at-p.early*60000,key=JSON.stringify([p.id,p.at,p.early])
    if(at>now)continue
    items.push({type:'plan',key,at,title:p.name||'日程提醒',plan:p,read:seen.has(key),
-    note:stamp(p.at)+(p.at<=now?' · 进行中':' 开始')+(p.location?' · '+p.location:'')})
+    note:(cn(p.at).slice(0,10)===day?cn(p.at).slice(11):stamp(p.at))+(p.at<=now?' 已开始':' 开始')+(p.location?'，'+p.location:'')})
   }
   return items.sort((a,b)=>b.at-a.at)
  }
@@ -8058,10 +8120,11 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
   $('revisionLog').hidden=tab==='plan'
   $('unreadOnly').setAttribute('aria-pressed',String(only))
   $('readMessages').disabled=!pending.length
-  $('readMessages').textContent=tab==='all'?'全部已读':'本类已读'
-  $('messageCount').textContent=selected.length+' 条消息 · '+pending.length+' 条未读'
+  $('readMessages').textContent=tab==='all'?'全部标为已读':'本类标为已读'
+  $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
-  $('messageHint').textContent='近 7 天通知 · 关注赛事变更 · 已到提醒时间且未结束的日程'
+  $('messageHint').hidden=!visible.length
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''
@@ -8075,7 +8138,7 @@ if(typeof module!=='undefined')module.exports=CampusAdvice
    const b=document.createElement('button')
    b.messageKey=item.key
    b.className='messageRow '+item.type+(item.read?' seen':'')
-   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':' · 未读')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':cn(item.at).slice(11,16))+'</time>'
+   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':'<span class="unreadText">，未读</span>')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':item.type==='plan'?'':cn(item.at).slice(11,16))+'</time>'
    b.onclick=()=>visit(item,b)
    list.append(b)
    if(focus===item.key)b.focus({preventScroll:true})

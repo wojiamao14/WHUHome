@@ -32,12 +32,12 @@
    b.innerHTML='<small>'+(d===mid(now)?'今':'一二三四五六日'[j])+'</small><b>'+Number(date(d).slice(-2))+'</b><i class="'+(count?'hasClass':'')+'"></i>'
   }
   const list=all?rows:rows.filter(p=>mid(p.at)===selected)
-  box.innerHTML='<div class="classRow"><b>'+(all?'全部课程':date(selected))+' · '+list.length+' 节</b></div>'
+  box.innerHTML='<div class="classRow"><b>'+(all?'全部课程':date(selected))+'，共 '+list.length+' 节</b></div>'
   act(box.firstChild,all?'按天看':'全部课程',()=>{all=!all;render()})
   if(!list.length){
    const next=rows.find(p=>p.at>=selected+day)
    const panel=document.createElement('section');panel.className='classCard'
-   panel.innerHTML='<b>'+(rows.length?'这一天没有课':'还没有课程')+'</b><p>'+(next?'下一节 · '+esc(stamp(next.at)+' '+next.name):'手动添加课程，或从表格复制多行导入。')+'</p>'
+   panel.innerHTML='<b>'+(rows.length?'这一天没有课':'还没有课程')+'</b><p>'+(next?'下一节 '+esc(stamp(next.at)+' '+next.name):'手动添加课程，或从表格复制多行导入。')+'</p>'
    if(next)act(panel,'查看下一节',()=>{selected=mid(next.at);render()})
    else act(panel,'添加课程',()=>form())
    box.append(panel)
@@ -51,7 +51,7 @@
     if(slots.length){
      const best=slots.reduce((a,b)=>a.minutes>=b.minutes?a:b)
      const label=slots.length>1?'最长空档 ':best.minutes<gap?'剩余空档 ':'课间 '
-     const link=act(box,label+best.minutes+' 分钟 · 看顺路安排 ›',()=>{
+     const link=act(box,label+best.minutes+' 分钟，查看顺路安排 ›',()=>{
       classGapOrigin={y:scrollY,button:link}
       openClassGap(best.depart)
      },'classGap')
@@ -165,7 +165,7 @@
     }
    }
    const summary=document.createElement('b')
-   summary.textContent=pending.length+' 节 · 跳过重复 '+duplicates+' 节 · 冲突 '+conflicts+' 节'
+   summary.textContent='待保存 '+pending.length+' 节'+(duplicates?'，跳过重复 '+duplicates+' 节':'')+(conflicts?'，冲突 '+conflicts+' 节':'')
    preview.prepend(summary)
    if(preview.querySelector('p')){
     const details=document.createElement('div')
@@ -174,7 +174,7 @@
     preview.append(details)
    }
    if(pending.length){
-    const b=act(preview,conflicts?'保留冲突并保存':'确认保存',()=>{
+    const b=act(preview,conflicts?'保留冲突并保存':'保存课程',()=>{
      if(JSON.stringify(nowPlans())!==JSON.stringify(snapshot)){
       preview.textContent='日程已变化，请重新检查后保存。';return
      }

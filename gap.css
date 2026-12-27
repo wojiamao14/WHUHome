@@ -26,7 +26,8 @@
 .gapSteps span+span:before{content:"›";margin-right:9px;color:#648975}
 .gapLeave{color:#794513;font-weight:600}
 .gapArrow{color:#17654d}
-.gapTrip #gapMap{width:100%;height:auto;display:block;border-radius:15px}
+/* This route overview is static. Let vertical swipes scroll the itinerary. */
+.gapTrip #gapMap{touch-action:pan-y;width:100%;height:auto;display:block;border-radius:15px}
 .gapLegend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;font-size:12px;color:#435953;margin-top:7px}
 .gapLegend span:before{display:inline-block;content:"";width:16px;vertical-align:middle;border-top:3px solid #137561;margin-right:4px}
 .gapLegend span+span:before{border-top:3px dashed #6852ad}
@@ -35,7 +36,8 @@
 .gapTrip li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:8px;list-style:none;padding:8px 0;border-bottom:1px solid #eef2ef}
 .gapTrip time{font-weight:700;font-variant-numeric:tabular-nums;max-width:48px}
 .gapTrip li span{color:#486556;font-size:12px}
-.gapTrip li:nth-child(3) span,#gapStatus{color:#96420b;font-weight:bold}
+.gapTrip li:nth-child(3) span{font-weight:650;color:#185f51}
+#gapStatus:not(.normal){color:#96420b;font-weight:650}
 #gapLegs button{margin:0 0 10px}
 #gapExtra{margin-top:8px}
 @media(max-width:370px){
@@ -121,19 +123,48 @@
 #advice textarea:focus{outline:2px solid #358769;outline-offset:1px}
 #advice .adviceTools{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #advice .adviceTools label{display:flex;gap:5px;align-items:center;cursor:pointer;font-weight:500}
-#advicePlans{width:18px;height:18px;accent-color:#17604c}
+#advicePlans{width:18px;height:18px;accent-color:#17604c;margin:0}
+#advice .adviceTools label{min-height:44px;font-weight:400}
 #advice button{border-radius:13px;padding:9px 13px;font-size:14px;min-height:44px;color:#165846;font-weight:600;background:#e9f3ed}
-#advice button.answerAction,#adviceAsk{background:#165e4e;color:white}
+#advice button.answerAction,#advice #adviceAsk{background:#165e4e;color:white}
 #adviceExamples:not([hidden]){display:flex;gap:5px;flex-wrap:wrap;margin:9px 0}
 #adviceExamples button{padding:7px 10px;font-size:13px}
 #adviceAnswer:not(:empty){padding:13px 0 5px;border-top:1px solid #d6e7df;margin-top:13px}
-#adviceAnswer h3{font-size:17px;margin:0}
+#adviceAnswer h3{font-size:clamp(15px,4vw,17px);margin:0;text-wrap:balance}
 #adviceAnswer p{margin:5px 0;font-size:14px}
 #advice small{display:block;font-size:12px;line-height:1.55;color:#516b63}
 #adviceAnswer button{width:100%;margin:6px 0}
-#adviceAnswer .adviceCard{display:grid;gap:4px;justify-content:stretch;text-align:left;padding:12px 14px;line-height:1.5}
+#adviceAnswer .adviceCard{display:grid;grid-template-columns:1fr auto;gap:4px 8px;text-align:left;padding:14px 0;line-height:1.5;background:none;color:#173c34;border-radius:0;border-bottom:1px solid #e2ebe5;margin:0 0 8px}
+#adviceAnswer .adviceCard:hover,#adviceAnswer .adviceCard:active{background:#f1f7f4}
+#adviceAnswer .adviceCard strong{font-size:13px;color:#17604c;align-self:center;font-variant-numeric:tabular-nums}
+#adviceAnswer .adviceCard span,#adviceAnswer .adviceCard small,#adviceAnswer .adviceCard b{grid-column:1/-1}
+#adviceAnswer .adviceCard strong{grid-column:1/-1}
+@media(min-width:351px){#adviceAnswer .adviceCard b:has(+strong){grid-column:1} #adviceAnswer .adviceCard strong{grid-column:2;grid-row:1}}
+#adviceAnswer .adviceCard span{color:#526960}
+#adviceAnswer h3{margin:0 0 6px;line-height:1.45}
+#advicePrivacy{display:block;margin-top:12px}
+#advice #adviceReset{display:block;margin:8px auto 0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#adviceAnswer .adviceCard span:after{content:'›';float:right;font-size:18px;line-height:17px}
+#gapExtra #backToAdvice,#gapExtra>button:not(#gapSave):not(#gapRemove):not(#gapDirect){background:transparent;color:#27594b}
 #adviceAnswer .adviceCard b{font-size:16px}
 #adviceAnswer .adviceCard span{font-size:13px;font-weight:500}
-#advice+#assistantMenu{margin-top:14px;gap:5px}
-#advice+#assistantMenu button{padding:10px 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
-#advice+#assistantMenu button span{font-size:12px;text-align:right}
+#advice+#assistantMenu{margin-top:16px;gap:0}
+#advice+#assistantMenu button{display:flex;gap:12px;padding:10px 4px;min-height:50px;font-size:15px;font-weight:500;background:none;border-top:1px solid #e8eeea;border-radius:0}
+#advice+#assistantMenu button:hover,#advice+#assistantMenu button:active{background:#f1f7f4}
+#advice+#assistantMenu svg:last-child{margin-left:auto;width:16px;color:#708a7e}
+
+.gapTrip .tripSummary{font-size:14px;margin:0 0 12px;color:#50685e}
+.gapTrip .tripNote,.gapTrip .tripCredit{display:block;margin-top:10px;color:#546e64;line-height:1.5}
+.gapTrip .tripCredit{font-size:11px}
+#gapShade details small{display:block;line-height:1.65}
+#gapShade summary{width:100%;padding:8px 0}
+.gapTrip #gapExtra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gapTrip #gapExtra button{margin:0;min-height:44px}
+.gapTrip #gapExtra #gapRemove{color:#a6372e;background:transparent}
+.gapTrip #gapExtra #gapRemoveConfirm{background:#a6372e;color:white}
+#gapConfirm,#removeGap{width:100%;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#gapConfirm small,#gapConfirm p,#removeGap p{width:100%;margin:0;line-height:1.55}
+#removeGap{background:#f7f5f3;border-radius:12px}
+.gapTrip li{font-variant-numeric:tabular-nums}
+.gapTrip li b{font-weight:500}
+@media(max-width:370px){.gapTrip li{grid-template-columns:43px minmax(0,1fr)}.gapTrip li span{grid-column:2}}

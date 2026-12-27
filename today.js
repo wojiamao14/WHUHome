@@ -31,28 +31,28 @@ function paintToday(now=Date.now()){
  const list=$('todayRows'),oldFocus=list.contains(document.activeElement)?document.activeElement.id:null
  list.replaceChildren()
  function group(key,title,glyph,rows,empty,action){
-  const entries=rows.length?rows:[{text:empty,tag:'查看',open:action}]
+  const entries=rows.length?rows:[{text:empty,tag:({plan:'打开日历',notice:'看通知',race: races.count?'我的关注':'选竞赛'})[key],open:action}]
   entries.slice(0,expanded?(key==='notice'?5:entries.length):1).forEach((item,i)=>{
    const button=document.createElement('button')
    button.id='today-'+key+'-'+i
    button.className='briefRow '+key+(!rows.length?' empty':'')
    const label=key==='race'&&expanded&&rows.length?item.kind:title
-   button.innerHTML=icon(glyph)+'<span><small>'+label+(rows.length>1&&!expanded?' · '+rows.length:'')+'</small><b>'+esc(item.text)+'</b></span><strong'+(item.hot?' class="due"':'')+'>'+esc(item.tag)+'</strong>'+icon('arrow')
+   button.innerHTML=icon(glyph)+'<span>'+(rows.length?'<small>'+label+(rows.length>1&&!expanded?'（'+rows.length+'）':'')+'</small>':'')+'<b>'+esc(item.text)+'</b></span><strong'+(item.hot?' class="due"':'')+'>'+esc(item.tag)+'</strong>'+icon('arrow')
    button.title=item.text
    if(key==='race'&&rows[i])button.setAttribute('aria-label',item.text+' · '+item.date+' '+item.kind)
    button.onclick=item.open||action
    list.append(button)
   })
  }
- group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:p.at<=now})),
-  '今天没有待办日程',()=>luo(true))
+ group('plan','今日日程','diary',plans.map(p=>({text:p.name||'日程',open:p.gapTrip?()=>window.openSavedGap(p.id):String(p.sourceId).startsWith('event:whu:')?()=>window.openTalk(p.sourceId):p.courseSeries?()=>window.openClasses(p.at):undefined,tag:p.at<=now?'进行中':cn(p.at).slice(11,16),hot:false})),
+  '今天暂无日程',()=>luo(true))
  group('notice','重要通知','news',notices.map(x=>({text:x.t,tag:x.d===day?'今天':x.d.slice(5).replace('-','/'),
   open:()=>{if(write('whu.homeNotice',{...x.row,u:x.u}))luo('notice');else luo()}})),
   '近期暂无重点通知',()=>luo())
  group('race','竞赛截止','time',races.dates.map(x=>{
   const days=(Date.parse(x.date)-Date.parse(day))/86400000
   return {text:x.name,date:x.date,kind:x.kind,tag:(days===0?'今天':days===1?'明天':x.date.slice(5).replace('-','/'))+(x.kind==='作品提交'?'提交':'截止'),hot:days<=1,open:x.open}
- }),races.count?'关注赛事暂无明确截止日':'还没有关注赛事',()=>(races.count?$('lx-stars'):$('lx-races')).click())
+ }),races.count?'关注赛事暂无明确截止日':'尚未关注竞赛',()=>(races.count?$('lx-stars'):$('lx-races')).click())
  $('todayToggle').hidden=!expanded&&!notices.length&&plans.length===0&&!races.count&&!read('home.route',null)&&!nowPlans().some(p=>p.at>now)
  if(oldFocus)($(oldFocus)||$('todayToggle')).focus({preventScroll:true})
 }

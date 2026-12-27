@@ -8,15 +8,19 @@
  function show(state={}){
   openSheet('珞智助手',`<div id="advice">
    <form id="adviceForm">
-    <label for="adviceText">想去哪里，或想怎么用这段时间？</label>
-    <textarea id="adviceText" rows="2" required maxlength="120" placeholder="从总图到教五，40分钟想吃饭15分钟"></textarea>
-    <div class="adviceTools"><label><input id="advicePlans" type="checkbox"> 对照本机日程</label><button id="adviceAsk">帮我算算</button></div>
+    <textarea id="adviceText" rows="2" required maxlength="120" aria-label="想问什么" placeholder="从总图去教五，想顺路吃饭"></textarea>
+    <div class="adviceTools"><label><input id="advicePlans" type="checkbox"> 对照本机日程</label><button id="adviceAsk">查看建议</button></div>
    </form>
    <div id="adviceAnswer" aria-live="polite"></div>
    <div id="adviceExamples"></div>
-   <small>本机规则 · 用北京时间计算。不上传问题或课表，不读取定位。</small>
+   <small id="advicePrivacy">仅在本机计算，不上传课表或读取定位。</small>
+   <button type="button" hidden id="adviceReset">换个问题</button>
   </div>
-  <div id="assistantMenu"><button id="newsChat">通知问答<span>查通知与办事信息</span></button><button id="routeChat">问路线<span>打开地图规划</span></button><button id="gapChat">课间去哪儿<span>手动选时段与地点</span></button></div>`)
+  <nav id="assistantMenu" aria-label="其他功能">
+   <button id="newsChat">${icon('news')}通知问答${icon('arrow')}</button>
+   <button id="routeChat">${icon('pathway')}问路线${icon('arrow')}</button>
+   <button id="gapChat">${icon('time')}课间去哪儿${icon('arrow')}</button>
+  </nav>`)
   $('newsChat').onclick=()=>{modal.close();luo('chat')}
   $('routeChat').onclick=()=>{openGeo();reveal($('ask'))}
   $('gapChat').onclick=()=>{modal.close();$('lx-gap').click()}
@@ -26,8 +30,10 @@
    const el=document.createElement(tag);el.textContent=s;parent.append(el);return el
   }
   function reset(){
-   state={};box.replaceChildren();examples.hidden=false
+   state={};box.replaceChildren();examples.hidden=false;$('assistantMenu').hidden=false;again.hidden=true;privacy.hidden=false
   }
+  const again=$('adviceReset'),privacy=$('advicePrivacy')
+  again.onclick=()=>{input.value='';plans.checked=false;reset();input.focus()}
   input.oninput=reset
   plans.onchange=()=>{box.replaceChildren();if(input.value.trim())run()}
   for(const [label,q] of [['课间吃饭','下节课前还有40分钟，想吃饭15分钟'],['走阴凉处','两小时后从总图到教五，想走阴凉处'],['近期讲座','近期有什么讲座？']]){
@@ -43,16 +49,17 @@
   }
   function run(){
    if(!engine)engine=createSense(DATA)
-   input.blur();examples.hidden=true;box.replaceChildren()
+   input.blur();examples.hidden=true;$('assistantMenu').hidden=true;box.replaceChildren();again.hidden=false;privacy.hidden=true
    state={...state,text:input.value.trim(),calendar:plans.checked}
    const restore=()=>show({...state})
    const prefs=read('home.route',{})||{}
    const opts={...state,now:Date.now(),plans:plans.checked?nowPlans():null,talks:assistantTalks(),
     speed:[55,72,90].includes(prefs.speed)?prefs.speed:72}
    const a=CampusAdvice.resolve(engine,CampusGap,state.text,opts)
-   if(a.error){text(a.error);return}
+   if(a.error){text(a.error);$('assistantMenu').hidden=false;return}
    if(a.needCalendar){
-    text('要判断下一节课前来不来得及，需要对照这台设备上的日程。也可以直接写起点、终点和空档。')
+    privacy.hidden=false
+    text('需要核对下一节课的时间和地点。你也可以直接写出起点、终点和空档。')
     action(box,'本次对照日程',()=>{plans.checked=true;run()},'answerAction').id='adviceConsent'
     return
    }
@@ -63,14 +70,14 @@
       openTalk(t.id)
       if($('lxActs'))action($('lxActs'),'返回问题',restore).id='backToAdvice'
      },'adviceCard')
-     text(t.name+' · '+t.speaker,'b',b)
-     text(stamp(t.start.at)+' · '+t.venue,'span',b)
-     text((t.start.at<=Date.now()?'往期预告':'查看武大公告与听讲安排')+' ›','small',b)
+     text(t.name+'　'+t.speaker,'b',b)
+     text(stamp(t.start.at)+'，'+t.venue,'span',b)
+     text((t.start.at<=Date.now()?'往期预告':'查看武大公告与听讲安排'),'small',b)
     }
     return
    }
    if(a.needFrom||a.needTo||a.needTime){
-    text(a.needTime?'还需要知道能用多久。':'还缺少确定的地点，请补选。')
+    if(a.needFrom&&a.to)text('目的地是'+a.to.n+'。')
     const from=a.needFrom&&choose('adviceFrom','从哪里出发',false)
     const to=a.needTo&&choose('adviceTo',a.type==='gap'?'最后到哪里':'目的地',a.type==='gap')
     let mins
@@ -93,25 +100,26 @@
     const r=CampusAdvice.direct(engine,a,campusProjection(),walkPrefs)
     if(r.error){text(r.error);return}
     text(a.from.n+' → '+r.dest.n,'h3')
-    text(stamp(r.at)+' 出发 · 约 '+r.walk+' 分钟 · '+stamp(r.arrive)+' 到')
+    text(stamp(r.at)+' 出发，步行约 '+r.walk+' 分钟，'+(cn(r.at).slice(0,10)===cn(r.arrive).slice(0,10)?cn(r.arrive).slice(11):stamp(r.arrive))+' 到达。')
     const shade=r.selected.shadow
-    text(Math.round(r.selected.length)+' 米 · '+(shade.metres===null?'无直射光':'估算遮阴 '+Math.round(shade.ratio*100)+'%')+' · '+r.access.why)
+    text(Math.round(r.selected.length)+' 米，'+(shade.metres===null?'无直射光':'估算遮阴 '+Math.round(shade.ratio*100)+'%')+'。'+r.access.why+'。')
     if(r.fallback)text('偏好路线时间不够，已改用最短路。')
-    text('路网估算 · 每分钟 '+a.speed+' 米 · 预留 '+a.buffer+' 分钟。开放、天气与进楼时间请另核对。','small')
-    action(box,'查看这条路线',()=>{
+    text('按每分钟 '+a.speed+' 米估算，预留 '+a.buffer+' 分钟。','small')
+    action(box,'在地图上查看',()=>{
      if(r.at<Date.now()||plans.checked&&JSON.stringify(nowPlans())!==JSON.stringify(opts.plans)){
       run();text('时间或日程已变，请重新核对。');return
      }
      linkHub('advice',restore)
      openGeo({gap:true,at:r.at,until:r.until,trip:{from:a.from.n,to:r.dest.n,mode:r.mode,speed:a.speed,avoid:a.avoid,buffer:a.buffer}})
-     answer('珞智助手 · '+stamp(r.at)+' 出发。步行时间按路网估算，请核对实际入口。')
+     answer(stamp(r.at)+' 出发，请核对实际入口。')
     },'answerAction').id='adviceRoute'
     return
    }
    const trip=a.trip
    text(trip.from.n+' → '+trip.to.n,'h3')
-   text(stamp(trip.depart)+' 起 · 可用 '+trip.budget+' 分钟 · 提前 '+trip.buffer+' 分到')
-   if(a.c.next&&a.c.deadline===trip.finish)text('到达上限 · '+stamp(trip.finish)+' '+(a.c.next.name||'下一项日程'),'small')
+   const localTime=t=>cn(t).slice(0,10)===cn(Date.now()).slice(0,10)?cn(t).slice(11):stamp(t)
+   text(localTime(trip.depart)+' 出发，可用 '+trip.budget+' 分钟。'+(trip.buffer?'已预留 '+trip.buffer+' 分钟。':''))
+   if(a.c.next&&a.c.deadline===trip.finish)text('下一项'+(a.c.next.name?'安排为'+a.c.next.name:'日程')+'，'+localTime(trip.finish)+' 开始。','small')
    if(!trip.fits.length){
     const miss=trip.direct+trip.buffer-trip.budget
     text(!Number.isFinite(miss)?'当前路网无可达方案。':miss>0?'直接走也差 '+miss+' 分钟。':trip.nearest?'时间不足，到'+trip.nearest.p.n+'最多能停 '+Math.max(0,trip.nearest.maxStay)+' 分钟。':'没有符合条件的停留点。')
@@ -127,12 +135,15 @@
      }
      showGapTrip(trip,choice,{button:action,next:a.c.next,recalculate:restore,comparison:comparison||undefined,assistant:true})
     },'adviceCard')
-    text(choice.p.n+' · 停 '+trip.stay+' 分钟','b',b)
-    text('步行 '+choice.out+' + '+choice.back+' 分 · 最晚 '+stamp(choice.leaveBy)+' 走','span',b)
+    text(choice.p.n,'b',b)
+    const latest=cn(choice.leaveBy).slice(0,10)===cn(trip.depart).slice(0,10)?cn(choice.leaveBy).slice(11):stamp(choice.leaveBy)
+    text('最晚 '+latest+' 离开','strong',b)
+    text('步行 '+choice.walk+' 分钟，停留 '+trip.stay+' 分钟','span',b)
+    b.setAttribute('aria-label',choice.p.n+'，步行 '+choice.walk+' 分钟，停留 '+trip.stay+' 分钟，最晚 '+latest+' 离开，查看两段路线')
     const shade=choice.shade
-    text((shade?.ratio!=null?'估算遮阴 '+Math.round(shade.ratio*100)+'% · ':'')+choice.access.why+' ›','small',b)
+    if(shade?.ratio!=null||choice.access.state==='regular')text((shade?.ratio!=null?'估算遮阴 '+Math.round(shade.ratio*100)+'%。':'')+(choice.access.state==='regular'?choice.access.why:''),'small',b)
    }
-   text((plans.checked?'查看两段路线':'点选后对照本机日程，查看两段路线')+'。未计排队或进楼，不自动保存。','small')
+   text((plans.checked?'':'打开详情时会核对本机日程。')+'开放时间请另行核实，停留包含排队和进出楼时间。','small')
   }
   $('adviceForm').onsubmit=e=>{e.preventDefault();run()}
   if(state.text)run()

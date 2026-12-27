@@ -60,8 +60,8 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     <label>空档 / 分<input id="lxFree" type="number" inputmode="numeric" min="5" max="360" required></label>
     <label>停留 / 分<input type="number" id="lxStay" inputmode="numeric" value="10" min="1" max="180" required></label>
    </div>
-   <details><summary id="gapMore">指定时间 · 一句话安排 · 开放时段</summary>
-    <input id="lxAsk" aria-label="自然语言" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
+   <details><summary id="gapMore">时间和路线偏好</summary>
+    <input id="lxAsk" aria-label="用一句话描述安排" maxlength="120" placeholder="从总图到教五，45分钟想吃饭15分钟">
     <div class="visitTimes">
      <label>指定出发<input type="datetime-local" id="gapStart"></label>
      <label>最迟到达<input type="datetime-local" id="gapLimit"></label>
@@ -70,10 +70,10 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     <div class="lxPair"><label>步速<select id="gapSpeed"><option value="55">慢走 55 米/分</option><option value="72">正常 72 米/分</option><option value="90">快走 90 米/分</option></select></label>
     <label>提前到达<select id="gapBuffer">${[0,5,10,15].map(v=>'<option value="'+v+'">'+v+' 分钟</option>').join('')}</select></label></div>
     <label><input type="checkbox" id="gapAvoid"> 避开已标注台阶</label>
-    <label><input type="checkbox" id="gapKnown"> 只看有常规开放时段依据的地点</label>
-    <label><input type="checkbox" id="gapPreferShade"> 查看详情时优先选时间够用的遮阴路线</label>
+    <label><input type="checkbox" id="gapKnown"> 只看有开放时间记录的地点</label>
+    <label><input type="checkbox" id="gapPreferShade"> 时间允许时优先走阴凉处</label>
    </details>
-   <button id="lxGo" type="submit">算算来得及去哪儿</button>
+   <button id="lxGo" type="submit">查找顺路地点</button>
   </form>
   <section class="gapResults" aria-label="可达地点"><div id="gapSaved"></div><div id="lxReason" role="status"></div><div id="lxMatches"></div></section>
  </div>`
@@ -181,15 +181,15 @@ function mountGap({root,engine,origin,startAt,stops,button,detail,onOrigin,rank}
     return
    }
    const total=document.createElement('small')
-   total.textContent=note+' · '+rows.length+' 处可达 · 按常规时段初筛，非实时'
+   total.textContent=rows.length+' 个地点来得及去，开放时间请以现场为准。'+(note==='本地路网估算'?'':note)
    msg.append(total)
    for(const row of rows){
     const el=button(list,'',()=>inspect(row),'gapChoice')
     el.dataset.stop=row.p.id
-    el.innerHTML='<span><b>'+esc(row.p.n)+'</b><small>'+esc(row.p.kind)+' · '+(row.access.state==='regular'?'常规时段内':'开放待核实')+' · '+(row.extra?'多走 '+row.extra+' 分':'顺路')+'</small></span>'+
+    el.innerHTML='<span><b>'+esc(row.p.n)+'</b><small>'+esc(row.p.kind)+'，'+(row.extra?'多走 '+row.extra+' 分':'顺路')+'</small></span>'+
      '<span class="gapLimit">可停 <strong>'+row.maxStay+'</strong> 分</span>'+
      '<span class="gapSteps"><span>步行 '+row.out+' 分</span><span>停留 '+trip.stay+' 分</span><span>再走 '+row.back+' 分</span></span>'+
-     '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">查看 ›</span>'
+     '<span class="gapLeave">最晚 '+when(row.leaveBy)+' 离开</span><span class="gapArrow" aria-hidden="true">›</span>'
    }
   }
   function inspect(row){
@@ -282,9 +282,9 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  const {from:a,to:b,depart,finish}=trip,M=60000
  const when=t=>cn(t).slice(0,10)===cn(depart).slice(0,10)?cn(t).slice(11):stamp(t)
  const p=row.p
- const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'前往'+b.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+((trip.finish-row.reach)/M)+' 分到']]
+ const timeline=[[depart,a.n,'出发'],[row.arrive,p.n,'停留 '+trip.stay+' 分'],[row.leave,'离开'+p.n,'最晚 '+when(row.leaveBy)+' 走'],[row.reach,b.n,'提前 '+((trip.finish-row.reach)/M)+' 分到']]
  openSheet(p.n,`<div class="lx gapTrip">
-  <p>两段共约 ${row.metres} 米 · 步行 ${row.walk} 分钟</p>
+  <p class="tripSummary">全程 ${row.metres} 米${!saved&&comparison&&comparison.best!==comparison.baseline?'':'，步行约 '+row.walk+' 分钟'}，停留 ${trip.stay} 分钟</p>
   <div id="gapShade"></div><div id="gapTrial"></div>
   <canvas id="gapMap" width="720" height="376" aria-label="两段步行路线和可停留的路网范围"></canvas>
   <div class="gapLegend"><span>去程</span><span>下一站</span><span>可停留节点</span></div>
@@ -293,8 +293,9 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   <small id="gapStatus" role="status"></small>
   ${hoursInfo(row.access.rule)}
   <div id="gapStudy"></div>
-  <small>北京时间 · © OpenStreetMap contributors。按 ${trip.speed} 米/分估算。开放与入口待核实，停留需包含排队和进出楼时间。</small>
-  <div id="gapExtra"></div></div>`)
+  <div id="gapExtra"></div>
+  <small class="tripNote">开放与入口待核实，停留时间需包含排队和进出楼时间。</small>
+  <small class="tripCredit">北京时间，步速 ${trip.speed} 米/分。© OpenStreetMap contributors</small></div>`)
  paintGapMap($('gapMap'),engine,trip,row)
 
  const candidate=saved||CampusGap.draft(trip,row,next)
@@ -316,7 +317,7 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   if(trial){
    const change=Math.round(trial.sun-row.shade.sun)
    const gain=change>0?'少晒约 '+change+' 米':change<0?'多晒约 '+(-change)+' 米':'预计日晒路程相近'
-   preview.textContent='试算停留 '+trip.stay+' 分钟 · 比原选择'+gain+'。'
+   preview.textContent='试算停留 '+trip.stay+' 分钟，比原选择'+gain+'。'
    button(preview,'恢复 '+trial.stay+' 分钟',trial.undo).id='gapUndoTrial'
   }else if(comparison?.tryLess){
    const delta=comparison.tryLess
@@ -332,17 +333,17 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
   }
  }
  if(!stale){
-  button($('gapLegs'),'去这里',checkLeg(()=>{
+  button($('gapLegs'),'查看去程',checkLeg(()=>{
    const actual=engine.hours.visit(p,Math.max(depart,Date.now())+row.out*M,trip.stay)
    if(actual.state==='skip'){status.textContent=actual.why+'，请重新规划。';return}
    gapLeg(trip,a,p,depart,row.leaveBy-trip.stay*M,0,restore,row.shade,0)
   }),backFirst?'':'route').id='gapOut'
-  button($('gapLegs'),a.id===b.id?'回到起点':'去下一站',checkLeg(()=>gapLeg(trip,p,b,row.leave,finish,trip.buffer,restore,row.shade,1)),backFirst?'route':'').id='gapBack'
+  button($('gapLegs'),a.id===b.id?'查看返程':'查看下一段',checkLeg(()=>gapLeg(trip,p,b,row.leave,finish,trip.buffer,restore,row.shade,1)),backFirst?'route':'').id='gapBack'
   if(late&&a.id!==b.id)button(extra,'还没出发？看直达路线',checkLeg(()=>gapLeg(trip,a,b,Date.now(),finish,trip.buffer,restore))).id='gapDirect'
  }
  if(stale)status.textContent=stale
  else if(now>row.leaveBy)status.textContent='已过最晚离开时间，请核对下一项安排。'
- else if(backFirst)status.textContent='如果已到'+p.n+'，最晚 '+when(row.leaveBy)+' 离开。'
+ else if(backFirst){status.classList.add('normal');status.textContent='下一段从'+p.n+'出发。'}
  else if(late)status.textContent='按原计划已无法停足时间。若还未出发，请重新计算。'
  if(!stale&&now<row.leave)paintGapStudy(row,saved,button,when,restore)
  if(saved){
@@ -352,11 +353,11 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
    const label=document.createElement('small')
    label.textContent='临时路点仅用于本次规划。如需保存，请改选校园地点。'
    extra.append(label)
-  }else if(!stale)button(extra,'保存到日程',()=>{
+  }else if(!stale)button(extra,'加入日程',()=>{
    const check=document.createElement('div');check.id='gapConfirm'
-   check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+' · 停留 '+trip.stay+' 分钟</p><small>在本机日历保存一条完整行程，包含提前量。可在课间页或今日速览继续查看。不会开启系统提醒。</small>'
+   check.innerHTML='<p>'+esc(stamp(depart)+' – '+when(finish)+' · '+a.n+' → '+p.n+' → '+b.n)+'</p><small>整段行程将保存到本机日历，不设置系统提醒。</small>'
    extra.replaceChildren(check)
-   button(check,'确认保存',()=>{
+   button(check,'保存这段行程',()=>{
     const plans=nowPlans(),warning=CampusGap.conflict(candidate,plans,Date.now())
     if(warning){status.textContent=warning;return}
     const item={...candidate,id:String(Date.now())}
@@ -366,7 +367,8 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
     if(page==='geo')windowQuery();else $('gapForm')?.refreshGap?.()
     openSavedGap(item.id)
    },'primary').id='gapCommit'
-   button(check,'取消',restore).id='gapCancel'
+   button(check,'取消',()=>{restore();$('gapSave')?.focus()}).id='gapCancel'
+   $('gapCommit').focus({preventScroll:true})
    check.scrollIntoView({block:'nearest'})
   }).id='gapSave'
   if(detail)button(extra,'地点与来源',()=>detail('place:'+p.id))
@@ -375,8 +377,11 @@ function showGapTrip(trip,row,{button,next,detail,recalculate,saved,comparison,p
  }
 }
 function confirmGapRemoval(item,restore,button){
- openSheet('移除课间安排？','<div class="lx" id="removeGap"><p>'+esc(item.name)+' · '+stamp(item.at)+'</p><p>只移除这一条行程，保留课表和其他日程。</p></div>')
- button($('removeGap'),'确认移除',()=>{
+ const panel=document.createElement('div')
+ panel.id='removeGap'
+ panel.innerHTML='<p>移除 '+stamp(item.at)+' 的这段行程？课表和其他日程会保留。</p>'
+ $('gapExtra').replaceChildren(panel)
+ button(panel,'移除这段行程',()=>{
   const plans=nowPlans(),index=plans.findIndex(p=>p.id===item.id&&p.at===item.at&&p.gapTrip?.stop===item.gapTrip.stop)
   if(index<0||JSON.stringify(plans[index])!==JSON.stringify(item)){toast('安排有变，请重新打开。');return}
   plans.splice(index,1)
@@ -388,7 +393,8 @@ function confirmGapRemoval(item,restore,button){
   else $('gapForm')?.refreshGap?.()
   toast('已移除本次课间安排')
  },'primary').id='gapRemoveConfirm'
- button($('removeGap'),'取消',restore)
+ button(panel,'取消',()=>{restore();$('gapRemove')?.focus()}).id='gapKeep'
+ $('gapKeep').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'})
 }
 
 // Map and assistant share the budget, geometry and confirmation flow. No
@@ -462,22 +468,25 @@ function paintGapShade(comparison,row,saved,inspect,button){
    })
    b.id=short?'gapFast':'gapCool'
    b.setAttribute('aria-pressed',String(row===item))
-   b.innerHTML='<b>'+(short?'最短':'多遮阴')+' · '+item.walk+' 分</b><span>遮阴约 '+percent(item)+'</span>'
+   b.innerHTML='<b>'+(short?'最短':'多遮阴')+' '+item.walk+' 分</b><span>遮阴约 '+percent(item)+'</span>'
   }
   const delta=Math.round(baseline.shade.sun-best.shade.sun)
   const cost=best.walk-baseline.walk
   reason.textContent=(cost?'多走 '+cost+' 分钟':'用时相同')+'，'+(delta===0?'预计日晒路程相近':(delta>0?'预计少晒 ':'预计多晒 ')+Math.abs(delta)+' 米')+'。'
  }else{
-  reason.textContent=(q.modes.includes(1)?'已选多遮阴':'最短路')+' · 遮阴约 '+percent(row)+'。'
+  reason.textContent=(q.modes.includes(1)?'已选多遮阴':'最短路')+'，遮阴约 '+percent(row)+'。'
   if(!saved)reason.textContent+=rejected?'绕行会挤占停留或提前量。':'未找到更高遮阴比例的可行路线。'
  }
- const legs=q.modes.map((m,i)=>(i?'后段':'去程')+(m?'遮阴':'最短')).join(' · ')
+ const legs=q.modes.map((m,i)=>(i?'后段':'去程')+(m?'遮阴':'最短')).join('，')
  const evidence=document.createElement('small')
  const night=Math.max(0,Math.round(row.metres-q.day))
- evidence.textContent=legs+' · 估算日晒 '+Math.round(q.sun)+' 米'+(q.unknown>0?' · 未知 '+Math.ceil(q.unknown)+' 米':'')+(night?' · 夜间 '+night+' 米':'')
+ evidence.textContent=legs+'。预计日晒 '+Math.round(q.sun)+' 米'+(q.unknown>0?'，未知 '+Math.ceil(q.unknown)+' 米':'')+(night?'，夜间 '+night+' 米':'')
  const method=document.createElement('details')
  method.innerHTML='<summary>遮阴怎么算</summary><small>按预计经过时刻估算建筑、地形与树冠投影，停留后重算第二段。遮阴比例按两段遮挡米数除以总路程，未知及夜间不作遮阴。每段最多绕行 '+q.detour+'%，从按时可达的候选中比较。未计云量和季节落叶，非现场实测。</small>'
- box.append(reason,evidence,method)
+ box.append(reason)
+ if(q.modes[0]!==q.modes[1]||q.unknown>0||night)box.append(evidence)
+ else method.querySelector('summary').after(evidence)
+ box.append(method)
 }
 
 function paintGapStudy(row,saved,button,when,restore){

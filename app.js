@@ -179,7 +179,7 @@ function luo(planner=false){
 function paintLobby(){
  window.messageCenter?.badge()
  const now=Date.now(),d=new Date(now+8*3600000),hh=d.getUTCHours()
- $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　·　星期'+'日一二三四五六'[d.getUTCDay()]
+ $('stamp').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日　星期'+'日一二三四五六'[d.getUTCDay()]
  $('hello').textContent=(hh<5?'夜深了':hh<11?'早上好':hh<14?'中午好':hh<18?'下午好':'晚上好')+'，珞珈'
  let list=nowPlans().filter(p=>endOf(p)>now),n=list[0]
  paintToday(now)

@@ -34,7 +34,7 @@
    const at=p.at-p.early*60000,key=JSON.stringify([p.id,p.at,p.early])
    if(at>now)continue
    items.push({type:'plan',key,at,title:p.name||'日程提醒',plan:p,read:seen.has(key),
-    note:stamp(p.at)+(p.at<=now?' · 进行中':' 开始')+(p.location?' · '+p.location:'')})
+    note:(cn(p.at).slice(0,10)===day?cn(p.at).slice(11):stamp(p.at))+(p.at<=now?' 已开始':' 开始')+(p.location?'，'+p.location:'')})
   }
   return items.sort((a,b)=>b.at-a.at)
  }
@@ -84,10 +84,11 @@
   $('revisionLog').hidden=tab==='plan'
   $('unreadOnly').setAttribute('aria-pressed',String(only))
   $('readMessages').disabled=!pending.length
-  $('readMessages').textContent=tab==='all'?'全部已读':'本类已读'
-  $('messageCount').textContent=selected.length+' 条消息 · '+pending.length+' 条未读'
+  $('readMessages').textContent=tab==='all'?'全部标为已读':'本类标为已读'
+  $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
-  $('messageHint').textContent='近 7 天通知 · 关注赛事变更 · 已到提醒时间且未结束的日程'
+  $('messageHint').hidden=!visible.length
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''
@@ -101,7 +102,7 @@
    const b=document.createElement('button')
    b.messageKey=item.key
    b.className='messageRow '+item.type+(item.read?' seen':'')
-   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':' · 未读')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':cn(item.at).slice(11,16))+'</time>'
+   b.innerHTML=icon(glyph[item.type])+'<span><small>'+labels[item.type]+(item.read?'':'<span class="unreadText">，未读</span>')+'</small><b>'+esc(item.title)+'</b><span>'+esc(String(item.note||''))+'</span></span><time>'+(item.type==='notice'?'›':item.type==='plan'?'':cn(item.at).slice(11,16))+'</time>'
    b.onclick=()=>visit(item,b)
    list.append(b)
    if(focus===item.key)b.focus({preventScroll:true})
