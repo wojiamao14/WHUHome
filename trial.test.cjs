@@ -46,3 +46,35 @@ assert.equal(T.counterpart([[target,target]],source),undefined)
 assert.equal(T.counterpart([[normal.groups[0][0]]],source),undefined)
 assert.equal(T.counterpart([[{...target,a:{...target.a,name:'另一门'}}]],source),undefined)
 console.log('Same-day section matching handles reordered groups and refuses ambiguous pairs.')
+
+// Corrections must not leak across two sections with the same shorthand.
+const mandatory={id:'first',courseSeries:'series',name:'必修',location:'三教',at:a[0].at}
+const later={...mandatory,id:'later',at:a[1].at}
+const assigned={...later,id:'assigned',placeId:3291}
+const candidate={name:'候选',location:'三教',at:b[0].at}
+const extra=[{side:'A',rows:[candidate]},{side:'B',rows:[{...candidate,placeId:2679}]}]
+const roomGroups=T.classrooms([mandatory,later,assigned,{...later,location:'线上直播'}],extra)
+assert.deepEqual(roomGroups.map(g=>g.rows.length),[2,1,1,1])
+const draft={links:[['三教',3291]]}
+assert.equal(T.migrateRooms(draft,roomGroups),1)
+assert.deepEqual(draft.links,[])
+assert.equal(candidate.trialPoint,undefined)
+assert.equal(T.migrateRooms({links:[['三教',2679]]},[roomGroups[2]]),0)
+assert.equal(candidate.trialPoint,2679)
+T.correctRoom(draft,roomGroups[2],3291)
+assert.equal(extra[1].rows[0].placeId,2679)
+assert.equal(extra[1].rows[0].trialPoint,undefined)
+T.correctRoom(draft,roomGroups[0],2679)
+assert.deepEqual(draft.points,[['first',2679]])
+assert.equal(mandatory.placeId,undefined)
+assert.equal(assigned.placeId,3291)
+T.correctRoom(draft,roomGroups[0],null)
+assert.deepEqual(draft.points,[])
+assert.deepEqual(T.changedDays([a[0],a[1],a[0]],[a[1],a[2]]),{added:['2027-07-05'],removed:['2027-06-21']})
+console.log('Classroom corrections stay within each section, old links require unique matches, changed days use calendar dates.')
+
+const night={...a[0],at:late,until:late+90*60000}
+const nextLab={...b[0],at:night.until+15*60000,until:night.until+60*60000}
+assert.equal(analyze([night,nextLab],term).late,1)
+assert.equal(analyze([{...night,until:late+59*60000},nextLab],term).legs,0)
+assert.equal(analyze([{...night,until:nextLab.at+1},nextLab],term).conflicts,1)

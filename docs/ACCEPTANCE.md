@@ -203,3 +203,13 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - node qa.cjs --student-flow --no-shots 在网页和加 --native 的安卓内置页面模拟环境均通过。320 像素宽，隔离 16 周样例。第 16 周在 A 班的第 8 个跨学部课间和 B 班的第 16 个课间之间切换，差 8 分钟变为余 7 分钟。核对入口图、地图和未来预览的 10 月 4 日 15:01、返回时的周次和地图设置。正式课表、已有路线、闹钟与提醒记录未被试排或历史回放修改。
 - --trial、--proactive --native、--entrances、--core、--cross 和 --trip-privacy 回归通过。第一次隐私测试在新 APK 打包完成前运行，正确拦下了新旧资源混合。重跑顺序为 python build.py、python verify_release.py --stage，成功后再测 --trip-privacy。python scan.test.py 与 python verify_release.py --ui --rollback 通过。已核对原签名、内置文件，以及 2.13.0 页面升级、回退、恢复后课表和提醒留存。
 - 以上没有真实学生作答、现场实走、Android 系统降级或真机送达数据。
+
+### 2.18.0 公开环境复核
+
+[Pages 运行 52169759351](https://github.com/wojiamao14/WHUHome/actions/runs/52169759351) 成功。2.18.0 网页、原签名 APK 和同步扩展下载内容均与本地一致。线上 --student-flow、--entrances 的返回流程通过。12 月 28 日 05:09 再次完整下载比对通过。
+
+## 2026-12-28　2.19.0（36）调课与地点隔离
+
+- 使用 2.18.0 网页运行新增 --trial-revision 用例，复现相同教室文字覆盖另一班明确地点、调课后仍用旧勾选预览两处问题。修复后 320 像素宽网页与安卓内置页面模拟均通过。隔离样例中两班的余量分别为负 13 和正 7 分钟。正式课沿用原编号并延长 25 分钟后，重新计算显示重叠 15 分钟。测试核对了保存前的原草稿、重新打开后的两个地点、整日停课和单次停课重置，以及看地图期间更新课表、返回后删除草稿。正式课和提醒没有被试排改写。
+- 旧格式草稿用例包含唯一匹配、两班共用简称、显式地点和空教室。新增日期按北京时间展示，未知步行用时不显示为零。node trial.test.cjs 增加跨午夜下课后转场、普通隔夜不推算步行和跨日重叠检查。
+- 网页 --core、--trip-privacy、--student-flow 和模拟安卓 --trial、--student-flow、--reminders 通过。python scan.test.py、python build.py、python verify_release.py --stage、python verify_release.py --ui --rollback 通过。--ui 已固定包含两个环境的 --trial-revision。回退检查针对页面内容和已有数据，未在真机执行 APK 降级。自动用例不计入人工课表或学生试用样本。

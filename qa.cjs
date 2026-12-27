@@ -361,6 +361,100 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--trial-revision')){
+ await size(320,720)
+ await check('old saved choices and classroom',`(()=>{
+  const at=Date.parse("2027-06-21T08:00:00+08:00")
+  window.revisionCourse={name:'原必修',courseSeries:'g',id:'base1',location:'文理教五',schoolTerm:'2027-06-21',at,until:at+95*60000,notified:true}
+  window.alarmCount=0
+  if(native)Campus.remindCourse=Campus.remind=()=>alarmCount++
+  write('whu.plans',[revisionCourse])
+  $('classEntry').click();$('trialOpen').click()
+  window.revisionAdd=(name,side,point)=>{
+   $('trAdd').click();$('trName').value=name;$('trInto').value=side;$('trWeeks').value='1'
+   $('trFrom').value='09:45';$('trTo').value='11:25';$('trLocation').value='三教'
+   if(point)$('trPoint').value=point
+   $('trCommit').click()
+  }
+  revisionAdd('测量 A','A')
+  const room=document.querySelector('[data-room="1"]')
+  room.value='2679';room.dispatchEvent(new Event('change'))
+  return $('trialPane').innerText.includes('预计差 13 分钟')
+ })()`)
+ await check('same wording, separate explicit classroom',`(()=>{
+  revisionAdd('测量 B','B','3291')
+  return $('trialPane').innerText.includes('预计余 7 分钟')&&document.querySelectorAll('[data-room]').length===3
+ })()`)
+ await check('saved omissions cannot hide rescheduled lesson',`(()=>{
+  document.querySelector('[data-repl]').click();document.querySelector('[data-omit]').click()
+  $('trSave').click();goBack()
+  window.beforeDraft=JSON.stringify(read('whu.courseTrial.v1',null))
+  write('whu.plans',[{...revisionCourse,name:'新必修',until:revisionCourse.until+25*60000}])
+  window.syncedPlans=JSON.stringify(nowPlans())
+  $('trialOpen').click()
+  return !!$('trReview')&&!document.querySelector('.trHero')&&!$('trialSetup')&&!$('trSave')&&document.body.scrollWidth<=320
+ })()`)
+ await shot('revision-review')
+ await check('review restores conflict, leaves disk untouched',`(()=>{
+  $('trReview').click()
+  return $('trialPane').innerText.includes('1 次时间冲突')&&$('trialPane').innerText.includes('重叠 15 分钟')&&!document.querySelector('[data-repl]').checked&&!document.querySelector('[data-omit]').checked&&JSON.stringify(read('whu.courseTrial.v1',null))===beforeDraft
+ })()`)
+ await check('review retains both candidate choices without changing reminders',`(()=>{
+  $('trSave').click();goBack();$('trialOpen').click()
+  const values=Array.from(document.querySelectorAll('[data-room]'),x=>x.value)
+  return !$('trReview')&&values.join(',')==='3291,2679,3291'&&JSON.stringify(nowPlans())===syncedPlans&&!alarmCount
+ })()`)
+ await check('live timetable change resets day exclusion only on review',`(()=>{
+  $('trialSettings').open=true;$('trSkip').value='2027-06-21';$('trialSetup').requestSubmit()
+  $('trSave').click()
+  write('whu.plans',[{...revisionCourse,placeId:3291}])
+  window.dispatchEvent(new Event('storage'))
+  if(!$('trReview')||read('whu.courseTrial.v1',{}).skip.length!==1)return false
+  $('trReview').click()
+  return $('trSkip').value===''&&$('trialPane').innerText.includes('预计余 7 分钟')&&nowPlans()[0].notified&&!alarmCount
+ })()`)
+ await check('legacy links with duplicate names cannot override explicit associations',`(()=>{
+  $('trSave').click();goBack()
+  const old=read('whu.courseTrial.v1',{})
+  delete old.extras[0].rows[0].trialPoint
+  old.links=[['三教',2679]]
+  write('whu.courseTrial.v1',old)
+  $('trialOpen').click()
+  const fields=document.querySelectorAll('[data-room]')
+  return fields[1].value===''&&fields[2].value==='3291'&&$('trRooms').innerText.includes('分别核对')&&document.querySelector('.trStats').innerText.includes('待核对')
+ })()`)
+ await check('unique legacy link, missing room and changed dates',`(()=>{
+  goBack()
+  const old=read('whu.courseTrial.v1',{})
+  const row=old.extras[1].rows[0]
+  row.location='';delete row.placeId
+  row.at+=86400000;row.until+=86400000
+  write('whu.courseTrial.v1',old);$('trialOpen').click()
+  const fields=document.querySelectorAll('[data-room]')
+  if(fields[1].value!=='2679'||fields[2].value!==''||!$('trDays').textContent.includes('2027-06-22'))return false
+  fields[2].value='3291';fields[2].dispatchEvent(new Event('change'))
+  $('trSave').click()
+  return document.querySelectorAll('[data-room]')[2].value==='3291'&&read('whu.courseTrial.v1',{}).links.length===0&&nowPlans()[0].placeId===3291&&!alarmCount
+ })()`)
+ await run("$('trRooms').open=true;$('trRooms').scrollIntoView();true")
+ await shot('revision-rooms')
+ await check('course update during map preview stops stale routes on return',`(()=>{
+  document.querySelector('[data-side=A]').click()
+  const leg=document.querySelector('.trLeg')
+  leg.open=true
+  return !!leg
+ })()`)
+ await pause(200)
+ await run("document.querySelector('.trMap').click();write('whu.plans',[{...revisionCourse,name:'课程调整'}]);goBack()")
+ await pause(150)
+ await check('stale draft can be erased independently',`(()=>{
+  if(!$('trReview')||document.querySelector('.trMap'))return false
+  $('trClear').click();$('trClear').click()
+  return !$('trReview')&&!read('whu.courseTrial.v1',null)&&nowPlans()[0].name==='课程调整'&&nowPlans()[0].notified&&!alarmCount
+ })()`)
+ await check('exit and return',`goBack()&&goBack()&&page==='lobby'`)
+ await send('Browser.close');return
+}
 if(flags.includes('--student-flow')){
  await size(320,720)
  await check('locked timetable, two candidates and even-week trip',`(()=>{

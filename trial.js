@@ -80,10 +80,13 @@ const CourseTrial=(()=>{
     if(!days.has(d))days.set(d,[])
     days.get(d).push(b)
    }
+   let prev=null
    for(const [date,list] of days){
+    // A lab already on the calendar can end after midnight. Do not infer overnight commutes.
+    if(prev&&prev.until<date)prev=null
     if(list[0].at<=date+480*min)early++
     span+=Math.ceil((Math.max(...list.map(x=>x.until))-list[0].at)/min)
-    let busy=date+720*min,free=0,prev=null
+    let busy=Math.max(date+720*min,prev?.until||0),free=0
     for(const b of list){
      free=Math.max(free,Math.min(b.at,date+840*min)-busy)
      busy=Math.max(busy,b.until)
@@ -116,6 +119,46 @@ const CourseTrial=(()=>{
     weeks:[...weeks].sort((a,b)=>a-b),missing,groups:[...grouped.values()]}
   }
  }
+ // Room corrections belong to one teaching group, never every use of a short building name.
+ function classrooms(term,extras){
+  const groups=new Map()
+  function collect(p,index,side){
+   if(online(p))return
+   const key=JSON.stringify([index,p.courseSeries,p.name,p.location,p.placeId])
+   if(!groups.has(key))groups.set(key,{first:p,side,rows:[]})
+   groups.get(key).rows.push(p)
+  }
+  for(const p of term)collect(p,-1,null)
+  extras.forEach((extra,i)=>extra.rows.forEach(p=>collect(p,i,extra.side)))
+  return [...groups.values()]
+ }
+ function correctRoom(s,room,id){
+  if(room.side){
+   for(const p of room.rows){
+    if(id==null)delete p.trialPoint
+    else p.trialPoint=id
+   }
+  }else{
+   s.points=(s.points||[]).filter(([k])=>k!==room.first.id)
+   if(id!=null)s.points.push([room.first.id,id])
+  }
+ }
+ // Old drafts used the literal room text as a global override.
+ function migrateRooms(s,rooms){
+  let ambiguous=0
+  for(const [label,id] of s.links||[]){
+   const candidates=rooms.filter(r=>r.first.location===label)
+   if(candidates.length===1)correctRoom(s,candidates[0],id)
+   else if(candidates.length>1)ambiguous++
+  }
+  s.links=[]
+  return ambiguous
+ }
+ function changedDays(a,b){
+  const aa=new Set(a.map(p=>ymd(p.at))),bb=new Set(b.map(p=>ymd(p.at)))
+  const only=(x,y)=>[...x].filter(d=>!y.has(d)).sort()
+  return {added:only(bb,aa),removed:only(aa,bb)}
+ }
  // Group order differs between plans. Only match an unambiguous pair on the same calendar day.
  function counterpart(groups,x){
   const matches=[]
@@ -124,6 +167,6 @@ const CourseTrial=(()=>{
   }
   if(matches.length===1)return matches[0]
  }
- return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer,counterpart}
+ return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer,counterpart,classrooms,correctRoom,migrateRooms,changedDays}
 })()
 if(typeof module!=='undefined')module.exports=CourseTrial

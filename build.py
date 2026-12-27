@@ -6,7 +6,7 @@ run(sys.executable,'bundle.py')
 # Fail before signing if a change bypasses Pages storage isolation.
 from pages import page_bytes
 page_bytes()
-for f in ['campus.js','forecast.js','reminders.js','contest-clocks.js','walk-timing.js','field-review.js','field-review-ui.js','reminders-ui.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
+for f in ['trial.js','trial-ui.js','campus.js','forecast.js','reminders.js','contest-clocks.js','walk-timing.js','field-review.js','field-review-ui.js','reminders-ui.js','proactive.js','proactive-ui.js','hours.js','core.js','history.js','today.js','messages.js','search.js','classes.js','sync.js','schedule-table.js','extension/home.js','extension/worker.js','extension/detect.js','app.js','map.js','meal.js','study.js','domain.js','guide.js','hub.js','gap.js','gap-ui.js','advice.js','advice-ui.js','garden.js','twin.js']:run('node','--check',f)
 run('node','test.cjs')
 run('node','domain.test.cjs')
 run('node','gap.test.cjs')
