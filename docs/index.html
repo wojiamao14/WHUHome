@@ -1051,6 +1051,12 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 .trLeg[open] summary b::after{content:'⌃'}
 
 .trList{max-height:35vh;overflow:auto;overscroll-behavior:contain}
+
+#trialPane .trLeg .trArrival,#trialPane .trLeg .trOther{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:46px;border-top:1px solid #e6ede9;border-radius:0;text-align:left;background:none;padding:8px 0;color:#115448;font-size:14px;font-weight:600}
+.trArrival::after,.trOther::after{content:'›';font-size:20px}
+.trSun:empty{display:none}
+.trSun:not(:empty){font-size:14px;line-height:1.7;margin:6px 0 14px;color:#37554a}
+.trLeg{scroll-margin-block:12px}
 #bSummary{margin:12px 0 0;padding:14px;border-radius:17px;background:#15594c;color:white}
 #bSummary small{display:block;color:#deeee6;font-size:12px}
 #bSummary .bvChoice{margin-top:8px}
@@ -1158,6 +1164,9 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 #promptCenter .promptActions button:first-child{color:white;background:#105648;padding:0 12px}
 #promptCenter #assistErase{color:#8b3c2c;padding:0}
 @media(max-width:370px){#promptCenter .promptActions button,#promptCenter .promptActions button:first-child{padding:0 5px;font-size:13px}}
+
+#promptDemo a{display:flex;min-height:44px;align-items:center;color:#105648;font-weight:600;margin-bottom:8px}
+#promptDemo p{line-height:1.65;margin:8px 0}
 #classActions{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin:8px 0}
 #classActions button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-width:0;border-radius:14px;min-height:48px;margin:0;padding:0 4px}
 #reminderOpen{background:#deece4;color:#105648}
@@ -1252,7 +1261,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button><span>whuhome　2.17.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.18.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>
@@ -2389,7 +2398,7 @@ const FieldReview=(()=>{
    &&r.rounds.every(x=>integer(x?.a,0,100000)&&integer(x?.b,0,100000)&&Array.isArray(x.range)&&x.range.length===2
     &&x.range.every(n=>integer(n,-100000,100000))&&x.range[0]<=x.range[1])
  }
- return {walks,delta,verdict,pair,valid}
+ return {walks,exposure,delta,verdict,pair,valid}
 })()
 if(typeof module!=='undefined')module.exports=FieldReview
 
@@ -3255,7 +3264,13 @@ function campusMap(m,data,onPoint){
   }
  }
  function suggestDeparture(){
-  const panel=$('cfLeave'),now=Date.now(),plans=nowPlans()
+  const panel=$('cfLeave')
+  if(classOrigin?.trial){
+   panel.hidden=true
+   $('cfApply').onclick=$('cfLive').onclick=null
+   return
+  }
+  const now=Date.now(),plans=nowPlans()
   const assigned=classOrigin?.courseId
   const lesson=plans.find(p=>p.courseSeries&&p.at>now&&p.placeId===B?.id&&(!assigned||p.id===assigned))
   panel.hidden=!lesson&&!assigned
@@ -3497,7 +3512,8 @@ function campusMap(m,data,onPoint){
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
-   if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
+   if(classOrigin?.trial&&classOrigin.depart)setFuture(classOrigin.depart)
+   else if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
    else if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else replanPreview()
   }
@@ -3510,7 +3526,18 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ // A trial is temporary. Restore the planner and its forecast cursor on return.
+ function trialReturn(){
+  const values=['origin','target','arrival','speed','buffer','cfDate','cfSlider','cfModel'].map(id=>[id,$(id).value])
+  const wasAvoid=$('avoid').checked,clock=followClock,mode=currentMode
+  return ()=>{
+   clearSlider()
+   if(layer===4)choose(0)
+   for(const [id,v] of values)$(id).value=v
+   $('avoid').checked=wasAvoid;currentMode=mode;followClock=clock
+  }
+ }
+ return {trialReturn,cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   const previous=!!scope?.legs
   scope=area?{...area,avoid}:null
   if(previous!==!!scope?.legs){
@@ -3924,6 +3951,7 @@ function goBack(){
  if(page==='geo'&&classOrigin){
   const origin=classOrigin;classOrigin=null
   exitFinder();clearFix();mapUI?.stopRun()
+  if(origin.trial)origin.restore?.()
   proceed('classesPage');scrollTo(0,origin.y);origin.button.focus({preventScroll:true})
   return true
  }
@@ -4158,6 +4186,7 @@ function openGeo(plan){
   $('speed').value=[55,72,90].includes(last?.speed)?String(last.speed):'72'
   $('avoid').checked=last?.avoid===true;currentMode=[0,1,2].includes(last?.mode)?last.mode:1
  }
+ if(plan?.trial&&classOrigin?.trial)classOrigin.restore=mapUI.trialReturn()
  mapUI.choose(0)
  if(plan?.trip&&(plan.proactive||plan.resume||plan.until>plan.at)){
   const trip=plan.trip
@@ -4443,7 +4472,7 @@ function updateDeadline(){
  if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
  else recalc(false,askedDeparture)
 }
-$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{if(askedDeparture)answer('已按手动修改的到达时刻重算。');updateDeadline();mapUI.updateSun()}
+$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{if(classOrigin?.trial)classOrigin.depart=null;if(askedDeparture)answer('已按手动修改的到达时刻重算。');updateDeadline();mapUI.updateSun()}
 const prefsKey='lx.walkPrefs.v1'
 const savedWalk=read(prefsKey,null)
 let walkPrefs={detour:[0,10,20,30,50].includes(savedWalk?.detour)?savedWalk.detour:30,effort:[5,13,30].includes(savedWalk?.effort)?savedWalk.effort:13}
@@ -4494,6 +4523,7 @@ function recalc(reset=true,departAt=null,persist=true,visit=null){
  let a=byName($('origin').value),b=byName($('target').value)
  const plan={...mapUI.shadePlan(),...walkPrefs}
  if(visit&&Number.isInteger(visit.trip.detour))plan.detour=visit.trip.detour
+ if(!departAt&&classOrigin?.trial&&$('campForecast').hidden)departAt=classOrigin.depart
  if(departAt)plan.time=departAt
  else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
  routes=engine.alternatives(a,b,$('avoid').checked,plan)
@@ -4531,7 +4561,7 @@ function renderRoutes(reset,persist=true){
   if(!finder&&$('avoid').checked)window.buildingView?.offer($('why'),a,b,speed)
   timing();return
  }
- if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ if(persist&&!openingMap&&!finder&&!classOrigin?.trial&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  const extra=Math.round(selected.length-routes[0].length),sun=selected.shadow
  if(askedDeparture&&sun.start===askedDeparture){
   $('arrival').value=cn(askedDeparture+(engine.estimate(selected,speed)+Number($('buffer').value))*60000)
@@ -8750,7 +8780,15 @@ const CourseTrial=(()=>{
     weeks:[...weeks].sort((a,b)=>a-b),missing,groups:[...grouped.values()]}
   }
  }
- return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer}
+ // Group order differs between plans. Only match an unambiguous pair on the same calendar day.
+ function counterpart(groups,x){
+  const matches=[]
+  for(const [i,group] of groups.entries())for(const [j,y] of group.entries()){
+   if(x.a.name===y.a.name&&x.b.name===y.b.name&&ymd(x.b.at)===ymd(y.b.at))matches.push({i,j,y})
+  }
+  if(matches.length===1)return matches[0]
+ }
+ return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer,counterpart}
 })()
 if(typeof module!=='undefined')module.exports=CourseTrial
 
@@ -8842,51 +8880,72 @@ if(typeof module!=='undefined')module.exports=CourseTrial
  function groups(r){
   return r.groups.map((g,i)=>{
    const x=g[0]
-   return `<details class="trLeg" ${i>=3?'hidden':''}><summary>
+   return `<details class="trLeg" data-group="${i}" ${i>=3?'hidden':''}><summary>
     <b>${esc(x.a.name)} → ${esc(x.b.name)}</b>
     <small>${esc(place(x.a))} → ${esc(place(x.b))}</small>
     <span class="${x.rank<3?'classClash':''}">${summary(x)}</span><small>${g.length} 次，首次 ${tDay(x.b.at).slice(5)}</small></summary>
     <div id="leg${i}"></div></details>`
   }).join('')
  }
+ function switchTo(next,match){
+  if(next===side)return
+  side=next;draw()
+  if(!match){scrollTo(0,0);return}
+  const el=$('leg'+match.i),panel=el.closest('details')
+  if(panel.hidden)$('trMore')?.click()
+  panel.open=true
+  leg(match.i,match.j)
+  panel.scrollIntoView({block:'nearest'})
+  el.querySelector('select').focus({preventScroll:true})
+ }
  function leg(i,j=0){
   const g=results[side].groups[i],x=g[j],el=$('leg'+i)
   const route=x.distance>0
+  const other=side==='A'?'B':'A',match=results[other]&&T.counterpart(results[other].groups,x)
+  const door=route&&window.buildingView?.byPlace(x.b.place)
   el.innerHTML=`<label>查看日期<select>${opts(g.map(({b},k)=>[k,tDay(b.at)+'　 第 '+week(b.at)+' 周']),j)}</select></label>
    <p>${clock(x.a.at)}–${clock(x.a.until)}　${esc(x.a.location||place(x.a))}<br>${clock(x.b.at)}–${clock(x.b.until)}　${esc(x.b.location||place(x.b))}</p>
-   ${x.overlap?'请调整上课时段。':`课间 ${x.gap} 分钟。${x.slack==null?'暂无可靠步行估计。':`${route?'约 '+Math.round(x.distance)+' 米，步行 '+x.walk+' 分钟':'同楼换教室'}，进出楼预留 ${state.buffer} 分钟，提前 ${state.early} 分钟到。`}`}
-   ${route?'<div class="classPair"><button class="trMap">在地图查看</button><button class="trShade">比较遮阴</button></div><p role="status"></p>':''}`
+   ${x.overlap?'请调整上课时段。':`课间 ${x.gap} 分钟。${x.slack==null?'暂无可靠步行估计。':`${route?'约 '+Math.round(x.distance)+' 米，步行 '+x.walk+' 分钟':'同楼换教室'}${state.buffer?'，进出楼预留 '+state.buffer+' 分钟':''}${state.early?'，提前 '+state.early+' 分钟到':''}。`}`}
+   ${route?'<div class="classPair"><button class="trMap">在地图查看</button><button class="trShade">比较遮阴</button></div><p class="trSun" role="status"></p>':''}
+   ${door?'<button class="trArrival">查看'+esc(door.name)+(door.doors.some(d=>d[3]===x.b.place.id)?'入口':'参考点')+'</button>':''}
+   ${match?'<button class="trOther">同日方案 '+other+'，'+summary(match.y)+'</button>':''}`
   el.querySelector('select').onchange=e=>leg(i,+e.target.value)
+  if(match)el.querySelector('.trOther').onclick=()=>switchTo(other,match)
   if(!route){
    if(state.avoid&&!x.overlap&&x.a.place&&x.b.place)window.buildingView?.offer(el,x.a.place,x.b.place,state.speed,x.gap-state.buffer-state.early)
    return
   }
   const depart=x.a.until+Math.floor(state.buffer/2)*60000
+  if(door)el.querySelector('.trArrival').onclick=()=>buildingView.arrival(x.a.place,x.b.place,depart,state.speed,state.avoid)
   el.querySelector('.trMap').onclick=e=>{
-   classOrigin={button:e.currentTarget,y:scrollY,trial:true}
+   classOrigin={button:e.currentTarget,y:scrollY,trial:true,depart}
    openGeo({trial:true,at:depart,until:x.b.at,trip:{from:x.a.place.n,to:x.b.place.n,speed:state.speed,buffer:0,avoid:state.avoid,mode:0}})
   }
   el.querySelector('.trShade').onclick=e=>{
    const b=e.currentTarget;b.disabled=true
-   el.lastChild.textContent='正在计算…'
+   el.querySelector('.trSun').textContent='正在计算…'
    setTimeout(()=>{
     if(!b.isConnected)return
     const a=x.a.place,c=x.b.place
-    const list=engine.alternatives(a,c,state.avoid,{model:campusProjection(),time:depart,speed:state.speed,mode:'remote',detour:20})
+    const detour=walkPrefs.detour
+    const list=engine.alternatives(a,c,state.avoid,{model:campusProjection(),time:depart,speed:state.speed,mode:'remote',...walkPrefs})
     const best=list.find(z=>z.modes.includes(1)),short=list[0]
-    let msg='此时段没有可比较的直射日光。'
-    if(short?.shadow?.metres!=null){
-     const exposure=z=>Math.round(z.shadow.exposed)
-     msg='最短路线预计直晒 '+exposure(short)+' 米。'
+    const data=r=>({length:r.length,covered:r.shadow.covered,day:r.shadow.day,inside:r.shadow.unknown})
+    const range=(lo,hi)=>hi-lo<=3?'约 '+Math.round((lo+hi)/2)+' 米':lo+' 至 '+hi+' 米'
+    const sun=short&&FieldReview.exposure(data(short))
+    let msg=short?.shadow?.metres==null?'此时段没有可比较的直射日光。':'路线跨越日出或日落，无法比较全程直晒。'
+    if(sun){
+     msg='最短路线预计直晒'+range(...sun)+'。'
      if(best&&best!==short){
-      const delta=engine.estimate(best,state.speed)-x.walk,diff=exposure(short)-exposure(best)
-      msg+='阴凉路线多走 '+delta+' 分钟，'+(diff>=0?'少晒 '+diff:'多晒 '+(-diff))+' 米。'
-      if(delta>x.slack)msg+='时间不足，不建议绕行。'
-      if(best.shadow.unknown>0)msg+='部分路段遮阴未知。'
-     }else msg+='绕行 20% 以内未找到更高遮阴比例的路线。'
-     msg+='按 '+clock(depart)+' 的太阳位置推演，未考虑云量。'
+      const extra=engine.estimate(best,state.speed)-x.walk,span=FieldReview.delta(data(short),data(best))
+      msg+='遮阴路线'+(extra>0?'多走 '+extra+' 分钟':'用时相近')+'，'
+      msg+=!span?'无法比较全程直晒。':span[0]>0?'少晒'+range(...span)+'。':span[1]<0?'反而多晒'+range(-span[1],-span[0])+'。':'直晒距离差异不明确。'
+      if(extra>x.slack)msg+='时间不足，预计差 '+(extra-x.slack)+' 分钟。'
+      if(short.shadow.unknown>0||best.shadow.unknown>0)msg+='部分路段遮阴未知。'
+     }else msg+=detour?'绕行 '+detour+'% 以内未找到更高遮阴占比的路线。':'当前偏好不绕路。'
+     msg+='按 '+tDay(depart).slice(5)+' '+clock(depart)+' 出发推演，未考虑云量。'
     }
-    el.lastChild.textContent=msg;b.disabled=false
+    el.querySelector('.trSun').textContent=msg;b.disabled=false
    },30)
   }
  }
@@ -8966,8 +9025,16 @@ if(typeof module!=='undefined')module.exports=CourseTrial
   if($('trialSetup'))$('trialSetup').onsubmit=setup
   if($('trReview'))$('trReview').onclick=()=>{s.replace=[];s.omit=[];s.signature=signature();changed()}
   if($('trMore'))$('trMore').onclick=e=>{root.querySelectorAll('.trLeg').forEach(x=>x.hidden=false);e.currentTarget.remove()}
-  root.querySelectorAll('.trLeg').forEach((d,i)=>d.ontoggle=()=>{if(d.open&&d.isConnected)leg(i)})
-  root.querySelectorAll('[data-side]').forEach(el=>el.onclick=()=>{side=el.dataset.side;draw();scrollTo(0,0)})
+  root.querySelectorAll('.trLeg').forEach((d,i)=>d.ontoggle=()=>{if(d.open&&d.isConnected&&!d.querySelector('select'))leg(i)})
+  root.querySelectorAll('[data-side]').forEach(el=>el.onclick=()=>{
+   const next=el.dataset.side,opened=root.querySelectorAll('.trLeg[open] select')
+   let match
+   if(opened.length===1){
+    const field=opened[0],i=Number(field.closest('.trLeg').dataset.group)
+    match=T.counterpart(results[next].groups,results[side].groups[i][Number(field.value)])
+   }
+   switchTo(next,match)
+  })
   root.querySelectorAll('[data-repl]').forEach(el=>el.onchange=()=>{
    const id=group(classes[+el.dataset.repl])
    s.replace=el.checked?[...s.replace,id]:s.replace.filter(x=>x!==id)
@@ -9397,8 +9464,11 @@ if(typeof module!=='undefined')module.exports=WalkTiming
   if(walkPath){
    path(coords);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#2675b5';ctx.lineWidth=4;ctx.stroke()
    if(inset){
-    dot(DATA.net.pts[inset.p.id],'原','#73695b',12)
-    dot(DATA.net.pts[inset.id],'备','#135848',12)
+    if(inset.arrival)dot(DATA.net.pts[inset.id],inset.door?'门':'终','#135848',12)
+    else{
+     dot(DATA.net.pts[inset.p.id],'原','#73695b',12)
+     dot(DATA.net.pts[inset.id],'备','#135848',12)
+    }
    }else{
     dot(coords[0],'起','#135848',11);dot(coords[coords.length-1],'终','#b44e34',11)
    }
@@ -9488,8 +9558,34 @@ if(typeof module!=='undefined')module.exports=WalkTiming
   canvas($('doorOverview'),changes[0].x,plan.path)
   changes.forEach((v,i)=>canvas($('doorInset'+i),v.x,plan.path,null,null,v))
  }
+ function arrival(from,to,at,pace,skipSteps){
+  const x=catalog.find(x=>x.poi?.id===to.id&&x.name===to.n)
+  if(!x||previous||guideActive)return
+  const plan=engine.route(from,to,0,skipSteps)
+  if(!plan)return toast('当前条件下找不到路线')
+  const door=x.doors.find(d=>d[3]===to.id)
+  const dest={x,p:to,id:to.id,arrival:true,door}
+  open(x.id,{plan,changes:[dest],at,pace,from,to,arrival:true})
+ }
  function showInspection(){
   const {plan,changes,budget}=inspection
+  if(inspection.arrival){
+   const {from,to,at,pace}=inspection
+   const [dest]=changes
+   const role=dest.door?(dest.door[2]==='main'?'地图标注主入口':'地图标注入口'):'教学楼参考点'
+   root.innerHTML=`<div class="headGeo"><button class="back" id="bBack">‹ 试排</button><h1>到达教学楼</h1></div>
+    <section class="bvCard"><h2>${esc(to.n)}</h2>
+     <p>${role}。另留找教室和进楼时间。</p>
+     <canvas id="doorInset0" aria-label="教学楼与路线终点局部图"></canvas>
+     <small>${dest.door?'地图入口编号 '+dest.door[1]+'，开放情况未经现场核验。':'没有匹配到这个点的入口标注，请核对楼门。'}</small></section>
+    <section class="bvCard"><h2>从${esc(from.n)}出发</h2>
+     <p>${cn(at).replace('T',' ')} 出发，最短路约 ${Math.round(plan.length)} 米，步行约 ${engine.estimate(plan,pace)} 分钟。</p>
+     <canvas id="doorOverview" aria-label="最短路线全程"></canvas></section>
+    <p class="bvCredit">© OpenStreetMap contributors，ODbL 1.0</p>`
+   $('bBack').onclick=goBack
+   drawInspection();scrollTo(0,0)
+   return
+  }
   const {a,b,minutes,length}=plan
   const diff=minutes-budget
   const timeNote=!Number.isFinite(budget)?'':diff>0?'计入课间预留时间后，还差 '+diff+' 分钟。':'扣除预留时间后，估计还剩 '+(-diff)+' 分钟。实际通行待核实。'
@@ -9647,7 +9743,7 @@ if(typeof module!=='undefined')module.exports=WalkTiming
   }
   compare()
  }
- window.buildingView={open,back,offer,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
+ window.buildingView={open,back,arrival,offer,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
  $('buildingEntry').onclick=$('buildingFind').onclick=()=>open()
  let resized
  window.addEventListener('resize',()=>{
@@ -9967,7 +10063,28 @@ const CampusPrompts=(()=>{
   }
   return {visible,ignored,log,quiet}
  }
- return {evaluate,shade,active,admit,closure,events,kinds}
+ // Offline replay only. The security office's second traffic clause is paraphrased.
+ function replay(archive,places){
+  const traffic={u:'https://www.whu.edu.cn/info/5231/280604.htm',d:'2026-12-17',
+   t:'关于2027年硕士研究生招生考试期间校园部分路段临时管控的通知',
+   body:'第 2 条摘要。12 月 19 日至 20 日每天 7 时至 18 时，信息学部一教南北侧指定道路及四教至五教路段限制非考务机动车通行和停放。'}
+  const exam=archive.find(x=>x.u==='https://uc.whu.edu.cn/info/1520/129351.htm')
+  if(!exam)return
+  const overlap=(stamp,placeId,minutes,rows)=>{
+   const at=Date.parse('2026-12-'+stamp+':00+08:00')
+   const p={id:'sample',courseSeries:'sample',name:'示例课',at,until:at+minutes*minute,placeId}
+   return evaluate({plans:[p],places,rows,now:at-3600000,prefs:{notice:true}})
+  }
+  const road=overlap('19T10:00',2679,90,[traffic])
+  const both=overlap('19T10:00',2679,90,[traffic,exam])
+  const hit=overlap('18T16:00',3291,90,[exam])
+  const other=overlap('18T16:00',4871,90,[exam])
+  const early=overlap('18T16:00',3291,30,[exam])
+  if(road.length||other.length||early.length||both.length!==1||both[0].hit?.row!==exam||
+     hit.length!==1||hit[0].hit?.row!==exam)return
+  return {traffic,exam,start:hit[0].hit.start}
+ }
+ return {evaluate,shade,active,admit,closure,events,kinds,replay}
 })()
 if(typeof module!=='undefined')module.exports=CampusPrompts
 
@@ -10023,14 +10140,17 @@ if(typeof module!=='undefined')module.exports=CampusPrompts
    <button data-plan="${i}">查看课表</button><button data-skip="${i}">忽略本次</button></div></article>`
  }
  function demo(){
-  const notice=DATA.notices.find(x=>x.u==='https://uc.whu.edu.cn/info/1520/129351.htm')
-  const at=Date.parse('2026-12-18T16:00:00+08:00')
-  const test=placeId=>P.evaluate({plans:[{courseSeries:'sample',name:'示例课',id:'a',at,until:at+5400000,placeId}],places,rows:[notice],now:at-3600000,prefs:{notice:true}})
-  const hit=test(3291)[0]
-  if(!hit||test(4871).length)return '历史样例暂不可用'
-  return `<p>2026 年 12 月 18 日，模拟课从 16:00 上到 17:30。本科生院公告的封楼时段从 ${time(hit.hit.start)} 开始。</p>
-   <b>文理教五，提醒核对</b><p>课上到一半时开始封楼。换到文理教二，同一时间不提醒。</p>
-   <b>只限制机动车，不提醒步行</b><p>车辆管控不能说明教室停用。这次演示不使用你的课表。</p>`
+  const sample=P.replay(DATA.notices,places)
+  if(!sample)return '历史样例暂不可用'
+  const {exam,traffic,start}=sample
+  return `<p>2026 年 12 月的两份研考公告，以下使用示例课表。</p>
+   <b>机动车管控，不触发封楼提醒</b>
+   <p>12 月 19 日 10:00 在信部一教上课。保卫部通知第 2 条限制周边路段的机动车，不据此判断停课或步行禁行。</p>
+   <a href="${esc(traffic.u)}" target="_blank" rel="noopener noreferrer">保卫部交通管控原文</a>
+   <b>教学楼封闭，提醒核对</b>
+   <p>12 月 18 日文理教五从 ${time(start)} 开始封楼。16:00 上到 17:30 的课需要核对。若在封楼时下课，或同一时间改在文理教二，就不提醒。</p>
+   <p>信部一教同时命中两份公告时，只按本科生院的封楼通知提醒一次。</p>
+   <a href="${esc(exam.u)}" target="_blank" rel="noopener noreferrer">本科生院封楼原文</a>`
  }
  function render(){
   const {visible,ignored,log,prefs,quiet,error,sunny,avoid}=state(Date.now())
@@ -10041,7 +10161,7 @@ if(typeof module!=='undefined')module.exports=CampusPrompts
     ${sunny?'<article><h3>'+time(sunny.a.until)+' 下课后</h3><p>'+esc(sunny.from.n)+' 到 '+esc(sunny.to.n)+'</p><button id="compareShade">比较两条路线的日晒</button><p id="compareResult" role="status"></p></article>':''}
    <section class="promptPrefs">${Object.entries({...labels,quiet:'夜间免打扰'}).map(([k,name])=>`<label><span>${name}<small>${({notice:'只匹配有完整时间和楼栋的本科生院原文',transfer:'从上节课步行到下一节课，时间可能不够',rain:'用校园固定坐标查询天气。降雨概率达到 70% 时提醒，晴天可比较遮阴',quiet:'22:00 至次日 7:00'})[k]}</small></span><input id="assist-${k}" type="checkbox" role="switch" ${(k==='quiet'?prefs[k]!==false:prefs[k]===true)?'checked':''}></label>`).join('')}</section>
    <p class="promptFoot">只在本机对照正式课表，每天最多两条。关闭对应开关即可静音，原有日程闹钟不受影响。</p>
-   <details id="promptDemo" ${lastDemo?'open':''}><summary>看一次封楼回放</summary><div>${lastDemo?demo():''}</div></details>
+   <details id="promptDemo" ${lastDemo?'open':''}><summary>看两份历史公告如何影响上课</summary><div>${lastDemo?demo():''}</div></details>
    ${ignored.length?'<h3>今天已忽略</h3>'+ignored.map(x=>'<p>'+title(x)+'</p>').join(''):''}
    ${enabled||log.length||Object.keys(prefs).length?'<button id="assistErase">关闭助手并清除记录</button>':''}`
   for(const name of [...P.kinds,'quiet']){

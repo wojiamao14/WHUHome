@@ -49,14 +49,17 @@
    <button data-plan="${i}">查看课表</button><button data-skip="${i}">忽略本次</button></div></article>`
  }
  function demo(){
-  const notice=DATA.notices.find(x=>x.u==='https://uc.whu.edu.cn/info/1520/129351.htm')
-  const at=Date.parse('2026-12-18T16:00:00+08:00')
-  const test=placeId=>P.evaluate({plans:[{courseSeries:'sample',name:'示例课',id:'a',at,until:at+5400000,placeId}],places,rows:[notice],now:at-3600000,prefs:{notice:true}})
-  const hit=test(3291)[0]
-  if(!hit||test(4871).length)return '历史样例暂不可用'
-  return `<p>2026 年 12 月 18 日，模拟课从 16:00 上到 17:30。本科生院公告的封楼时段从 ${time(hit.hit.start)} 开始。</p>
-   <b>文理教五，提醒核对</b><p>课上到一半时开始封楼。换到文理教二，同一时间不提醒。</p>
-   <b>只限制机动车，不提醒步行</b><p>车辆管控不能说明教室停用。这次演示不使用你的课表。</p>`
+  const sample=P.replay(DATA.notices,places)
+  if(!sample)return '历史样例暂不可用'
+  const {exam,traffic,start}=sample
+  return `<p>2026 年 12 月的两份研考公告，以下使用示例课表。</p>
+   <b>机动车管控，不触发封楼提醒</b>
+   <p>12 月 19 日 10:00 在信部一教上课。保卫部通知第 2 条限制周边路段的机动车，不据此判断停课或步行禁行。</p>
+   <a href="${esc(traffic.u)}" target="_blank" rel="noopener noreferrer">保卫部交通管控原文</a>
+   <b>教学楼封闭，提醒核对</b>
+   <p>12 月 18 日文理教五从 ${time(start)} 开始封楼。16:00 上到 17:30 的课需要核对。若在封楼时下课，或同一时间改在文理教二，就不提醒。</p>
+   <p>信部一教同时命中两份公告时，只按本科生院的封楼通知提醒一次。</p>
+   <a href="${esc(exam.u)}" target="_blank" rel="noopener noreferrer">本科生院封楼原文</a>`
  }
  function render(){
   const {visible,ignored,log,prefs,quiet,error,sunny,avoid}=state(Date.now())
@@ -67,7 +70,7 @@
     ${sunny?'<article><h3>'+time(sunny.a.until)+' 下课后</h3><p>'+esc(sunny.from.n)+' 到 '+esc(sunny.to.n)+'</p><button id="compareShade">比较两条路线的日晒</button><p id="compareResult" role="status"></p></article>':''}
    <section class="promptPrefs">${Object.entries({...labels,quiet:'夜间免打扰'}).map(([k,name])=>`<label><span>${name}<small>${({notice:'只匹配有完整时间和楼栋的本科生院原文',transfer:'从上节课步行到下一节课，时间可能不够',rain:'用校园固定坐标查询天气。降雨概率达到 70% 时提醒，晴天可比较遮阴',quiet:'22:00 至次日 7:00'})[k]}</small></span><input id="assist-${k}" type="checkbox" role="switch" ${(k==='quiet'?prefs[k]!==false:prefs[k]===true)?'checked':''}></label>`).join('')}</section>
    <p class="promptFoot">只在本机对照正式课表，每天最多两条。关闭对应开关即可静音，原有日程闹钟不受影响。</p>
-   <details id="promptDemo" ${lastDemo?'open':''}><summary>看一次封楼回放</summary><div>${lastDemo?demo():''}</div></details>
+   <details id="promptDemo" ${lastDemo?'open':''}><summary>看两份历史公告如何影响上课</summary><div>${lastDemo?demo():''}</div></details>
    ${ignored.length?'<h3>今天已忽略</h3>'+ignored.map(x=>'<p>'+title(x)+'</p>').join(''):''}
    ${enabled||log.length||Object.keys(prefs).length?'<button id="assistErase">关闭助手并清除记录</button>':''}`
   for(const name of [...P.kinds,'quiet']){

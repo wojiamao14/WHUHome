@@ -122,6 +122,27 @@ const CampusPrompts=(()=>{
   }
   return {visible,ignored,log,quiet}
  }
- return {evaluate,shade,active,admit,closure,events,kinds}
+ // Offline replay only. The security office's second traffic clause is paraphrased.
+ function replay(archive,places){
+  const traffic={u:'https://www.whu.edu.cn/info/5231/280604.htm',d:'2026-12-17',
+   t:'关于2027年硕士研究生招生考试期间校园部分路段临时管控的通知',
+   body:'第 2 条摘要。12 月 19 日至 20 日每天 7 时至 18 时，信息学部一教南北侧指定道路及四教至五教路段限制非考务机动车通行和停放。'}
+  const exam=archive.find(x=>x.u==='https://uc.whu.edu.cn/info/1520/129351.htm')
+  if(!exam)return
+  const overlap=(stamp,placeId,minutes,rows)=>{
+   const at=Date.parse('2026-12-'+stamp+':00+08:00')
+   const p={id:'sample',courseSeries:'sample',name:'示例课',at,until:at+minutes*minute,placeId}
+   return evaluate({plans:[p],places,rows,now:at-3600000,prefs:{notice:true}})
+  }
+  const road=overlap('19T10:00',2679,90,[traffic])
+  const both=overlap('19T10:00',2679,90,[traffic,exam])
+  const hit=overlap('18T16:00',3291,90,[exam])
+  const other=overlap('18T16:00',4871,90,[exam])
+  const early=overlap('18T16:00',3291,30,[exam])
+  if(road.length||other.length||early.length||both.length!==1||both[0].hit?.row!==exam||
+     hit.length!==1||hit[0].hit?.row!==exam)return
+  return {traffic,exam,start:hit[0].hit.start}
+ }
+ return {evaluate,shade,active,admit,closure,events,kinds,replay}
 })()
 if(typeof module!=='undefined')module.exports=CampusPrompts

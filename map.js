@@ -761,7 +761,13 @@ function campusMap(m,data,onPoint){
   }
  }
  function suggestDeparture(){
-  const panel=$('cfLeave'),now=Date.now(),plans=nowPlans()
+  const panel=$('cfLeave')
+  if(classOrigin?.trial){
+   panel.hidden=true
+   $('cfApply').onclick=$('cfLive').onclick=null
+   return
+  }
+  const now=Date.now(),plans=nowPlans()
   const assigned=classOrigin?.courseId
   const lesson=plans.find(p=>p.courseSeries&&p.at>now&&p.placeId===B?.id&&(!assigned||p.id===assigned))
   panel.hidden=!lesson&&!assigned
@@ -1003,7 +1009,8 @@ function campusMap(m,data,onPoint){
   if(k===4){
    forecastRefresh()
    const course=classOrigin?.courseId&&nowPlans().find(p=>p.id===classOrigin.courseId)
-   if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
+   if(classOrigin?.trial&&classOrigin.depart)setFuture(classOrigin.depart)
+   else if(course&&course.at>Date.now()&&selected)setFuture(Math.max(Date.now(),course.at-(m.estimate(selected,+$('speed').value)+ +$('buffer').value)*60000))
    else if(!$('cfDate').value||followClock)setFuture(Date.now(),true)
    else replanPreview()
   }
@@ -1016,7 +1023,18 @@ function campusMap(m,data,onPoint){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>choose(+b.dataset.l))
  choose(0)
  new ResizeObserver(()=>{if((A||finder)&&cv.clientWidth){if(walking?.follow)camera(true);else fit();profileDraw()}}).observe(cv)
- return {cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
+ // A trial is temporary. Restore the planner and its forecast cursor on return.
+ function trialReturn(){
+  const values=['origin','target','arrival','speed','buffer','cfDate','cfSlider','cfModel'].map(id=>[id,$(id).value])
+  const wasAvoid=$('avoid').checked,clock=followClock,mode=currentMode
+  return ()=>{
+   clearSlider()
+   if(layer===4)choose(0)
+   for(const [id,v] of values)$(id).value=v
+   $('avoid').checked=wasAvoid;currentMode=mode;followClock=clock
+  }
+ }
+ return {trialReturn,cancelVerify,verifyPoint,pickFeature,shadePlan,refreshForecast:()=>{if(layer===4&&followClock)setFuture(Date.now(),true);else redrawFuture()},profileDraw,setAutoZoom,setNorth,setHandset,navigate,overview,resume,locate,track,stopRun,set,fit,choose,updateSun:()=>{if(layer===3)solar()},reach:(area,avoid)=>{
   const previous=!!scope?.legs
   scope=area?{...area,avoid}:null
   if(previous!==!!scope?.legs){

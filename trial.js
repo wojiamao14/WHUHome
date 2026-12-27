@@ -116,6 +116,14 @@ const CourseTrial=(()=>{
     weeks:[...weeks].sort((a,b)=>a-b),missing,groups:[...grouped.values()]}
   }
  }
- return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer}
+ // Group order differs between plans. Only match an unambiguous pair on the same calendar day.
+ function counterpart(groups,x){
+  const matches=[]
+  for(const [i,group] of groups.entries())for(const [j,y] of group.entries()){
+   if(x.a.name===y.a.name&&x.b.name===y.b.name&&ymd(x.b.at)===ymd(y.b.at))matches.push({i,j,y})
+  }
+  if(matches.length===1)return matches[0]
+ }
+ return {day,midnight,monday,valid,ymd,week,expand,paste,online,analyzer,counterpart}
 })()
 if(typeof module!=='undefined')module.exports=CourseTrial

@@ -19,3 +19,6 @@
 #promptCenter .promptActions button:first-child{color:white;background:#105648;padding:0 12px}
 #promptCenter #assistErase{color:#8b3c2c;padding:0}
 @media(max-width:370px){#promptCenter .promptActions button,#promptCenter .promptActions button:first-child{padding:0 5px;font-size:13px}}
+
+#promptDemo a{display:flex;min-height:44px;align-items:center;color:#105648;font-weight:600;margin-bottom:8px}
+#promptDemo p{line-height:1.65;margin:8px 0}

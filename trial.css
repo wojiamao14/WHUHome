@@ -42,3 +42,9 @@
 .trLeg[open] summary b::after{content:'⌃'}
 
 .trList{max-height:35vh;overflow:auto;overscroll-behavior:contain}
+
+#trialPane .trLeg .trArrival,#trialPane .trLeg .trOther{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:46px;border-top:1px solid #e6ede9;border-radius:0;text-align:left;background:none;padding:8px 0;color:#115448;font-size:14px;font-weight:600}
+.trArrival::after,.trOther::after{content:'›';font-size:20px}
+.trSun:empty{display:none}
+.trSun:not(:empty){font-size:14px;line-height:1.7;margin:6px 0 14px;color:#37554a}
+.trLeg{scroll-margin-block:12px}

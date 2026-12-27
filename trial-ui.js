@@ -85,51 +85,72 @@
  function groups(r){
   return r.groups.map((g,i)=>{
    const x=g[0]
-   return `<details class="trLeg" ${i>=3?'hidden':''}><summary>
+   return `<details class="trLeg" data-group="${i}" ${i>=3?'hidden':''}><summary>
     <b>${esc(x.a.name)} → ${esc(x.b.name)}</b>
     <small>${esc(place(x.a))} → ${esc(place(x.b))}</small>
     <span class="${x.rank<3?'classClash':''}">${summary(x)}</span><small>${g.length} 次，首次 ${tDay(x.b.at).slice(5)}</small></summary>
     <div id="leg${i}"></div></details>`
   }).join('')
  }
+ function switchTo(next,match){
+  if(next===side)return
+  side=next;draw()
+  if(!match){scrollTo(0,0);return}
+  const el=$('leg'+match.i),panel=el.closest('details')
+  if(panel.hidden)$('trMore')?.click()
+  panel.open=true
+  leg(match.i,match.j)
+  panel.scrollIntoView({block:'nearest'})
+  el.querySelector('select').focus({preventScroll:true})
+ }
  function leg(i,j=0){
   const g=results[side].groups[i],x=g[j],el=$('leg'+i)
   const route=x.distance>0
+  const other=side==='A'?'B':'A',match=results[other]&&T.counterpart(results[other].groups,x)
+  const door=route&&window.buildingView?.byPlace(x.b.place)
   el.innerHTML=`<label>查看日期<select>${opts(g.map(({b},k)=>[k,tDay(b.at)+'　 第 '+week(b.at)+' 周']),j)}</select></label>
    <p>${clock(x.a.at)}–${clock(x.a.until)}　${esc(x.a.location||place(x.a))}<br>${clock(x.b.at)}–${clock(x.b.until)}　${esc(x.b.location||place(x.b))}</p>
-   ${x.overlap?'请调整上课时段。':`课间 ${x.gap} 分钟。${x.slack==null?'暂无可靠步行估计。':`${route?'约 '+Math.round(x.distance)+' 米，步行 '+x.walk+' 分钟':'同楼换教室'}，进出楼预留 ${state.buffer} 分钟，提前 ${state.early} 分钟到。`}`}
-   ${route?'<div class="classPair"><button class="trMap">在地图查看</button><button class="trShade">比较遮阴</button></div><p role="status"></p>':''}`
+   ${x.overlap?'请调整上课时段。':`课间 ${x.gap} 分钟。${x.slack==null?'暂无可靠步行估计。':`${route?'约 '+Math.round(x.distance)+' 米，步行 '+x.walk+' 分钟':'同楼换教室'}${state.buffer?'，进出楼预留 '+state.buffer+' 分钟':''}${state.early?'，提前 '+state.early+' 分钟到':''}。`}`}
+   ${route?'<div class="classPair"><button class="trMap">在地图查看</button><button class="trShade">比较遮阴</button></div><p class="trSun" role="status"></p>':''}
+   ${door?'<button class="trArrival">查看'+esc(door.name)+(door.doors.some(d=>d[3]===x.b.place.id)?'入口':'参考点')+'</button>':''}
+   ${match?'<button class="trOther">同日方案 '+other+'，'+summary(match.y)+'</button>':''}`
   el.querySelector('select').onchange=e=>leg(i,+e.target.value)
+  if(match)el.querySelector('.trOther').onclick=()=>switchTo(other,match)
   if(!route){
    if(state.avoid&&!x.overlap&&x.a.place&&x.b.place)window.buildingView?.offer(el,x.a.place,x.b.place,state.speed,x.gap-state.buffer-state.early)
    return
   }
   const depart=x.a.until+Math.floor(state.buffer/2)*60000
+  if(door)el.querySelector('.trArrival').onclick=()=>buildingView.arrival(x.a.place,x.b.place,depart,state.speed,state.avoid)
   el.querySelector('.trMap').onclick=e=>{
-   classOrigin={button:e.currentTarget,y:scrollY,trial:true}
+   classOrigin={button:e.currentTarget,y:scrollY,trial:true,depart}
    openGeo({trial:true,at:depart,until:x.b.at,trip:{from:x.a.place.n,to:x.b.place.n,speed:state.speed,buffer:0,avoid:state.avoid,mode:0}})
   }
   el.querySelector('.trShade').onclick=e=>{
    const b=e.currentTarget;b.disabled=true
-   el.lastChild.textContent='正在计算…'
+   el.querySelector('.trSun').textContent='正在计算…'
    setTimeout(()=>{
     if(!b.isConnected)return
     const a=x.a.place,c=x.b.place
-    const list=engine.alternatives(a,c,state.avoid,{model:campusProjection(),time:depart,speed:state.speed,mode:'remote',detour:20})
+    const detour=walkPrefs.detour
+    const list=engine.alternatives(a,c,state.avoid,{model:campusProjection(),time:depart,speed:state.speed,mode:'remote',...walkPrefs})
     const best=list.find(z=>z.modes.includes(1)),short=list[0]
-    let msg='此时段没有可比较的直射日光。'
-    if(short?.shadow?.metres!=null){
-     const exposure=z=>Math.round(z.shadow.exposed)
-     msg='最短路线预计直晒 '+exposure(short)+' 米。'
+    const data=r=>({length:r.length,covered:r.shadow.covered,day:r.shadow.day,inside:r.shadow.unknown})
+    const range=(lo,hi)=>hi-lo<=3?'约 '+Math.round((lo+hi)/2)+' 米':lo+' 至 '+hi+' 米'
+    const sun=short&&FieldReview.exposure(data(short))
+    let msg=short?.shadow?.metres==null?'此时段没有可比较的直射日光。':'路线跨越日出或日落，无法比较全程直晒。'
+    if(sun){
+     msg='最短路线预计直晒'+range(...sun)+'。'
      if(best&&best!==short){
-      const delta=engine.estimate(best,state.speed)-x.walk,diff=exposure(short)-exposure(best)
-      msg+='阴凉路线多走 '+delta+' 分钟，'+(diff>=0?'少晒 '+diff:'多晒 '+(-diff))+' 米。'
-      if(delta>x.slack)msg+='时间不足，不建议绕行。'
-      if(best.shadow.unknown>0)msg+='部分路段遮阴未知。'
-     }else msg+='绕行 20% 以内未找到更高遮阴比例的路线。'
-     msg+='按 '+clock(depart)+' 的太阳位置推演，未考虑云量。'
+      const extra=engine.estimate(best,state.speed)-x.walk,span=FieldReview.delta(data(short),data(best))
+      msg+='遮阴路线'+(extra>0?'多走 '+extra+' 分钟':'用时相近')+'，'
+      msg+=!span?'无法比较全程直晒。':span[0]>0?'少晒'+range(...span)+'。':span[1]<0?'反而多晒'+range(-span[1],-span[0])+'。':'直晒距离差异不明确。'
+      if(extra>x.slack)msg+='时间不足，预计差 '+(extra-x.slack)+' 分钟。'
+      if(short.shadow.unknown>0||best.shadow.unknown>0)msg+='部分路段遮阴未知。'
+     }else msg+=detour?'绕行 '+detour+'% 以内未找到更高遮阴占比的路线。':'当前偏好不绕路。'
+     msg+='按 '+tDay(depart).slice(5)+' '+clock(depart)+' 出发推演，未考虑云量。'
     }
-    el.lastChild.textContent=msg;b.disabled=false
+    el.querySelector('.trSun').textContent=msg;b.disabled=false
    },30)
   }
  }
@@ -209,8 +230,16 @@
   if($('trialSetup'))$('trialSetup').onsubmit=setup
   if($('trReview'))$('trReview').onclick=()=>{s.replace=[];s.omit=[];s.signature=signature();changed()}
   if($('trMore'))$('trMore').onclick=e=>{root.querySelectorAll('.trLeg').forEach(x=>x.hidden=false);e.currentTarget.remove()}
-  root.querySelectorAll('.trLeg').forEach((d,i)=>d.ontoggle=()=>{if(d.open&&d.isConnected)leg(i)})
-  root.querySelectorAll('[data-side]').forEach(el=>el.onclick=()=>{side=el.dataset.side;draw();scrollTo(0,0)})
+  root.querySelectorAll('.trLeg').forEach((d,i)=>d.ontoggle=()=>{if(d.open&&d.isConnected&&!d.querySelector('select'))leg(i)})
+  root.querySelectorAll('[data-side]').forEach(el=>el.onclick=()=>{
+   const next=el.dataset.side,opened=root.querySelectorAll('.trLeg[open] select')
+   let match
+   if(opened.length===1){
+    const field=opened[0],i=Number(field.closest('.trLeg').dataset.group)
+    match=T.counterpart(results[next].groups,results[side].groups[i][Number(field.value)])
+   }
+   switchTo(next,match)
+  })
   root.querySelectorAll('[data-repl]').forEach(el=>el.onchange=()=>{
    const id=group(classes[+el.dataset.repl])
    s.replace=el.checked?[...s.replace,id]:s.replace.filter(x=>x!==id)

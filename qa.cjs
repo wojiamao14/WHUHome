@@ -361,6 +361,67 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--student-flow')){
+ await size(320,720)
+ await check('locked timetable, two candidates and even-week trip',`(()=>{
+  const first=Date.parse('2027-06-21T13:00:00+08:00')
+  const plans=Array.from({length:16},(_,i)=>({name:'地图学',courseSeries:'base',id:'sample'+i,location:'文理教五 201',placeId:3291,schoolTerm:'2027-06-21',at:first+i*7*86400000,until:first+i*7*86400000+7200000,early:15,notified:true}))
+  write('whu.plans',plans)
+  window.reference=JSON.stringify(nowPlans())
+  window.alarmCount=0
+  if(native)Campus.remindCourse=Campus.remind=()=>alarmCount++
+  window.oldRoute=JSON.stringify(read('home.route',null))
+  $('classEntry').click();$('trialOpen').click()
+  function add(side,weeks,from,location){
+   $('trAdd').click();$('trInto').value=side;$('trName').value='测量实验';$('trWeeks').value=weeks
+   $('trFrom').value=from;$('trTo').value='17:00';$('trLocation').value=location;$('trCommit').click()
+  }
+  add('A','1-15单','15:15','文理教四')
+  add('A','2-16双','15:15','信部一教')
+  add('B','1-16','15:30','信部一教')
+  document.querySelector('[data-side=A]').click()
+  document.querySelector('.trLeg summary').click()
+  return $('trialPane').innerText.includes('8 次预计赶不上')&&nowPlans().length===16
+ })()`)
+ await pause(200)
+ await check('select week 16',`(()=>{
+  const f=$('leg0').querySelector('select');f.value='7';f.dispatchEvent(new Event('change'))
+  const labels=Array.from($('leg0').querySelector('select').options,x=>x.textContent)
+  return labels.length===8&&labels.every((v,i)=>v.includes('第 '+(i+1)*2+' 周'))&&$('leg0').innerText.includes('预计余 7 分钟')
+ })()`)
+ await run("document.querySelector('.trShade').click();true")
+ await pause(700)
+ await check('compare at selected date',`$('leg0').scrollIntoView({block:'center'});$('leg0').innerText.includes('直晒')&&$('leg0').innerText.includes('10-04 15:01')&&document.body.scrollWidth<=320`)
+ await shot('student-leg')
+ await check('view building, go back to selected week',`$('leg0').querySelector('.trArrival').click();page==='buildingPage'&&$('buildingPage').innerText.includes('12862472438')&&$('buildingPage').innerText.includes('10-04 15:01')&&$('doorInset0').width>160&&document.body.scrollWidth<=320`)
+ await shot('student-entrance')
+ await check('map departure, speed change and no saved route',`(()=>{
+  if(!goBack()||$('leg0').querySelector('select').value!=='7')return false
+  $('leg0').querySelector('.trMap').click()
+  const at=Date.parse('2027-10-04T15:01:00+08:00')
+  if(page!=='geo'||!$('add').disabled||selected.shadow.start!==at)return false
+  $('speed').value='55';$('speed').onchange()
+  if(selected.shadow.start!==at||JSON.stringify(read('home.route',null))!==oldRoute)return false
+  weatherTried=Date.now()
+  mapUI.choose(4)
+  if($('cfDate').value!=='2027-10-04'||+$('cfSlider').value!==901||!$('cfLeave').hidden||selected.shadow.start!==at)return false
+  return goBack()&&$('leg0').innerText.includes('直晒')&&$('speed').value==='72'&&$('origin').value==='梅园食堂'&&$('target').value==='万林艺术博物馆'
+ })()`)
+ await check('different occurrence indices matched by date',`$('leg0').querySelector('.trOther').click();$('leg0').querySelector('select').value==='15'&&$('leg0').innerText.includes('预计差 8 分钟')&&$('leg0').innerText.includes('15:30')`)
+ await pause(220)
+ await check('switch back via header',`document.querySelector('[data-side=A]').click();$('leg0').querySelector('select').value==='7'&&$('leg0').innerText.includes('15:15')`)
+ await check('leave without altering timetable or alarms',`goBack()&&goBack()&&page==='lobby'&&JSON.stringify(nowPlans())===reference&&!alarmCount&&!read('whu.courseTrial.v1',null)`)
+ await pause(300)
+ await run("$('openInbox').click();$('messageTabs').lastElementChild.click();$('promptDemo').open=true;true")
+ await pause(200)
+ await check('two historical sources and no personal alert',`(()=>{
+  const panel=$('promptDemo');panel.scrollIntoView()
+  return panel.querySelectorAll('a').length===2&&!!panel.querySelector('a[href$="280604.htm"]')&&!!panel.querySelector('a[href$="129351.htm"]')&&panel.innerText.includes('16:30')&&panel.innerText.includes('教二')&&!read('lx.proactive.log.v1',null)&&document.body.scrollWidth<=320
+ })()`)
+ await shot('student-sources')
+ await check('end to end return',`goBack()&&page==='lobby'&&JSON.stringify(nowPlans())===reference&&!alarmCount&&JSON.stringify(read('home.route',null))===oldRoute`)
+ await send('Browser.close');return
+}
 if(flags.includes('--entrances')){
  await size(320,720)
  await check('alternative offered, original route still blocked',`(()=>{

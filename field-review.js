@@ -85,6 +85,6 @@ const FieldReview=(()=>{
    &&r.rounds.every(x=>integer(x?.a,0,100000)&&integer(x?.b,0,100000)&&Array.isArray(x.range)&&x.range.length===2
     &&x.range.every(n=>integer(n,-100000,100000))&&x.range[0]<=x.range[1])
  }
- return {walks,delta,verdict,pair,valid}
+ return {walks,exposure,delta,verdict,pair,valid}
 })()
 if(typeof module!=='undefined')module.exports=FieldReview

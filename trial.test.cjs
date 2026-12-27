@@ -36,3 +36,13 @@ assert.throws(()=>T.expand({name:'x',wd:2,weeks:'1',from:'08:00',to:'09:00'},{..
 const late=a[0].at+15*3600000
 assert.equal(analyze([{at:late,until:late+120*60000},{at:late+90*60000,until:late+110*60000}],term).conflicts,1)
 console.log('Course trial: recurrence, alternate weeks, overlapping intervals, unknown locations, walking, lunch and paste passed')
+
+
+// A and B may order groups differently or change the second class's time and building.
+const source=normal.groups[0][7]
+const target={...source,b:{...source.b,at:source.b.at+15*60000,place:match('文理教四')}}
+assert.deepEqual(T.counterpart([[normal.groups[0][0]],[target]],source),{i:1,j:0,y:target})
+assert.equal(T.counterpart([[target,target]],source),undefined)
+assert.equal(T.counterpart([[normal.groups[0][0]]],source),undefined)
+assert.equal(T.counterpart([[{...target,a:{...target.a,name:'另一门'}}]],source),undefined)
+console.log('Same-day section matching handles reordered groups and refuses ambiguous pairs.')

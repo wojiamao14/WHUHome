@@ -75,3 +75,14 @@ assert.equal(P.shade(leg,choices,()=>({...sunny(),hours:2})),undefined)
 choices[1].shadow.unknown=5
 assert.equal(P.shade(leg,choices,sunny),undefined)
 console.log('Voluntary shade comparison and uncertainty fallbacks passed.')
+
+
+// Run the reviewed traffic clause separately, then jointly with the exam closure.
+const replay=P.replay(archive,places)
+assert.equal(replay.start,time('18T16:30'))
+assert.equal(replay.traffic.u,'https://www.whu.edu.cn/info/5231/280604.htm')
+assert.equal(P.events([replay.traffic]).length,0)
+assert.deepEqual(P.events([replay.traffic,replay.exam]).map(x=>x.row.u),[replay.exam.u])
+assert.equal(P.replay([],places),undefined)
+assert.equal(P.replay([{...replay.exam,body:replay.exam.body+'撤销'}],places),undefined)
+console.log('Traffic, closure, simultaneous notices, mismatched building and time boundary passed.')

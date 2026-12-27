@@ -196,3 +196,10 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 [1f2e512 发布记录](https://github.com/wojiamao14/WHUHome/actions/runs/52165565294)已完成。python verify_release.py --online 通过。网页、签名 APK 和扩展的公开下载与本地文件一致，APK SHA-256 为 `d97f44eee9e48544b838048569c9c5c8df28f340ae40764e18812a74f041a2bd`。node qa.cjs --pages --entrances --no-shots 和 --pages --field-review --no-shots 通过，含课表和地图返回、隔离数据读写和清除。
 
 复核试点清单时，发现部分宿舍仍沿用早期未接入的说法。已按楼栋目录区分地图标注入口、楼旁参考点和正式课表地点，追加七行试点表逐项核对，避免把路网点与已验证入口混为一谈。
+
+## 2026-12-28　2.18.0（35）选课连续任务
+
+- node trial.test.cjs 和 node proactive.test.cjs 通过。覆盖同日匹配、重排、无匹配及歧义，历史回放使用相同规则判定不同楼、只限制机动车、重叠公告和封楼开始时刚好下课。
+- node qa.cjs --student-flow --no-shots 在网页和加 --native 的安卓内置页面模拟环境均通过。320 像素宽，隔离 16 周样例。第 16 周在 A 班的第 8 个跨学部课间和 B 班的第 16 个课间之间切换，差 8 分钟变为余 7 分钟。核对入口图、地图和未来预览的 10 月 4 日 15:01、返回时的周次和地图设置。正式课表、已有路线、闹钟与提醒记录未被试排或历史回放修改。
+- --trial、--proactive --native、--entrances、--core、--cross 和 --trip-privacy 回归通过。第一次隐私测试在新 APK 打包完成前运行，正确拦下了新旧资源混合。重跑顺序为 python build.py、python verify_release.py --stage，成功后再测 --trip-privacy。python scan.test.py 与 python verify_release.py --ui --rollback 通过。已核对原签名、内置文件，以及 2.13.0 页面升级、回退、恢复后课表和提醒留存。
+- 以上没有真实学生作答、现场实走、Android 系统降级或真机送达数据。

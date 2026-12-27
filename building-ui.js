@@ -116,8 +116,11 @@
   if(walkPath){
    path(coords);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#2675b5';ctx.lineWidth=4;ctx.stroke()
    if(inset){
-    dot(DATA.net.pts[inset.p.id],'原','#73695b',12)
-    dot(DATA.net.pts[inset.id],'备','#135848',12)
+    if(inset.arrival)dot(DATA.net.pts[inset.id],inset.door?'门':'终','#135848',12)
+    else{
+     dot(DATA.net.pts[inset.p.id],'原','#73695b',12)
+     dot(DATA.net.pts[inset.id],'备','#135848',12)
+    }
    }else{
     dot(coords[0],'起','#135848',11);dot(coords[coords.length-1],'终','#b44e34',11)
    }
@@ -207,8 +210,34 @@
   canvas($('doorOverview'),changes[0].x,plan.path)
   changes.forEach((v,i)=>canvas($('doorInset'+i),v.x,plan.path,null,null,v))
  }
+ function arrival(from,to,at,pace,skipSteps){
+  const x=catalog.find(x=>x.poi?.id===to.id&&x.name===to.n)
+  if(!x||previous||guideActive)return
+  const plan=engine.route(from,to,0,skipSteps)
+  if(!plan)return toast('当前条件下找不到路线')
+  const door=x.doors.find(d=>d[3]===to.id)
+  const dest={x,p:to,id:to.id,arrival:true,door}
+  open(x.id,{plan,changes:[dest],at,pace,from,to,arrival:true})
+ }
  function showInspection(){
   const {plan,changes,budget}=inspection
+  if(inspection.arrival){
+   const {from,to,at,pace}=inspection
+   const [dest]=changes
+   const role=dest.door?(dest.door[2]==='main'?'地图标注主入口':'地图标注入口'):'教学楼参考点'
+   root.innerHTML=`<div class="headGeo"><button class="back" id="bBack">‹ 试排</button><h1>到达教学楼</h1></div>
+    <section class="bvCard"><h2>${esc(to.n)}</h2>
+     <p>${role}。另留找教室和进楼时间。</p>
+     <canvas id="doorInset0" aria-label="教学楼与路线终点局部图"></canvas>
+     <small>${dest.door?'地图入口编号 '+dest.door[1]+'，开放情况未经现场核验。':'没有匹配到这个点的入口标注，请核对楼门。'}</small></section>
+    <section class="bvCard"><h2>从${esc(from.n)}出发</h2>
+     <p>${cn(at).replace('T',' ')} 出发，最短路约 ${Math.round(plan.length)} 米，步行约 ${engine.estimate(plan,pace)} 分钟。</p>
+     <canvas id="doorOverview" aria-label="最短路线全程"></canvas></section>
+    <p class="bvCredit">© OpenStreetMap contributors，ODbL 1.0</p>`
+   $('bBack').onclick=goBack
+   drawInspection();scrollTo(0,0)
+   return
+  }
   const {a,b,minutes,length}=plan
   const diff=minutes-budget
   const timeNote=!Number.isFinite(budget)?'':diff>0?'计入课间预留时间后，还差 '+diff+' 分钟。':'扣除预留时间后，估计还剩 '+(-diff)+' 分钟。实际通行待核实。'
@@ -366,7 +395,7 @@
   }
   compare()
  }
- window.buildingView={open,back,offer,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
+ window.buildingView={open,back,arrival,offer,byPlace:p=>catalog.find(x=>x.poi?.id===p.id),has:id=>catalog.some(x=>x.id===id),matches:q=>B.search(catalog,q)}
  $('buildingEntry').onclick=$('buildingFind').onclick=()=>open()
  let resized
  window.addEventListener('resize',()=>{

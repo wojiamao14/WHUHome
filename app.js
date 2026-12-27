@@ -123,6 +123,7 @@ function goBack(){
  if(page==='geo'&&classOrigin){
   const origin=classOrigin;classOrigin=null
   exitFinder();clearFix();mapUI?.stopRun()
+  if(origin.trial)origin.restore?.()
   proceed('classesPage');scrollTo(0,origin.y);origin.button.focus({preventScroll:true})
   return true
  }
@@ -357,6 +358,7 @@ function openGeo(plan){
   $('speed').value=[55,72,90].includes(last?.speed)?String(last.speed):'72'
   $('avoid').checked=last?.avoid===true;currentMode=[0,1,2].includes(last?.mode)?last.mode:1
  }
+ if(plan?.trial&&classOrigin?.trial)classOrigin.restore=mapUI.trialReturn()
  mapUI.choose(0)
  if(plan?.trip&&(plan.proactive||plan.resume||plan.until>plan.at)){
   const trip=plan.trip
@@ -642,7 +644,7 @@ function updateDeadline(){
  if(finder||guideActive||!$('campForecast').hidden){timing();courseArrival();if(!finder&&!$('campForecast').hidden)mapUI?.refreshForecast()}
  else recalc(false,askedDeparture)
 }
-$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{if(askedDeparture)answer('已按手动修改的到达时刻重算。');updateDeadline();mapUI.updateSun()}
+$('buffer').onchange=updateDeadline;$('arrival').oninput=()=>{if(classOrigin?.trial)classOrigin.depart=null;if(askedDeparture)answer('已按手动修改的到达时刻重算。');updateDeadline();mapUI.updateSun()}
 const prefsKey='lx.walkPrefs.v1'
 const savedWalk=read(prefsKey,null)
 let walkPrefs={detour:[0,10,20,30,50].includes(savedWalk?.detour)?savedWalk.detour:30,effort:[5,13,30].includes(savedWalk?.effort)?savedWalk.effort:13}
@@ -693,6 +695,7 @@ function recalc(reset=true,departAt=null,persist=true,visit=null){
  let a=byName($('origin').value),b=byName($('target').value)
  const plan={...mapUI.shadePlan(),...walkPrefs}
  if(visit&&Number.isInteger(visit.trip.detour))plan.detour=visit.trip.detour
+ if(!departAt&&classOrigin?.trial&&$('campForecast').hidden)departAt=classOrigin.depart
  if(departAt)plan.time=departAt
  else if(!finder&&$('campForecast').hidden&&arrival()>Date.now())plan.deadline=arrival()-Number($('buffer').value)*60000
  routes=engine.alternatives(a,b,$('avoid').checked,plan)
@@ -730,7 +733,7 @@ function renderRoutes(reset,persist=true){
   if(!finder&&$('avoid').checked)window.buildingView?.offer($('why'),a,b,speed)
   timing();return
  }
- if(persist&&!openingMap&&!finder&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
+ if(persist&&!openingMap&&!finder&&!classOrigin?.trial&&$('campForecast').hidden)write('home.route',{from:a.n,to:b.n,mode:currentMode,speed,buffer:+$('buffer').value,avoid:$('avoid').checked,custom:[a,b].filter(p=>p.kind==='地图选点')})
  const extra=Math.round(selected.length-routes[0].length),sun=selected.shadow
  if(askedDeparture&&sun.start===askedDeparture){
   $('arrival').value=cn(askedDeparture+(engine.estimate(selected,speed)+Number($('buffer').value))*60000)
