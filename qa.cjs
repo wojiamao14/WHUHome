@@ -377,7 +377,19 @@ if(flags.includes('--contest-clocks')){
  await check('no usable classes',`write('whu.plans',[]);messageCenter.refresh();$('raceCourseSummary').innerText.includes('暂无可对照的课程')`)
  await check('expiry and disable',`write('whu.plans',[clockClass]);clockNow=clockClass.until;messageCenter.refresh();!document.querySelector('.messageRow.contest')&&($('raceCourseToggle').click(),!$('raceCourseToggle').checked&&JSON.stringify(nowPlans())===JSON.stringify([clockClass]))`)
  await run(`write('lx.watch.v1',{seen:{},alerts:[{id:clockCiti,at:clockNow-300000,read:false,change:'报名资料有变更'}]});true`)
- await send('Page.reload',{ignoreCache:true});await pause(1250)
+ // On Pages, the uncached bundle can take several seconds. Require a fresh
+ // document and the same release before evaluating any of the inbox checks.
+ const footer=await run("document.querySelector('footer').textContent")
+ await run('window.beforeContestReload=true')
+ await send('Page.reload',{ignoreCache:true})
+ let reloaded=false
+ for(let i=0;i<160&&!reloaded;i++){
+  await pause(250)
+  try{
+   reloaded=await run(`!window.beforeContestReload&&document.readyState!=='loading'&&typeof nowPlans==='function'&&!!window.contestMessages&&document.querySelector('footer')?.textContent===${JSON.stringify(footer)}`)
+  }catch{} // The previous document may still be unloading.
+ }
+ if(!reloaded)throw Error('Cannot confirm contest inbox after reload')
  await check('merge change, no duplicate',`Date.now=()=>Date.parse('2026-12-29T10:00:00+08:00');$('openInbox').click();$('messageTabs').children[2].click();$('raceCourseToggle').click();document.querySelectorAll('.messageRow.contest').length===1&&$('messageList').innerText.includes('报名资料有变更')&&$('messageList').innerText.includes('测量课')&&!$('readMessages').disabled`)
  await check('read state kept, no duplicate',`$('readMessages').click();$('readMessages').disabled&&document.querySelectorAll('.messageRow.contest').length===1&&read('lx.watch.v1').alerts[0].read&&($('messageTabs').firstElementChild.click(),$('raceCourseCheck').hidden&&!$('messageList').innerText.includes('测量课'))`)
  await send('Browser.close');return

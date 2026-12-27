@@ -169,3 +169,9 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - node qa.cjs --contest-clocks --no-shots 及追加 --native 的模拟安卓用例通过。检查 320 像素布局、默认关闭、仅日期不触发、原文、课程跳转和原分类返回，覆盖移课、取消关注、无课、过期、关闭和已有未读变更合并。使用隔离的测试课表和固定时钟。
 - 网页 --messages、--cross、--core、--trip-privacy 均通过。python scan.test.py、python build.py、python verify_release.py --stage 及 --ui --rollback 通过。安装包沿用 cn.whuhome.preview 及原签名，网页与内置页面均完成 2.13.0 数据升级、页面回退和恢复。
 - 四个节点有据可查，不代表其余认定赛事都已核到时分。未接入院系内部报名时间，未产生系统通知。仍无真实学生、安卓真机送达或现场走测验收。
+
+### 2.15.0 公开环境复核
+
+[发布记录](https://github.com/wojiamao14/WHUHome/actions/runs/52134852160)对应 87e6d8d。python verify_release.py --online 通过，网页、APK、扩展与本地文件逐字节一致。网页 SHA-256 为 `5c6b7fc308e5a951723a3c1f5b028f84edf042e3318447b2b508aeac0557899a`，APK 为 `f1ac3d9593a9adb67fd6b590730f0e9186b638effc17ff9f429ba3f2aea2182b`。
+
+首次公开环境测试在强制刷新后等待 1.25 秒即访问尚未初始化的页面，导致测试中断。改为确认文档已替换、版本一致且消息模块已加载。node qa.cjs --pages --contest-clocks --no-shots 和对应 --native 复测均通过，含课程返回、刷新后合并和已读状态。此次只改验收等待条件，产品文件未变。
