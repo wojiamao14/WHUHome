@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from zipfile import ZipFile
 
 import pages
@@ -24,21 +25,25 @@ def output(*args):
     return subprocess.check_output(args).decode("utf-8", errors="replace")
 
 
-def verify_build():
+def verify_apk(path, code, version, get_asset):
     root = Path(os.environ.get("WHU_TOOLCHAIN", "../apk"))
     tools = root / "tools"
-    badge = output(tools / "aapt2.exe", "dump", "badging", candidate)
-    expected = f"package: name='{PACKAGE}' versionCode='{VERSION_CODE}' versionName='{VERSION}'"
+    badge = output(tools / "aapt2.exe", "dump", "badging", path)
+    expected = f"package: name='{PACKAGE}' versionCode='{code}' versionName='{version}'"
     require(badge.startswith(expected + " "), "unexpected package or version")
     report = output(root / "java/bin/java.exe", "-jar", tools / "lib/apksigner.jar",
-                    "verify", "--print-certs", candidate)
+                    "verify", "--print-certs", path)
     signatures = [line.split(": ")[-1] for line in report.splitlines()
                   if line.startswith("Signer #") and "certificate SHA-256 digest:" in line]
     require(signatures == [CERT_SHA256], "signer differs from published certificate")
-    with ZipFile(candidate) as apk:
+    with ZipFile(path) as apk:
         require(apk.testzip() is None, "invalid APK archive")
         for name in ("assets/home.html", "assets/index.html", "assets/schedule-table.js"):
-            require(apk.read(name) == Path(name).read_bytes(), "stale " + name)
+            require(apk.read(name) == get_asset(name), "stale " + name)
+
+
+def verify_build():
+    verify_apk(candidate, VERSION_CODE, VERSION, lambda name: Path(name).read_bytes())
     for name in ("assets/home.html", "release/WHUHome.html"):
         require("whuhome　" + VERSION + "　" in Path(name).read_text(encoding="utf8"),
                 "wrong footer in " + name)
@@ -46,6 +51,29 @@ def verify_build():
     for target in ("", "Luoxu-P1.apk", "WHUHome-Sync.zip"):
         require(f"/WHUHome/{target}?v={VERSION})" in readme, "README link " + target)
     require(VERSION in Path("docs/DEMO_SCRIPT.md").read_text(encoding="utf8"), "demo version")
+
+
+def rehearse_rollback():
+    """Replay older UI and storage, never install, downgrade or deploy a package."""
+    previous = "500cbbd2d9a98a8d398a607f4737c345725e1119"
+    def archived(name):
+        return subprocess.check_output(["git", "show", previous + ":" + name])
+
+    require(VERSION_CODE > 30, "expected a build after 2.13.0")
+    web = archived("docs/index.html")
+    apk = archived("docs/Luoxu-P1.apk")
+    require(hashlib.sha256(web).hexdigest() ==
+            "a9058f0a768308c674c8f43a3803ec12a002241de63297acb0b4294f9040f365",
+            "unexpected 2.13.0 web archive")
+    require(hashlib.sha256(apk).hexdigest() ==
+            "502d31afdf9716d0d8127c1913819e32690acfa3480da7d8721a456cad2139f0",
+            "unexpected 2.13.0 Android archive")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "baseline.apk"
+        path.write_bytes(apk)
+        verify_apk(path, 30, "2.13.0", archived)
+    for flags in ([], ["--native"]):
+        subprocess.run(["node", "qa.cjs", "--rollback", "--no-shots", *flags], check=True)
 
 
 def verify_pages():
@@ -75,15 +103,20 @@ def verify_online():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", action="store_true")
+    parser.add_argument("--rollback", action="store_true", help="Rehearse a local web and WebView content rollback using Git history")
     parser.add_argument("--ui", action="store_true", help="Exercise the staged web and Android screens in Edge")
     parser.add_argument("--online", action="store_true", help="Compare public versioned downloads to staged bytes")
     args = parser.parse_args()
+    if args.stage and args.rollback:
+        parser.error("stage the release before a read-only rollback rehearsal")
     subprocess.run([sys.executable, 'bundle.py', '--check'], check=True)
     verify_build()
     if args.stage:
         pages.prepare()
         shutil.copyfile(candidate, published)
     verify_pages()
+    if args.rollback:
+        rehearse_rollback()
     if args.ui:
         for flags in ([], ["--native"]):
             subprocess.run(["node", "qa.cjs", "--artifact", *flags], check=True)

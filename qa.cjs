@@ -51,12 +51,13 @@ if(process.argv.includes('--reader')){
  await send('Browser.close');return
 }
 // Exercise the actual Pages file over HTTP, with only this artifact exposed on loopback.
-const upgrade=flags.includes('--upgrade')
+const rollback=flags.includes('--rollback')
+const upgrade=flags.includes('--upgrade')||rollback
 const privacy=flags.includes('--trip-privacy')
 if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrade){
  const version=fs.readFileSync('release_info.py','utf8').match(/^VERSION = '([^']+)'/m)[1]
  let html=fs.readFileSync(native?'assets/home.html':'docs/index.html')
- if(privacy){
+ if(privacy||rollback){
   const assert=require('node:assert/strict')
   const apk=require('child_process').execFileSync('python',['-c',
    "import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile('docs/Luoxu-P1.apk').read('assets/home.html'))"
@@ -78,7 +79,8 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrad
   if(native)html=apk
  }
  const upgraded=html
- if(upgrade)html=require('node:child_process').execFileSync('git',['show','500cbbd:'+(native?'assets/home.html':'docs/index.html')],{maxBuffer:16*1024*1024})
+ if(upgrade)html=require('node:child_process').execFileSync('git',['show','500cbbd2d9a98a8d398a607f4737c345725e1119:'+(native?'assets/home.html':'docs/index.html')],{maxBuffer:16*1024*1024})
+ const baseline=html
  const server=require('node:http').createServer((req,res)=>{
   if(req.url!=='/WHUHome/'){res.writeHead(404);res.end();return}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
@@ -126,6 +128,11 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrad
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/WHUHome/'})
  await pause(1100)
  if(upgrade){
+  if(rollback)await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+   if(window.Campus){
+    const count=()=>sessionStorage.setItem('alarmChanges',String(1+Number(sessionStorage.getItem('alarmChanges'))))
+    Campus.remind=Campus.remindCourse=count
+   }`})
   await check('2.13.0 seed existing data',`(()=>{
    const p={name:'课程留存',at:Date.now()+86400000,until:Date.now()+90000000,location:'文理教五',courseSeries:'1',id:'701',notified:true,early:15,schoolKey:'abc'}
    const seeded={'whu.plans':[p],'lx.fav':['whu:test'],'lx.proactive.v1':{notice:true,transfer:false,quiet:true},'whu.syncPrefs':{quick:false},'whu.courseTrial.v1':{unsaved:'sentinel'}}
@@ -140,6 +147,34 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrad
    return document.querySelector('footer').textContent.includes('${version}')&&document.querySelector('.remindRow').textContent.includes('提前 15 分钟')&&
     Object.entries(before).every(([k,v])=>JSON.stringify(read(k,null))===JSON.stringify(v))&&goBack()&&goBack()&&page==='lobby'
   })()`)
+  if(rollback){
+   await check('new format sample, original reminder unchanged',`(()=>{
+    const before=JSON.parse(sessionStorage.getItem('before'))
+    const newer={
+     'lx.classReceipts.v1':[{id:'702',due:Date.now()-60000,at:Date.now(),condition:1,answer:'late'}],
+     'lx.building.notes.v1':[{way:104218610,to:2679,at:cn(Date.now()),what:'测试计时',timing:{out:null,walk:300,inside:null,total:300,rev:false,estimate:6}}]
+    }
+    sessionStorage.setItem('expected',JSON.stringify({...before,...newer}))
+    return Object.entries(newer).every(([k,v])=>write(k,v))
+   })()`)
+   for(const [tag,file,expectedVersion,hasReminders] of [['fallback',baseline,'2.13.0',false],['restore',upgraded,version,true]]){
+    html=file
+    await send('Page.reload',{ignoreCache:true})
+    await pause(1300)
+    await check(tag+' version, courses, local state, no new alarms',`(()=>{
+     const expected=JSON.parse(sessionStorage.getItem('expected'))
+     const intact=()=>Object.entries(expected).every(([k,v])=>JSON.stringify(read(k,null))===JSON.stringify(v))
+     if(!document.querySelector('footer').textContent.includes('${expectedVersion}')||!!$('reminderOpen')!==${hasReminders}||!intact())return false
+     openClasses(expected['whu.plans'][0].at)
+     if(!$('classAgenda').textContent.includes('课程留存'))return false
+     if($('reminderOpen')){
+      $('reminderOpen').click()
+      if(!$('reminderPane').textContent.includes('提前 15 分钟')||!goBack())return false
+     }
+     return goBack()&&page==='lobby'&&intact()&&!sessionStorage.getItem('alarmChanges')
+    })()`)
+   }
+  }
   server.close();await send('Browser.close');return
  }
  await check('release footer',`document.querySelector('footer').textContent.includes('${version}')&&page==='lobby'`)
@@ -235,6 +270,19 @@ if(flags.includes('--artifact')||flags.includes('--feeds-live')||privacy||upgrad
  if(!native)await check('standalone keys isolated',`(()=>{
   localStorage.setItem('whu.plans',JSON.stringify([{at:9999999999999}]))
   return !nowPlans().length&&write('lx.walkPrefs.v1',{detour:10,effort:5})&&!localStorage.getItem('lx.walkPrefs.v1')&&!!localStorage.getItem('whuhome.web.lx.walkPrefs.v1')
+ })()`)
+ await check('map, land cover, elevation, building, canopy and weather credits',`(()=>{
+  $('source').click()
+  const box=$('content'),future=$('cfSource').closest('details')
+  const text=box.innerText,source=future.textContent
+  const linked=(el,href)=>Array.from(el.querySelectorAll('a')).some(a=>a.href===href)
+  const ok=modal.open&&linked(box,'https://www.openstreetmap.org/copyright')&&
+   ['OpenStreetMap contributors','ODbL 1.0','ESA WorldCover project 2021','Copernicus WorldDEM-30','DLR e.V.','Airbus Defence and Space'].every(s=>text.includes(s))&&
+   ['Wanben Wu','CNBH-10m','Meta','WRI','Maxar','Open-Meteo','CC BY 4.0'].every(s=>source.includes(s))&&
+   linked(future,'https://doi.org/10.5281/zenodo.7064268')&&linked(future,'https://registry.opendata.aws/dataforgood-fb-forests/')&&
+   linked(future,'https://creativecommons.org/licenses/by/4.0/')&&linked(future,'https://open-meteo.com/')
+  modal.close()
+  return ok
  })()`)
  await check('assistant mute then erase',`(()=>{
   $('openInbox').click();$('messageTabs').lastElementChild.click()

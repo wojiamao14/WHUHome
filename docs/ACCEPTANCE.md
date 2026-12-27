@@ -156,3 +156,9 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - node qa.cjs --upgrade 在同一来源先加载 500cbbd 的 2.13.0 网页或内置 HTML，写入测试课表、收藏、同步偏好、试排标记和助手设置，再切换新版本，核对原字段值。网页和 --native 通过。未进行实体手机覆盖安装。
 - node qa.cjs --buildings 两端验证反向走测，模拟出楼 120 秒、楼间 540 秒、进楼 180 秒，共 840 秒，检查必填、删除、不写入坐标及 320 像素宽布局。只计楼间的情况独立测试，不补写室内时长。
 - 回归通过网页 --core、--cross、--messages、--proactive、--trip-privacy 和模拟安卓 --classes、--sync。python scan.test.py、python build.py、python verify_release.py --stage 及 --ui 通过，复核包名、证书、内置资源、提醒入口和 320、390、740 像素布局。实体手机锁屏、重启、撤权、省电和实际通知返回待测，详见[试用表](COURSE_PILOT.md)。
+
+## 第八周独立演练（2.14.0）
+
+- python verify_release.py --online 通过。网页、签名 APK、课表扩展逐字节匹配本地文件。
+- python verify_release.py --rollback 通过。核对 500cbbd 及当前 APK 的包名、版本、签名和内置资源，网页与模拟安卓各自完成升级、回退和恢复。测试数据包括提前 15 分钟提醒、关注、课表、试排、同步偏好、助手开关、计时和本人反馈。临时页面回退未对用户站点、设备或生产数据进行任何操作。
+- python verify_release.py --ui 增加数据署名回归。两端均可打开来源说明，核对 OSM、地表覆盖、地形、楼高、树冠及天气来源文字和链接。软件测试不能取代对新增数据授权的逐项审查。[复盘记录](RELEASE_REVIEW.md)列出证据、限制和回退流程。
