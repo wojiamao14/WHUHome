@@ -41,7 +41,7 @@
   return {list,invalid}
  }
  function reconcile(base,list){
-  const keep=base.slice(),edits=[],seen=new Map(),clashes=[]
+  const keep=base.slice(),edits=[],seen=new Map(),clashes=[],differences=[],pending=new Map()
   let same=0
   for(const p of list){
    const index=keep.findIndex(x=>x.schoolKey===p.schoolKey)
@@ -53,7 +53,20 @@
    }
    seen.set(key,p)
    if(old&&old.until===p.until&&old.location===p.location){same++;continue}
-   if(!old&&keep.some(x=>x.name===p.name&&x.at===p.at&&endOf(x)===p.until)){same++;continue}
+   if(!old){
+    const local=base.filter(x=>x.courseSeries&&x.name===p.name&&x.at===p.at&&endOf(x)===p.until)
+    if(local.length){
+     if(local.some(x=>x.location===p.location))same++
+     else differences.push({p,local})
+     continue
+    }
+   }
+   if(old&&old.location===p.location)p.placeId=old.placeId??p.placeId
+   // Group only the unassigned edits from one source row, before restoring existing series ids.
+   if(p.placeId==null&&!CourseTrial.online(p)){
+    if(!pending.has(p.courseSeries))pending.set(p.courseSeries,[])
+    pending.get(p.courseSeries).push(p)
+   }
    if(keep.some((x,i)=>i!==index&&x.at<p.until&&endOf(x)>p.at))clashes.push(p)
    if(old){
     Object.assign(p,{id:old.id,courseSeries:old.courseSeries,early:old.early,notified:false})
@@ -61,7 +74,7 @@
    }else keep.push(p)
    edits.push({p,old})
   }
-  return {keep:keep.sort((a,b)=>a.at-b.at),edits,same,clashes}
+  return {keep:keep.sort((a,b)=>a.at-b.at),edits,same,clashes,differences,pending}
  }
  const status=()=>{$('schoolStatus').textContent=settings().at?stamp(settings().at)+' 已同步':'同步 · 试用'}
  status()
@@ -101,22 +114,47 @@
    $('slotTimes').insertAdjacentHTML('beforeend','<small>第 '+n+' 节</small><div class="classPair"><input type="time" aria-label="第'+n+'节开始" id="sFrom'+n+'" value="'+esc(prefs.times?.[n]?.[0])+'"><input type="time" aria-label="第'+n+'节结束" id="sTo'+n+'" value="'+esc(prefs.times?.[n]?.[1])+'"></div>')
   }
   function preview(auto=false){
+   if(auto?.target?.hasAttribute('data-sync-room'))return
    const times={...prefs.times},monday=$('weekOne')?.value||'',box=$('syncDiff')
    for(const n of slots)times[n]=[$('sFrom'+n).value,$('sTo'+n).value]
    if(needMonday&&(!monday||new Date(monday+'T00:00:00Z').getUTCDay()!==1)){box.textContent='请确认第一周的星期一。';return}
    try{
     const {list,invalid}=expand(rows,monday,times)
-    const base=nowPlans(),{keep,edits,same,clashes}=reconcile(base,list)
+    const base=nowPlans(),{keep,edits,same,clashes,differences,pending}=reconcile(base,list)
     box.innerHTML='<b>新增 '+edits.filter(e=>!e.old).length+' · 更新 '+edits.filter(e=>e.old).length+' · 已有 '+same+'</b>'+
      (invalid.length?'<p class="classClash">未识别 '+invalid.length+' 项，请核对节次和周次。'+esc(invalid.slice(0,3).join('、'))+'</p>':'')+
+     differences.map(({p,local})=>'<p class="classClash">'+esc(stamp(p.at)+' '+p.name)+' 地点不同。教务显示'+esc(p.location||'未填地点')+'，本机保留'+esc(local.map(x=>x.location||'未填地点').join('、'))+'。请在课表中核对。</p>').join('')+
      '<div class="classChecks">'+edits.map(({p,old})=>'<p class="'+(clashes.includes(p)?'classClash':'')+'">'+(clashes.includes(p)?'时间冲突 · ':'')+esc(stamp(p.at)+'–'+cn(p.until).slice(11)+' '+p.name+' '+(old?old.location+' → ':'')+p.location)+'</p>').join('')+'</div>'+
      '<small>手动添加的课程会保留。缺课、退课或改上课时间时，请核对并移除旧记录。</small>'
     if(!edits.length){
-     if(!invalid.length&&same){
+     if(!invalid.length&&!differences.length&&same){
       box.insertAdjacentHTML('beforeend','<p>识别到的课程均已保存，无需重复添加。</p>')
       if(auto===true&&prefs.quick){modal.close();toast('识别到的课程均已同步')}
      }
      return
+    }
+    if(pending.size){
+     const panel=document.createElement('details')
+     panel.className='syncRooms'
+     panel.innerHTML='<summary>'+pending.size+' 组地点待关联</summary><small>可按教学班选楼。不确定时先保存课表，稍后再关联。</small>'
+     panel.ontoggle=()=>{
+      if(!panel.open||panel.querySelector('select'))return
+      for(const group of pending.values()){
+       const first=group[0],label=document.createElement('label'),field=document.createElement('select')
+       label.textContent=first.name+'，'+(first.location||'未填教室')+'，'+stamp(first.at)+' 起，共 '+group.length+' 节'
+       field.setAttribute('data-sync-room','')
+       field.add(new Option('暂不关联',''))
+       for(const place of places)field.add(new Option(place.n,String(place.id)))
+       field.onchange=()=>{
+        const id=places.find(x=>String(x.id)===field.value)?.id??null
+        for(const course of group)course.placeId=id
+        const left=[...pending.values()].filter(g=>g[0].placeId==null).length
+        panel.firstChild.textContent=left?left+' 组地点待关联':'已选择 '+pending.size+' 组地点'
+       }
+       label.append(field);panel.append(label)
+      }
+     }
+     box.append(panel)
     }
     const b=document.createElement('button');b.id='applySchool';b.className='classGo'
     b.textContent=clashes.length?'保留冲突并同步':'确认同步到课表'
@@ -132,7 +170,8 @@
      else toast('已同步 '+edits.length+' 节课程')
     }
     box.append(b)
-    if(auto===true&&prefs.quick&&prefs.at&&same>0&&!invalid.length&&!clashes.length&&
+    if(auto===true&&prefs.quick&&prefs.at&&same>0&&!invalid.length&&!clashes.length&&!differences.length&&
+       !pending.size&&
        (!needMonday||monday===prefs.monday)&&edits.every(({old,p})=>old||base.some(q=>q.schoolKey&&q.name===p.name&&q.schoolTerm===p.schoolTerm)))b.click()
    }catch(e){box.textContent=e.message}
   }

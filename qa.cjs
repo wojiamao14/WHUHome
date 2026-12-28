@@ -361,6 +361,61 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--sync-rooms')){
+ await size(320,740)
+ await check('unknown campus cannot trigger navigation',`(()=>{
+  openClasses()
+  window.syncRows=[{name:'地图学',date:'2027-03-01',from:'08:00',to:'09:35',room:'教五 201'},{name:'高数',date:'2027-03-03',from:'08:00',to:'09:35',room:'信部一教 301'}]
+  window.pushSchool=rows=>receiveCourses(JSON.stringify(rows))
+  pushSchool(syncRows)
+  const note=$('syncDiff').innerText.includes('待关联')
+  $('applySchool').click()
+  return note&&nowPlans()[0].placeId==null&&nowPlans()[1].placeId===2679&&!document.querySelector('#classAgenda .classGo')
+ })()`)
+ await check('ambiguous change does not auto-save',`(()=>{
+  write('whu.syncPrefs',{...read('whu.syncPrefs',{}),quick:true})
+  pushSchool([{...syncRows[0],room:'教五 202'},syncRows[1]])
+  const held=modal.open&&!!$('applySchool')&&nowPlans()[0].location==='教五 201'
+  modal.close()
+  return held
+ })()`)
+ await check('a manual room survives a duration update',`(()=>{
+  document.querySelector('#classAgenda .classCard .classRow button').click()
+  $('classPlace').value='6786';$('classForm').requestSubmit();$('classSave').click()
+  if(!nowPlans()[0].schoolKey||nowPlans()[0].placeId!==6786)return false
+  pushSchool([{...syncRows[0],to:'09:45'},syncRows[1]])
+  if(modal.open&&$('applySchool'))$('applySchool').click()
+  return nowPlans()[0].placeId===6786&&cn(nowPlans()[0].until).endsWith('09:45')
+ })()`)
+ await check('manual and school rooms differ without writing or rescheduling',`(()=>{
+  const current=nowPlans()
+  delete current[0].schoolKey
+  current[0].early=10;current[0].notified=true
+  write('whu.plans',current)
+  window.nAlerts=0
+  if(native)Campus.remind=Campus.remindCourse=()=>nAlerts++
+  pushSchool([{...syncRows[0],to:'09:45',room:'信部一教 203'},syncRows[1]])
+  const ok=modal.open&&!$('applySchool')&&$('syncDiff').textContent.includes('地点不同')&&$('syncDiff').textContent.includes('信部一教 203')
+  modal.close()
+  return ok&&JSON.stringify(current)===JSON.stringify(nowPlans())&&!nAlerts
+ })()`)
+ await check('manual import also requires a campus',`(()=>{
+  $('classImport').click();$('classRows').value='试验课,2027-03-05,10:00,11:00,教三 101';$('classForm').requestSubmit()
+  return $('classPreview').textContent.includes('未关联地点')&&!!$('classSave')&&nowPlans().length===2
+ })()`)
+ await run(`modal.close();pushSchool([{name:'甲班',period:'1-2',weekday:1,weeks:'1,3',room:'三教',from:'13:00',to:'14:00'},{name:'乙班',weekday:2,weeks:'2',room:'三教',from:'10:00',to:'11:00'}]);$('weekOne').value='2027-03-01';$('schoolForm').oninput();document.querySelector('.syncRooms').open=true;true`)
+ await pause(250)
+ await check('assign a source row without touching another class',`(()=>{
+  const fields=document.querySelectorAll('[data-sync-room]')
+  if(fields.length!==2||nowPlans().length!==2)return false
+  fields[0].value='2679';fields[0].dispatchEvent(new Event('input',{bubbles:true}));fields[0].dispatchEvent(new Event('change'))
+  if(!fields[0].isConnected||fields[1].value||nowPlans().length!==2)return false
+  $('applySchool').click()
+  return nowPlans().filter(p=>p.name==='甲班'&&p.placeId===2679).length===2&&nowPlans().some(p=>p.name==='乙班'&&p.placeId==null)&&document.body.scrollWidth<=320
+ })()`)
+ await check('leave and retain calendar',`goBack()&&page==='lobby'&&nowPlans().length===5&&!nAlerts`)
+ await send('Browser.close');return
+}
 if(flags.includes('--trial-revision')){
  await size(320,720)
  await check('old saved choices and classroom',`(()=>{
@@ -1427,7 +1482,7 @@ if(process.argv.includes('--sync')){
  await check('sync apply',' $("applySchool").click();nowPlans().length===4&&cn(nowPlans()[3].at)==="2027-03-30T08:00"&&nowPlans()[1].location.includes("301")')
  await check('idempotent','receiveCourses(sample);!$("applySchool")&&$("syncDiff").textContent.includes("已有 4")')
  await check('preserve calendar','write("whu.plans",nowPlans().concat({id:"88",name:"手动日程",at:Date.now()}));receiveCourses(sample.replace("教五 201","教五 202"));$("applySchool").click();nowPlans().length===5&&nowPlans().some(p=>p.location==="教五 202")')
- await check('automatic update',`write('whu.syncPrefs',{...read('whu.syncPrefs',{}),quick:true});receiveCourses(sample.replace('教五 201','教五 203'));!modal.open&&nowPlans().some(p=>p.location==='教五 203')`)
+ await check('automatic update',`write('whu.syncPrefs',{...read('whu.syncPrefs',{}),quick:true});receiveCourses(sample.replace('教五 201','文理教五 203'));!modal.open&&nowPlans().some(p=>p.location==='文理教五 203'&&p.placeId===3291)`)
  await check('incomplete result protects calendar','receiveCourses("[]");nowPlans().length===5')
  await send('Browser.close');return
 }
@@ -1436,7 +1491,7 @@ if(process.argv.includes('--classes')){
  await check('empty calendar','$("classEntry").click();page==="classesPage"&&document.body.scrollWidth<=320')
  await check('preview invalid',' $("classImport").click();$("classRows").value="错误,2026-02-30,08:00,09:00";$("classForm").requestSubmit();!$("classSave")&&$("classPreview").textContent.includes("无效")')
  await check('preview duplicates and overlap',`window.classDateTest=cn(Date.now()+86400000).slice(0,10)
- const line="高等数学,"+classDateTest+",08:00,09:35,教五 201,3,2"
+ const line="高等数学,"+classDateTest+",08:00,09:35,文理教五 201,3,2"
  $("classRows").value=[line,line,"大学英语,"+classDateTest+",09:00,10:00,教三 101"].join(String.fromCharCode(10))
  $("classEarly").value="10";$("classForm").requestSubmit()
  $("classPreview").innerText.includes("重复 3")&&$("classPreview").innerText.includes("冲突 1")&&!nowPlans().length`)

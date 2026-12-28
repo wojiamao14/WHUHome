@@ -10,7 +10,7 @@
  const matchRoom=CourseRooms.index(places)
  function match(room){
   if(!room)return
-  return matchRoom(room,true)
+  return matchRoom(room)
  }
  let selected=mid(Date.now()),all=false
  const act=(el,label,fn,cls='')=>{
@@ -121,12 +121,12 @@
   const start=old?.at||selected
   const fields=batch?`<p>从表格复制，每行一节。用制表符或逗号分隔，最后两列可省略。日期填第一次上课的日期。</p>
   <small>课程名，日期，开始，结束，教室，次数，间隔周数</small>
-  <textarea id="classRows" rows="6" maxlength="48000" aria-label="课程表内容" placeholder="高等数学,${date(selected)},08:00,09:35,教五 201,16,1"></textarea>
+  <textarea id="classRows" rows="6" maxlength="48000" aria-label="课程表内容" placeholder="高等数学,${date(selected)},08:00,09:35,文理教五 201,16,1"></textarea>
   ${native?'':'<label>读取 UTF-8 CSV / TSV 文件<input id="classFile" type="file" accept=".csv,.tsv,.txt"></label>'}`:
   `<label>课程名<input required id="className" maxlength="60" value="${esc(old?.name)}" placeholder="高等数学"></label>
   <label>日期<input required type="date" id="classDate" value="${date(start)}"></label>
   <div class="classPair"><label>开始<input required id="classFrom" type="time" value="${old?time(start):'08:00'}"></label><label>结束<input required id="classTo" type="time" value="${old?time(endOf(old)):'09:35'}"></label></div>
-  <label>教室<input id="classRoom" maxlength="80" value="${esc(old?.location)}" placeholder="教五 201"></label>
+  <label>教室<input id="classRoom" maxlength="80" value="${esc(old?.location)}" placeholder="文理教五 201"></label>
   <label>导航地点<select id="classPlace"><option value="">按教室自动匹配</option>${places.map(p=>'<option value="'+p.id+'" '+(old?.placeId===p.id?'selected':'')+'>'+esc(p.n)+'</option>').join('')}</select></label>
   ${old?'<small>仅修改这节课</small>':'<div class="classPair"><label>上课次数<input id="classCount" type="number" min="1" max="30" value="1"></label><label>重复<select id="classStep"><option value="1">每周</option><option value="2">隔周</option></select></label></div>'}`
   openSheet(batch?'导入课表':old?'编辑课程':'添加课程',`<form class="classForm" id="classForm">${fields}
@@ -162,7 +162,7 @@
      const delta=j*step*7*day
      const p={name,at:at+delta,until:until+delta,location:room,placeId:place?.id??null,courseSeries:series,id:old?.id||id(),early,notified:false,url:''}
      const existing=base.concat(pending)
-     if(existing.some(x=>x.at===p.at&&x.name===p.name&&endOf(x)===p.until)){duplicates++;continue}
+     if(existing.some(x=>x.courseSeries&&x.at===p.at&&x.name===p.name&&endOf(x)===p.until&&x.location===p.location&&x.placeId===p.placeId)){duplicates++;continue}
      const clash=existing.find(x=>overlap(p,x))
      if(clash)conflicts++
      pending.push(p)
@@ -187,7 +187,11 @@
      if(JSON.stringify(nowPlans())!==JSON.stringify(snapshot)){
       preview.textContent='日程已变化，请重新检查后保存。';return
      }
-     if(old?.schoolKey){delete pending[0].schoolKey;delete pending[0].schoolTerm}
+     // A room association or reminder change alone does not detach an imported course.
+     const updated=pending[0]
+     if(old?.schoolKey&&old.name===updated.name&&old.at===updated.at&&old.until===updated.until&&old.location===updated.location){
+      updated.schoolKey=old.schoolKey;updated.schoolTerm=old.schoolTerm
+     }
      if(!write('whu.plans',base.concat(pending).sort((a,b)=>a.at-b.at)))return toast('未保存，请检查本机空间')
      if(native&&old)Campus.remind(old.id,0,'')
      modal.close();selected=mid(pending[0].at);all=false;render()

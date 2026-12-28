@@ -213,3 +213,13 @@ node forecast.test.cjs 同时覆盖跨年零点后课程、最晚出发时刻前
 - 使用 2.18.0 网页运行新增 --trial-revision 用例，复现相同教室文字覆盖另一班明确地点、调课后仍用旧勾选预览两处问题。修复后 320 像素宽网页与安卓内置页面模拟均通过。隔离样例中两班的余量分别为负 13 和正 7 分钟。正式课沿用原编号并延长 25 分钟后，重新计算显示重叠 15 分钟。测试核对了保存前的原草稿、重新打开后的两个地点、整日停课和单次停课重置，以及看地图期间更新课表、返回后删除草稿。正式课和提醒没有被试排改写。
 - 旧格式草稿用例包含唯一匹配、两班共用简称、显式地点和空教室。新增日期按北京时间展示，未知步行用时不显示为零。node trial.test.cjs 增加跨午夜下课后转场、普通隔夜不推算步行和跨日重叠检查。
 - 网页 --core、--trip-privacy、--student-flow 和模拟安卓 --trial、--student-flow、--reminders 通过。python scan.test.py、python build.py、python verify_release.py --stage、python verify_release.py --ui --rollback 通过。--ui 已固定包含两个环境的 --trial-revision。回退检查针对页面内容和已有数据，未在真机执行 APK 降级。自动用例不计入人工课表或学生试用样本。
+
+### 2.19.0 线上复核
+
+[Pages 运行 52173073893](https://github.com/wojiamao14/WHUHome/actions/runs/52173073893) 成功。线上 --trial-revision、--student-flow 和网页、APK、扩展的下载校验均通过。早间再次复核时首次下载连接中断，完整重试三件均一致。
+
+## 2026-12-28　2.20.0（37）正式课表地点与同步保护
+
+- 在旧版实测隔离数据。未指定学部的教五自动关联文理楼，含模糊地点的更新会直接保存，同一时间同名的手动课与教务地点不一致仍会提示已经同步。修复后 --sync-rooms 在网页及模拟安卓均通过，加入 python verify_release.py --ui，覆盖窄屏、手动导入、自动保存限制、地点差异与返回。
+- 教务课先保存时间，再经课表编辑手选地点，保留校方记录对应关系。后续仅改结束时间仍保留本人选楼。两个都写三教的班级分开核对，选中的一班关联两周，另一班留空。不同地点不会静默替换手动课，测试提醒调用数为零。
+- --sync、--classes、--reminders、--student-flow、--trip-privacy、--core、--cross 回归通过。python scan.test.py、python build.py、python verify_release.py --stage 和 --ui --rollback 通过。校验原签名、APK 内置资源、页面升级回退与数据保留。使用隔离模拟表格和浏览器测试，没有借用个人登录、读取个人课表或进行真机降级。旧版已明确关联的地点不批量更改。

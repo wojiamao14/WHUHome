@@ -776,6 +776,11 @@ body.walking{overflow:hidden}
 
 #syncQuick{display:flex;align-items:center;gap:8px;line-height:1.6}
 #syncQuick input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:#105648}
+
+.syncRooms{margin-top:12px}
+.syncRooms summary{cursor:pointer;padding:10px 0;min-height:44px;box-sizing:border-box;font-weight:600}
+.syncRooms label{display:block;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
+.syncRooms select{max-width:100%;margin-top:5px}
 #openInbox{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e5f0e9;color:#105648}
 #openInbox .ico{width:23px;height:23px}
 #inboxBadge:not([hidden]){position:absolute;right:-5px;top:-3px;background:#bb433a;color:white;border-radius:20px;padding:0 5px;min-width:21px;font:700 11px/18px system-ui;border:2px solid #f7faf7}
@@ -1266,7 +1271,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button><span>whuhome　2.19.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.20.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>
@@ -8300,7 +8305,7 @@ if(typeof module!=='undefined')module.exports=CourseRooms
  const matchRoom=CourseRooms.index(places)
  function match(room){
   if(!room)return
-  return matchRoom(room,true)
+  return matchRoom(room)
  }
  let selected=mid(Date.now()),all=false
  const act=(el,label,fn,cls='')=>{
@@ -8411,12 +8416,12 @@ if(typeof module!=='undefined')module.exports=CourseRooms
   const start=old?.at||selected
   const fields=batch?`<p>从表格复制，每行一节。用制表符或逗号分隔，最后两列可省略。日期填第一次上课的日期。</p>
   <small>课程名，日期，开始，结束，教室，次数，间隔周数</small>
-  <textarea id="classRows" rows="6" maxlength="48000" aria-label="课程表内容" placeholder="高等数学,${date(selected)},08:00,09:35,教五 201,16,1"></textarea>
+  <textarea id="classRows" rows="6" maxlength="48000" aria-label="课程表内容" placeholder="高等数学,${date(selected)},08:00,09:35,文理教五 201,16,1"></textarea>
   ${native?'':'<label>读取 UTF-8 CSV / TSV 文件<input id="classFile" type="file" accept=".csv,.tsv,.txt"></label>'}`:
   `<label>课程名<input required id="className" maxlength="60" value="${esc(old?.name)}" placeholder="高等数学"></label>
   <label>日期<input required type="date" id="classDate" value="${date(start)}"></label>
   <div class="classPair"><label>开始<input required id="classFrom" type="time" value="${old?time(start):'08:00'}"></label><label>结束<input required id="classTo" type="time" value="${old?time(endOf(old)):'09:35'}"></label></div>
-  <label>教室<input id="classRoom" maxlength="80" value="${esc(old?.location)}" placeholder="教五 201"></label>
+  <label>教室<input id="classRoom" maxlength="80" value="${esc(old?.location)}" placeholder="文理教五 201"></label>
   <label>导航地点<select id="classPlace"><option value="">按教室自动匹配</option>${places.map(p=>'<option value="'+p.id+'" '+(old?.placeId===p.id?'selected':'')+'>'+esc(p.n)+'</option>').join('')}</select></label>
   ${old?'<small>仅修改这节课</small>':'<div class="classPair"><label>上课次数<input id="classCount" type="number" min="1" max="30" value="1"></label><label>重复<select id="classStep"><option value="1">每周</option><option value="2">隔周</option></select></label></div>'}`
   openSheet(batch?'导入课表':old?'编辑课程':'添加课程',`<form class="classForm" id="classForm">${fields}
@@ -8452,7 +8457,7 @@ if(typeof module!=='undefined')module.exports=CourseRooms
      const delta=j*step*7*day
      const p={name,at:at+delta,until:until+delta,location:room,placeId:place?.id??null,courseSeries:series,id:old?.id||id(),early,notified:false,url:''}
      const existing=base.concat(pending)
-     if(existing.some(x=>x.at===p.at&&x.name===p.name&&endOf(x)===p.until)){duplicates++;continue}
+     if(existing.some(x=>x.courseSeries&&x.at===p.at&&x.name===p.name&&endOf(x)===p.until&&x.location===p.location&&x.placeId===p.placeId)){duplicates++;continue}
      const clash=existing.find(x=>overlap(p,x))
      if(clash)conflicts++
      pending.push(p)
@@ -8477,7 +8482,11 @@ if(typeof module!=='undefined')module.exports=CourseRooms
      if(JSON.stringify(nowPlans())!==JSON.stringify(snapshot)){
       preview.textContent='日程已变化，请重新检查后保存。';return
      }
-     if(old?.schoolKey){delete pending[0].schoolKey;delete pending[0].schoolTerm}
+     // A room association or reminder change alone does not detach an imported course.
+     const updated=pending[0]
+     if(old?.schoolKey&&old.name===updated.name&&old.at===updated.at&&old.until===updated.until&&old.location===updated.location){
+      updated.schoolKey=old.schoolKey;updated.schoolTerm=old.schoolTerm
+     }
      if(!write('whu.plans',base.concat(pending).sort((a,b)=>a.at-b.at)))return toast('未保存，请检查本机空间')
      if(native&&old)Campus.remind(old.id,0,'')
      modal.close();selected=mid(pending[0].at);all=false;render()
@@ -8566,7 +8575,7 @@ if(typeof module!=='undefined')module.exports=CourseRooms
   return {list,invalid}
  }
  function reconcile(base,list){
-  const keep=base.slice(),edits=[],seen=new Map(),clashes=[]
+  const keep=base.slice(),edits=[],seen=new Map(),clashes=[],differences=[],pending=new Map()
   let same=0
   for(const p of list){
    const index=keep.findIndex(x=>x.schoolKey===p.schoolKey)
@@ -8578,7 +8587,20 @@ if(typeof module!=='undefined')module.exports=CourseRooms
    }
    seen.set(key,p)
    if(old&&old.until===p.until&&old.location===p.location){same++;continue}
-   if(!old&&keep.some(x=>x.name===p.name&&x.at===p.at&&endOf(x)===p.until)){same++;continue}
+   if(!old){
+    const local=base.filter(x=>x.courseSeries&&x.name===p.name&&x.at===p.at&&endOf(x)===p.until)
+    if(local.length){
+     if(local.some(x=>x.location===p.location))same++
+     else differences.push({p,local})
+     continue
+    }
+   }
+   if(old&&old.location===p.location)p.placeId=old.placeId??p.placeId
+   // Group only the unassigned edits from one source row, before restoring existing series ids.
+   if(p.placeId==null&&!CourseTrial.online(p)){
+    if(!pending.has(p.courseSeries))pending.set(p.courseSeries,[])
+    pending.get(p.courseSeries).push(p)
+   }
    if(keep.some((x,i)=>i!==index&&x.at<p.until&&endOf(x)>p.at))clashes.push(p)
    if(old){
     Object.assign(p,{id:old.id,courseSeries:old.courseSeries,early:old.early,notified:false})
@@ -8586,7 +8608,7 @@ if(typeof module!=='undefined')module.exports=CourseRooms
    }else keep.push(p)
    edits.push({p,old})
   }
-  return {keep:keep.sort((a,b)=>a.at-b.at),edits,same,clashes}
+  return {keep:keep.sort((a,b)=>a.at-b.at),edits,same,clashes,differences,pending}
  }
  const status=()=>{$('schoolStatus').textContent=settings().at?stamp(settings().at)+' 已同步':'同步 · 试用'}
  status()
@@ -8626,22 +8648,47 @@ if(typeof module!=='undefined')module.exports=CourseRooms
    $('slotTimes').insertAdjacentHTML('beforeend','<small>第 '+n+' 节</small><div class="classPair"><input type="time" aria-label="第'+n+'节开始" id="sFrom'+n+'" value="'+esc(prefs.times?.[n]?.[0])+'"><input type="time" aria-label="第'+n+'节结束" id="sTo'+n+'" value="'+esc(prefs.times?.[n]?.[1])+'"></div>')
   }
   function preview(auto=false){
+   if(auto?.target?.hasAttribute('data-sync-room'))return
    const times={...prefs.times},monday=$('weekOne')?.value||'',box=$('syncDiff')
    for(const n of slots)times[n]=[$('sFrom'+n).value,$('sTo'+n).value]
    if(needMonday&&(!monday||new Date(monday+'T00:00:00Z').getUTCDay()!==1)){box.textContent='请确认第一周的星期一。';return}
    try{
     const {list,invalid}=expand(rows,monday,times)
-    const base=nowPlans(),{keep,edits,same,clashes}=reconcile(base,list)
+    const base=nowPlans(),{keep,edits,same,clashes,differences,pending}=reconcile(base,list)
     box.innerHTML='<b>新增 '+edits.filter(e=>!e.old).length+' · 更新 '+edits.filter(e=>e.old).length+' · 已有 '+same+'</b>'+
      (invalid.length?'<p class="classClash">未识别 '+invalid.length+' 项，请核对节次和周次。'+esc(invalid.slice(0,3).join('、'))+'</p>':'')+
+     differences.map(({p,local})=>'<p class="classClash">'+esc(stamp(p.at)+' '+p.name)+' 地点不同。教务显示'+esc(p.location||'未填地点')+'，本机保留'+esc(local.map(x=>x.location||'未填地点').join('、'))+'。请在课表中核对。</p>').join('')+
      '<div class="classChecks">'+edits.map(({p,old})=>'<p class="'+(clashes.includes(p)?'classClash':'')+'">'+(clashes.includes(p)?'时间冲突 · ':'')+esc(stamp(p.at)+'–'+cn(p.until).slice(11)+' '+p.name+' '+(old?old.location+' → ':'')+p.location)+'</p>').join('')+'</div>'+
      '<small>手动添加的课程会保留。缺课、退课或改上课时间时，请核对并移除旧记录。</small>'
     if(!edits.length){
-     if(!invalid.length&&same){
+     if(!invalid.length&&!differences.length&&same){
       box.insertAdjacentHTML('beforeend','<p>识别到的课程均已保存，无需重复添加。</p>')
       if(auto===true&&prefs.quick){modal.close();toast('识别到的课程均已同步')}
      }
      return
+    }
+    if(pending.size){
+     const panel=document.createElement('details')
+     panel.className='syncRooms'
+     panel.innerHTML='<summary>'+pending.size+' 组地点待关联</summary><small>可按教学班选楼。不确定时先保存课表，稍后再关联。</small>'
+     panel.ontoggle=()=>{
+      if(!panel.open||panel.querySelector('select'))return
+      for(const group of pending.values()){
+       const first=group[0],label=document.createElement('label'),field=document.createElement('select')
+       label.textContent=first.name+'，'+(first.location||'未填教室')+'，'+stamp(first.at)+' 起，共 '+group.length+' 节'
+       field.setAttribute('data-sync-room','')
+       field.add(new Option('暂不关联',''))
+       for(const place of places)field.add(new Option(place.n,String(place.id)))
+       field.onchange=()=>{
+        const id=places.find(x=>String(x.id)===field.value)?.id??null
+        for(const course of group)course.placeId=id
+        const left=[...pending.values()].filter(g=>g[0].placeId==null).length
+        panel.firstChild.textContent=left?left+' 组地点待关联':'已选择 '+pending.size+' 组地点'
+       }
+       label.append(field);panel.append(label)
+      }
+     }
+     box.append(panel)
     }
     const b=document.createElement('button');b.id='applySchool';b.className='classGo'
     b.textContent=clashes.length?'保留冲突并同步':'确认同步到课表'
@@ -8657,7 +8704,8 @@ if(typeof module!=='undefined')module.exports=CourseRooms
      else toast('已同步 '+edits.length+' 节课程')
     }
     box.append(b)
-    if(auto===true&&prefs.quick&&prefs.at&&same>0&&!invalid.length&&!clashes.length&&
+    if(auto===true&&prefs.quick&&prefs.at&&same>0&&!invalid.length&&!clashes.length&&!differences.length&&
+       !pending.size&&
        (!needMonday||monday===prefs.monday)&&edits.every(({old,p})=>old||base.some(q=>q.schoolKey&&q.name===p.name&&q.schoolTerm===p.schoolTerm)))b.click()
    }catch(e){box.textContent=e.message}
   }
