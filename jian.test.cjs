@@ -19,3 +19,18 @@ assert.equal(J.grounded('{"index":1,"answer":"请核对","quote":"考试期间�
 assert.throws(()=>J.grounded('{"index":1,"answer":"已取消","quote":"所有课程取消"}',hits))
 assert.deepEqual(J.evidence('怎么',hits),[])
 console.log('Jian date review, collisions and source checks passed')
+
+const compound=J.extract('2027年6月21日9:00签到，10:00至11:00讲座，下午两点答辩，2028年1月1日09:30提交材料。')
+assert.deepEqual(compound.map(x=>x.when),['2027-06-21T09:00','2027-06-21T10:00','2027-06-21T14:00','2028-01-01T09:30'])
+assert.equal(compound[1].source,'10:00至11:00讲座')
+assert.ok(compound[1].context.includes('2027年6月21日'))
+assert.equal(compound[1].end,'11:00')
+const revised=J.extract('答辩由2027年3月1日 18:00 文理教五改为2027年3月2日 17:00 信部一教')
+assert.equal(revised.length,1)
+assert.equal(revised[0].when,'2027-03-02T17:00')
+assert.ok(!revised[0].placeSource.includes('教五'))
+assert.equal(revised[0].title,'答辩')
+for(const input of ['原定2027年3月1日10:00签到，改为2027年3月3日11:00签到，现取消','2027年3月3日10:00签到，次日11:00会议','2027年3月3日10:00至2027年3月5日10:00报名','2027年3月3日10:00报名，3月5日11:00答辩','联系 027-68751234 或 13800138000，地点教五 301，编号 20270101']){
+ assert.ok(!J.extract(input).at(-1)?.when,input)
+}
+console.log('Parallel actions, year boundary and corrected dates OK')

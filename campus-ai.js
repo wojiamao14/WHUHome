@@ -1,6 +1,7 @@
 // In-memory only. Never attach a saved credential to an edited endpoint.
 function createCampusAI(sendNative){
  let active=null,revision=0
+ const pending=new Set()
  function readConfig(endpoint,name,key){
   let url
   try{url=new URL(endpoint.trim())}catch{throw Error('请填写完整的 HTTPS 地址')}
@@ -17,7 +18,8 @@ function createCampusAI(sendNative){
  async function call(config,system,input){
   if(!config)throw Error('请先连接 AI')
   const {url,key,model}=config,rev=revision,controller=new AbortController()
-  let timer
+  let timer,cancel
+  const cancelled=new Promise((_,reject)=>{cancel=()=>reject(Error('连接设置已变化，请重试'))})
   const body=JSON.stringify({model,stream:false,messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]})
   const work=async()=>{
    if(sendNative)return sendNative(url,body,key,controller.signal,failure)
@@ -29,13 +31,14 @@ function createCampusAI(sendNative){
    return r.text()
   }
   try{
-   const raw=await Promise.race([work(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('等待超过 35 秒，请重试')),35000))])
+   pending.add(cancel)
+   const raw=await Promise.race([cancelled,work(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('等待超过 35 秒，请重试')),35000))])
    if(revision!==rev)throw Error('连接设置已变化，请重试')
    let answer
    try{answer=JSON.parse(raw).choices[0].message.content}catch{}
    if(typeof answer!=='string'||!answer.trim()||answer.length>24000)throw Error('未收到有效回答，请检查聊天接口的返回格式')
    return answer.trim()
-  }finally{clearTimeout(timer);controller.abort()}
+  }finally{pending.delete(cancel);clearTimeout(timer);controller.abort()}
  }
  function settings(done){
   openSheet('连接 AI',`<div class="classForm" id="aiPanel">
@@ -50,10 +53,17 @@ function createCampusAI(sendNative){
   endpoint.value=active?.url||'';name.value=active?.model||''
   let epoch=0
   const wipe=()=>{token.value='';epoch++}
-  modal.addEventListener('close',wipe,{once:true})
+  const leave=()=>{
+   if(modal.open&&token.isConnected)return
+   modal.removeEventListener('close',leave)
+   wipe()
+   if(!modal.open&&token.isConnected)done?.()
+  }
+  modal.addEventListener('close',leave)
   $('aiPanel').oninput=e=>{if(e.target===endpoint)token.value='';epoch++;test.disabled=false;status.textContent=''}
   const config=()=>readConfig(endpoint.value,name.value,token.value)
   test.onclick=async()=>{
+   if(test.disabled)return
    const n=++epoch;test.disabled=true;status.textContent='正在测试…'
    try{
     const c=config()
@@ -62,10 +72,10 @@ function createCampusAI(sendNative){
    }catch(e){if(n===epoch)status.textContent=e.message}
    finally{if(n===epoch)test.disabled=false}
   }
-  function finish(c){active=c;revision++;wipe();modal.close();done?.()}
+  function finish(c){modal.removeEventListener('close',leave);active=c;revision++;for(const cancel of pending)cancel();wipe();modal.close();done?.()}
   $('saveAI').onclick=()=>{try{finish(config())}catch(e){status.textContent=e.message}}
   $('forgetAI').onclick=()=>finish(null)
  }
- return {settings,ask:(system,input)=>call(active,system,input),get ready(){return !!active},get host(){return active?new URL(active.url).host:''}}
+ return {settings,ask:(system,input)=>call(active,system,input),get revision(){return revision},get ready(){return !!active},get host(){return active?new URL(active.url).host:''}}
 }
 if(typeof module!=='undefined')module.exports=createCampusAI

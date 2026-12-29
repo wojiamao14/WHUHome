@@ -78,6 +78,17 @@
  </section>
  <p id="jianHint" role="status"></p><button hidden id="jianAI">用 AI 提取标题</button>
  <button hidden class="classGo" id="jianUndo">撤销本次加入</button>
+ <article id="jnDay" hidden>
+  <h2>一天彩排</h2>
+  <select id="jnDate" aria-label="选择彩排日期"></select>
+  <label id="jnFocusLabel">预览安排<select id="jnFocus"></select></label>
+  <div id="jnLine"></div>
+  <div id="jnCompare" hidden>
+   <label>换一场试试<select id="jnAlt"></select></label>
+   <div id="jnDiff" role="status"></div>
+  </div>
+  <small>只按当天已有日程和本次试排估算。每段另留 3 分钟进出楼，实际通行请以现场为准。</small>
+ </article>
  <div id="jianRows"></div>
  <div hidden id="jianSaveBar"><button class="classGo" id="jianSave"></button></div>
  <small>时间按北京时间显示。默认在本机整理，离开后清除原文。</small>

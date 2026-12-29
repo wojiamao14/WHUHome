@@ -14,14 +14,47 @@ const LuoJian=(()=>{
   return actions.slice(3,-1).find(x=>s.includes(x))||'待核对'
  }
  const pad=n=>String(n).padStart(2,'0')
+ const change=/取消|作废|改期|延期|推迟|调整为|更正|原定|改为|提前至|顺延|暂停|暂缓|变更|改至|延至/
+ const calendar=/(?<!\d)(?:(\d{4})\s*[年.\/-]\s*)?(\d{1,2})\s*[月.\/-]\s*(\d{1,2})(?!\d)\s*[日号]?/g
+ function datesIn(line){
+  return [...line.matchAll(calendar)].filter(d=>d[1]||!(/[:：]/.test(line[d.index-1])&&/^\d+\s*-\s*\d+$/.test(d[0].trim())&&/[:：]/.test(line[d.index+d[0].length])))
+ }
+ // Only inherit a full date within a continuous list of explicit, timed actions.
+ function pieces(original){
+  const single=[{line:original,source:original}]
+  const dates=datesIn(original)
+  if(change.test(original)){
+   if(dates.length!==2||dates.some(d=>!d[1])||/取消|作废|暂停|暂缓|待定|暂定|另行|拟|可能|是否|或|计划/.test(original))return single
+   const mid=original.slice(dates[0].index+dates[0][0].length,dates[1].index)
+   if(!/(?:改为|调整为|推迟至|延期至|提前至|更正为|改至|延至)\s*$/.test(mid))return single
+   return [{line:original.slice(dates[1].index),source:original,revised:true}]
+  }
+  if(!dates[0]?.[1]||/次日|翌日|隔日|次天|明天|后天|次周|周[一二三四五六日天]|待定|另行/.test(original))return single
+  const parts=original.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)
+  if(parts.length<2)return single
+  let prefix=''
+  const result=[]
+  for(const source of parts){
+   const ds=datesIn(source)
+   if(ds.length>1||label(source)==='待核对'||!/(?:\d{1,2}[:：]\d{2}|[\d零一二两三四五六七八九十][点时])/.test(source.normalize('NFKC')))return single
+   if(ds.length){
+    prefix=ds[0][1]?ds[0][0].trim():''
+    result.push({line:source,source})
+   }else if(prefix){
+    result.push({line:prefix+' '+source,source,inherited:prefix})
+   }else return single
+  }
+  return result
+ }
  function extract(input){
   const rows=[]
   const topic=input.match(/[《【]([^》】\n]{1,24})[》】]/)?.[1]
   const heading=s=>topic&&label(s)!=='待核对'?topic+' '+label(s):label(s)
   for(const chunk of input.split(/[\n。；;！？]+/)){
-   const line=chunk.trim()
-   if(!line)continue
-   const dates=[...line.matchAll(/(?<!\d)(?:(\d{4})\s*[年.\/-]\s*)?(\d{1,2})\s*[月.\/-]\s*(\d{1,2})(?!\d)\s*[日号]?/g)].filter(d=>d[1]||!(/[:：]/.test(line[d.index-1])&&/^\d+-\d+$/.test(d[0].trim())&&/[:：]/.test(line[d.index+d[0].length])))
+   const original=chunk.trim()
+   if(!original)continue
+   for(const {line,source,revised,inherited} of pieces(original)){
+   const dates=datesIn(line)
    if(!dates.length){
     if(/今晚|明天|后天|本周|下周|周[一二三四五六日天]|今天|截止|延期|取消/.test(line))rows.push({source:line,title:heading(line),when:'',end:'',note:'需要确认日期和时间'})
     continue
@@ -49,12 +82,16 @@ const LuoJian=(()=>{
     const range=clocks.length===2&&/^\s*[-—–~～至到]\s*$/.test(numeric.slice(clocks[0].index+clocks[0][0].length,clocks[1].index))
     const end=range?clock(clocks[1],clocks[1][1]||clocks[0][1]):''
     const when=date+'T'+from
-    const note=/取消|作废|改期|延期|推迟|调整为|更正|原定/.test(line)?'有变更，请核对最新安排':
+    const note=change.test(line)||/待定|另行通知/.test(line)?'有变更，请核对最新安排':
      !y?'缺少年份':!from?'缺少时间':time(when)==null?'日期或时间无效':
      clocks.length>1&&(!range||time(date+'T'+end)==null||end<=from)?'多个时间，请核对起止':
      dates.length>1?'同句有多个日期，请核对':''
-    rows.push({source:line,title:heading(line),when:note?'':when,end:note?'':end,note})
+    const title=revised&&label(line)==='待核对'?heading(original):heading(line)
+    rows.push({source,title,when:note?'':when,end:note?'':end,note,
+     ...(inherited?{context:'沿用同句日期 '+inherited}:{}),
+     ...(revised?{placeSource:line,context:'按更正后的时间试排，请核对原句和新地点'}:{})})
     if(dates.length>1)break
+   }
    }
   }
   return rows

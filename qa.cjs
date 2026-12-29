@@ -361,6 +361,69 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--rehearse')){
+ await size(320,740)
+ await check('two way, comparison and no writes',`(()=>{
+  const t=x=>LuoJian.time('2027-06-21T'+x)
+  window.formalDay=[{name:'上午课',courseSeries:'a',id:'a',at:t('08:00'),until:t('09:35'),placeId:3291},{name:'午前课',courseSeries:'b',id:'b',at:t('11:15'),until:t('12:00'),placeId:3291}]
+  write('whu.plans',formalDay)
+  $('openJian').click()
+  $('jianSource').value='2027年6月21日 09:50-11:00 信部一教讲座。2027年6月21日 09:50-11:00 文理教五答辩。2027年6月22日 09:50 报名截止。'
+  $('jianParse').click()
+  $('jnDay').scrollIntoView()
+  const text=$('jnLine').innerText
+  return text.includes('09:58')&&text.includes('10:52')&&text.includes('54 分钟')&&$('jnDiff').innerText.includes('多 16 分钟')&&document.body.scrollWidth<=320&&JSON.stringify(nowPlans())===JSON.stringify(formalDay)
+ })()`)
+ await shot('rehearse')
+ await check('preview both legs then return with draft',`(()=>{
+  document.querySelector('#jianRows input').click()
+  for(const i of [0,1]){
+   const before=scrollY,b=document.querySelectorAll('#jnLine button.jnLeg')[i]
+   b.click()
+   if(page!=='geo'||!$('origin').value.includes(i?'信息':'文理')||!$('target').value.includes(i?'文理':'信息')||!goBack()||page!=='jianPage'||!document.querySelector('#jianRows input').checked||Math.abs(scrollY-before)>2)return false
+  }
+  return !$('jnDay').hidden&&$('jianSource').value.includes('信部')&&!localStorage.getItem('home.route')&&nowPlans().length===2
+ })()`)
+ await check('alternative, edits and dates',`(()=>{
+  document.querySelectorAll('#jnDiff .jnChoice')[1].querySelector('button').click()
+  const checks=document.querySelectorAll('#jianRows input[type=checkbox]')
+  if(checks[0].checked||!checks[1].checked||!$('jnLine').innerText.includes('可全程'))return false
+  const title=document.querySelectorAll('#jianRows .jnTitle')[0]
+  title.value='答辩';title.oninput()
+  if($('jnCompare').hidden)return false
+  checks[0].click()
+  if(!checks[0].checked||checks[1].checked||$('jnCompare').hidden)return false
+  checks[1].click()
+  const field=document.querySelectorAll('#jianRows select')[1]
+  field.value='';field.onchange()
+  if(!$('jnLine').innerText.includes('确定两处地点'))return false
+  $('jnDate').value='2027-06-22';$('jnDate').onchange()
+  if(!$('jnLine').innerText.includes('仅记时间')||$('jnLine').innerText.includes('上午课'))return false
+  $('jianSave').click()
+  if(nowPlans().length!==3||!$('jnDay').hidden||!nowPlans().some(x=>x.jian&&x.name==='答辩'))return false
+  $('jianUndo').click()
+  return JSON.stringify(nowPlans())===JSON.stringify(formalDay)&&goBack()&&!$('jnLine').textContent
+ })()`)
+ await check('dense schedule, candidate cap, rapid changes, reset and external edit protection',`(()=>{
+  $('openJian').click()
+  const busy=Array.from({length:70},(_,i)=>({...formalDay[0],id:'busy'+i,at:formalDay[0].at+i*60000,until:formalDay[0].at+(i+1)*60000}))
+  write('whu.plans',busy)
+  $('jianSource').value=Array.from({length:40},(_,i)=>'2027年6月21日 13:00-14:00 文理教五讲座'+i).join('。')
+  $('jianParse').click()
+  if($('jianRows').children.length!==24||!$('jianHint').innerText.includes('24')||document.body.scrollWidth>320)return false
+  const field=document.querySelector('.jnTitle')
+  for(let i=0;i<20;i++){field.value='模拟标题'+i;field.oninput()}
+  if(!$('jnLine').innerText.includes('模拟标题19')||nowPlans().length!==70)return false
+  document.querySelector('#jianRows input').click()
+  $('jianSave').click()
+  const plans=nowPlans()
+  if(plans.length!==71||!plans.at(-1).jian)return false
+  plans.at(-1).name='外部修正'
+  write('whu.plans',plans);$('jianUndo').click()
+  return nowPlans().at(-1).name==='外部修正'&&$('jianHint').innerText.includes('已被编辑')&&goBack()&&!$('jianSource').value
+ })()`)
+ await send('Browser.close');return
+}
 if(flags.includes('--jian')){
  await size(320,740)
  await check('entry fits and no initial network',`$('openJian').click();page==='jianPage'&&document.body.scrollWidth<=320&&!$('jianSource').value`)
@@ -427,7 +490,23 @@ if(flags.includes('--jian')){
   if(!hits.length||!$('askWithSource')||captured.length!==5)return false
   reply=JSON.stringify({index:1,answer:'请核对考试日期',quote:hits[0].clip.slice(0,12)})
   await $('askWithSource').onclick({currentTarget:$('askWithSource')})
-  return !!$('adviceAnswer').querySelector('blockquote')&&!captured.at(-1)[1].includes('PRIVATE_COURSE')&&goBack()
+  return !!$('adviceAnswer').querySelector('blockquote')&&!captured.at(-1)[1].includes('PRIVATE_COURSE')&&!!$('jnQuestion')
+ })()`)
+ await check('follow up preview, evidence rejection and explicit retry',`(async()=>{
+  const q='还有哪些材料？',hits=LuoJian.evidence('封楼',revisions.current())
+  $('jnQuestion').value=q;$('jnPreview').click()
+  if(captured.length!==6||!$('adviceAnswer').innerText.includes(q))return false
+  reply=JSON.stringify({index:1,answer:'不可显示的假答案',quote:'不存在的引文'})
+  const b=$('askWithSource'),first=b.onclick({currentTarget:b})
+  await b.onclick({currentTarget:b});await first
+  if(captured.length!==7||b.disabled||$('adviceAnswer').innerText.includes('不可显示的假答案')||!b.innerText.includes('重新发送'))return false
+  const payload=JSON.parse(JSON.parse(captured.at(-1)[1]).messages[1].content)
+  if(payload.question!==q||payload.previous.join()!=='封楼'||payload.notices.some(n=>n.title!==hits[0].title||n.url)||JSON.stringify(payload).includes('PRIVATE_COURSE'))return false
+  reply=JSON.stringify({index:1,answer:'核对原文',quote:hits[0].clip.slice(0,12)})
+  await b.onclick({currentTarget:b})
+  if(!$('jnQuestion'))return false
+  document.querySelector('#adviceAnswer section .noticeToJian').click()
+  return page==='jianPage'&&$('jianSource').value.length>0&&!$('jianRef').hidden&&captured.length===8&&nowPlans().length===1&&goBack()&&page==='lobby'
  })()`)
  await check('credential never follows endpoint change',`(async()=>{
   $('askHub').click();$('configureAI').click();$('lxApi').value='https://another.invalid/v1';await $('testAI').onclick()

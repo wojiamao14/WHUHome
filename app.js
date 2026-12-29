@@ -68,7 +68,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
- if(page==='jianPage')window.clearJian?.()
+ if(page==='jianPage'||classOrigin?.jian)window.clearJian?.()
  window.courseChecks?.back()
  mapGapTrail.length=0
  $('messagePage').hidden=true;window.messageCenter?.reset()
@@ -126,7 +126,7 @@ function goBack(){
   const origin=classOrigin;classOrigin=null
   exitFinder();clearFix();mapUI?.stopRun()
   if(origin.trial)origin.restore?.()
-  proceed('classesPage');scrollTo(0,origin.y);origin.button.focus({preventScroll:true})
+  proceed(origin.jian?'jianPage':'classesPage');scrollTo(0,origin.y);origin.button.focus({preventScroll:true})
   return true
  }
  if(page==='geo'&&searchReturn==='place'){restoreSearch();return true}

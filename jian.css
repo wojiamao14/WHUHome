@@ -36,3 +36,22 @@
 #adviceAnswer blockquote{margin:10px 0;padding:10px;background:#f0f5f2;border-radius:10px}
 #adviceAnswer{overflow-wrap:anywhere}
 @media(max-width:400px){.jnTimes{grid-template-columns:1fr}#priority button{font-size:12px}}
+
+#jnDay{font-variant-numeric:tabular-nums}
+#jnFocusLabel:not([hidden]){display:block;font-size:13px;margin-top:12px}
+#jnFocus{margin-top:4px}
+#jnDay :is(.jnFixed,.jnTrial,.jnChoice){padding:12px 10px;line-height:1.55;font-size:15px}
+#jnDay .jnTrial{background:#ecf6f1;border-radius:14px;margin:5px 0}
+#jnDay .jnGap{padding:2px 10px;color:#5a746b}
+#jnDay strong{display:block;font-size:14px;color:#0a644e}
+#jnDay .jnWarn{color:#994015}
+#jnDay button{display:block;width:100%;text-align:left;color:#0b6251;background:transparent;padding:5px 0;line-height:1.6;font-weight:600}
+#jnDay .jnLeg{font-size:13px;font-weight:400}
+#jnDay .jnChoice{border-top:1px solid #dce8df;margin:8px 0}
+#jnCompare:not([hidden]){margin:14px 0;padding:12px 0 0;border-top:1px solid #dce8df}
+#jnAlt{margin:8px 0 12px}
+#jnDiff{font-size:14px}
+
+#adviceAnswer #jnQuestion{display:block;width:100%;box-sizing:border-box;border:1px solid #ccdcd5;border-radius:10px;padding:10px;margin-top:8px;font:inherit;resize:vertical}
+#adviceAnswer section label{display:block;margin-top:14px}
+#adviceAnswer section button,#adviceAnswer .noticeToJian{min-height:44px}
