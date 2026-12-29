@@ -1215,6 +1215,11 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 #jianPage :is(article,.jnPaper){padding:18px;border:1px solid #dfebe6;border-radius:20px;background:#fff;margin:12px 0}
 #jianPage .jnPaper{background:linear-gradient(161deg,#fffdf5,#fff 85%);position:relative;overflow:hidden}
 .jnPaper:before{content:"";position:absolute;right:0;top:0;width:35px;height:35px;border-bottom-left-radius:10px;background:linear-gradient(45deg,#e0eadc 50%,#f2f7f4 51%);box-shadow:-3px 4px 8px #344b2710}
+.jnShare{background:#fffdf5;border:1px solid #dae6dc;border-radius:16px;padding:15px;margin:10px 0;overflow-wrap:anywhere;color:#173d36;order:-1}
+.jnShare p{margin:6px 0;color:#456157;font-size:14px;line-height:1.6}
+.jnShare div{display:flex;align-items:center;gap:10px}
+.jnShare button{min-height:44px;color:#116350;background:transparent;font-size:14px;padding:8px}
+.jnShare button:first-child{background:#0b6654;color:white;border-radius:12px}
 #jianPage h2{font-size:22px;letter-spacing:-.5px;margin:6px 0 16px}
 #jianPage :is(textarea,select,input:not([type=checkbox])){font:inherit;min-width:0;max-width:100%;width:100%;padding:9px 6px;border-radius:9px;border:1px solid #d7e3db;color:#123d35;background:white;min-height:44px;box-sizing:border-box}
 #jianPage .jnPaper textarea{height:163px;resize:vertical;line-height:31px;border:none;padding:0;background:repeating-linear-gradient(transparent 0 30px,#e5ebe5 30px 31px)}
@@ -1265,6 +1270,23 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
 #adviceAnswer #jnQuestion{display:block;width:100%;box-sizing:border-box;border:1px solid #ccdcd5;border-radius:10px;padding:10px;margin-top:8px;font:inherit;resize:vertical}
 #adviceAnswer section label{display:block;margin-top:14px}
 #adviceAnswer section button,#adviceAnswer .noticeToJian{min-height:44px}
+
+.jnOptIn:not([hidden]){display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.6;min-height:48px}
+.jnOptIn input{width:20px;height:20px;accent-color:#116350;flex-shrink:0}
+#jnChanges{overflow-wrap:anywhere}
+#jnChanges article{padding:14px 0;border-top:1px solid #d8e6df}
+#jnChanges p{line-height:1.6}
+#jnChanges button,#jnChanges a{display:block;min-height:44px;line-height:1.6;padding:10px 0;color:#0a6451;background:transparent}
+#jnChanges button.jnApply{border-radius:12px;background:#0b6654;color:white;padding:10px 16px}
+.jnPrep,#prepUndo{color:#0c6450;background:transparent;font-weight:600;padding:4px 0}
+#prepPanel .prepBlock{display:flex;flex-direction:row;gap:8px;align-items:center;min-height:46px}
+#prepPanel .prepBlock input{min-height:20px;width:20px;accent-color:#116350}
+#prepPanel form{display:grid;gap:12px}
+#prepPanel form label{min-width:0}
+#prepPanel .prepBlock{font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#prepPanel .prepBlock input{flex-shrink:0}
+#prepPanel form input{width:100%;min-width:0;box-sizing:border-box}
+#prepNote{font-size:14px;line-height:1.6}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1329,7 +1351,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
   <div id="todayRows"></div>
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
- <footer><button id="source">数据说明</button><span>whuhome　2.22.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+ <footer><button id="source">数据说明</button><span>whuhome　2.23.0　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
 </main>
 <main id="jianPage" hidden tabindex="-1" aria-label="珞笺">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>珞笺</h1></div>
@@ -1356,6 +1378,7 @@ footer #source{color:inherit;font-size:inherit;text-decoration:underline}
  </article>
  <div id="jianRows"></div>
  <div hidden id="jianSaveBar"><button class="classGo" id="jianSave"></button></div>
+ <button id="jnLinks" class="jnPrep" hidden>管理关联的通知</button>
  <small>时间按北京时间显示。默认在本机整理，离开后清除原文。</small>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
@@ -6115,6 +6138,9 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
    if(task){
     const existing=s.tasks.find(t=>t.id===id)
     if(!existing){toast('任务已移除');return}
+    if(existing.source?.kind==='jian'&&(data.due!==existing.due||data.cost!==existing.cost)){
+     delete existing.prepStart;delete existing.prepEnd
+    }
     Object.assign(existing,data)
    }else s.tasks.push({...data,id:Date.now(),createdAt:Date.now(),done:0})
    if(save(s)){modal.close();render('tasks')}
@@ -6135,7 +6161,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
   else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
   const tools=document.createElement('div')
   tools.className='taskFilters'
-  tools.innerHTML='<select id="taskFilter" aria-label="任务筛选"><option value="all">全部任务</option><option value="pending">未完成</option><option value="done">已完成</option><option value="event">活动</option><option value="race">备赛</option></select><select id="taskOrder" aria-label="排序"><option value="due">按截止时间</option><option value="cost">按用时</option><option value="priority">按优先级</option></select>'
+  tools.innerHTML='<select id="taskFilter" aria-label="任务筛选"><option value="all">全部任务</option><option value="pending">未完成</option><option value="done">已完成</option><option value="event">活动</option><option value="race">备赛</option><option value="jian">珞笺</option></select><select id="taskOrder" aria-label="排序"><option value="due">按截止时间</option><option value="cost">按用时</option><option value="priority">按优先级</option></select>'
   pane.append(tools)
   $('taskFilter').value=taskFilter
   $('taskOrder').value=taskOrder
@@ -6145,7 +6171,7 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
   const shown=list.filter(t=>{
    const event=t.source?.id?.startsWith('event:')
    return taskFilter==='all'||(taskFilter==='pending'&&!t.done)||(taskFilter==='done'&&t.done)||
-    (taskFilter==='event'&&event)||(taskFilter==='race'&&t.source&&!event)
+    (taskFilter==='event'&&event)||(taskFilter==='jian'&&t.source?.kind==='jian')||(taskFilter==='race'&&t.source&&t.source.kind!=='jian'&&!event)
   })
   const rank=t=>({'高':0,'普通':1,'低':2})[t.priority]??1
   if(taskOrder!=='due')shown.sort((a,b)=>taskOrder==='cost'?a.cost-b.cost:rank(a)-rank(b))
@@ -6165,7 +6191,13 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
     $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
    },row)
    pane.append(row)
-   if(t.source)action('来源 · '+t.source.title,()=>window.openHubSource(t.source),pane,'taskCourse')
+   if(t.source?.kind==='jian'){
+    if(t.prepEnd>t.prepStart){
+     const slot=document.createElement('small')
+     slot.textContent='建议准备时段　'+stamp(t.prepStart)+' 至 '+(today(t.prepEnd)===today(t.prepStart)?cn(t.prepEnd).slice(11):stamp(t.prepEnd))
+     title.append(slot)
+    }
+   }else if(t.source)action('来源 · '+t.source.title,()=>window.openHubSource(t.source),pane,'taskCourse')
    if(courses.has(t.course))action('打开 '+courses.get(t.course).title+' ›',()=>openCourse(t.course),pane,'taskCourse')
   }
  }
@@ -6192,10 +6224,19 @@ $('#mealMap').onclick=()=>{enter('main');$('#friends44 a:last-child').click()}
    }
    return '未开始专注，请重新核对。'
   },
+  undoPrep(batch){
+   const s=load()
+   if(!batch.length||!Array.isArray(s.tasks)||!Array.isArray(s.log)||batch.some(x=>
+    x.source?.kind!=='jian'||s.timer?.taskId===x.id||s.log.some(t=>t.taskId===x.id)||
+    s.tasks.filter(t=>t.id===x.id).length!==1||!s.tasks.some(t=>JSON.stringify(t)===JSON.stringify(x))))return false
+   s.tasks=s.tasks.filter(t=>!batch.some(x=>x.id===t.id))
+   return save(s)
+  },
   add(items){
    const s=load()
    if(!items.length||new Set(items.map(i=>i.source?.key)).size!==items.length||items.some(i=>!i.source?.key||s.tasks.some(t=>t.source?.key===i.source.key)))return false
    const now=Date.now()
+   if(items.some((_,i)=>s.tasks.some(t=>t.id===now*100+i)))return false
    s.tasks.push(...items.map((i,k)=>({...i,id:now*100+k,createdAt:now,done:0})))
    return save(s)
   }
@@ -10177,6 +10218,64 @@ if(typeof module!=='undefined')module.exports=WalkTiming
 })()
 
 ;
+// Find optional work blocks in the last seven Beijing calendar days before a deadline.
+// The student works near the prior activity and walks to the next one afterwards.
+const JianPrep=(()=>{
+ const M=60000,D=1440*M
+ const day=t=>Math.floor((t+480*M)/D)*D-480*M
+ const finish=p=>p.until>p.at?p.until:p.at+60*M
+ function arrange({now,due,minutes,from,to,plans,walk,busy=[]}){
+  if(![now,due,minutes,from,to].every(Number.isSafeInteger)||minutes<1||minutes>600||from<0||to>1440||from>=to||due<=now)throw Error('请核对截止时间、准备时长和每天的学习范围')
+  now=Math.ceil(now/M)*M
+  let left=minutes,unknown=0
+  const slots=[],last=day(due-1)
+  const fixed=plans.filter(p=>Number.isFinite(p.at)&&!p.pointOnly&&!(p.jian&&p.until-p.at===M))
+  const taken=busy.filter(p=>Number.isFinite(p.at)&&p.until>p.at).sort((a,b)=>b.at-a.at)
+  for(let base=last;base>=Math.max(day(now),last-6*D)&&left>0;base-=D){
+   const start=Math.max(now,base+from*M),stop=Math.min(due,base+to*M)
+   if(stop<=start)continue
+   const events=[]
+   for(const p of fixed.filter(p=>p.at<base+D&&finish(p)>base).sort((a,b)=>a.at-b.at)){
+    const prev=events.at(-1)
+    if(prev&&p.at<prev.until){
+     prev.until=Math.max(prev.until,finish(p));prev.overlap=true
+    }else events.push({...p,until:finish(p)})
+   }
+   let next=null
+   for(let i=events.length-1;i>=-1&&left>0;i--){
+    const prev=events[i]
+    const low=Math.max(start,prev?finish(prev)+3*M:start)
+    let high=Math.min(stop,next?next.at-3*M:stop)
+    if(high>low&&prev&&next){
+     const r=prev.overlap||next.overlap?null:walk(prev,next)
+     if(!Number.isFinite(r?.walk)||r.walk<0){unknown++;high=low}
+     else high=Math.min(high,next.at-(Math.ceil(r.walk)+3)*M)
+    }
+    if(high>low){
+     const fill=(lo,hi)=>{
+      const cost=Math.min(left,Math.floor((hi-lo)/M))
+      if(cost<Math.min(left,10)||cost<=0)return
+      slots.unshift({at:hi-cost*M,until:hi,cost})
+      left-=cost
+     }
+     for(const t of taken){
+      if(!left||high<=low)break
+      if(t.at>=high||t.until<=low)continue
+      fill(t.until,high)
+      high=Math.min(high,t.at)
+     }
+     fill(low,high)
+    }
+    next=prev
+   }
+  }
+  return {slots,left,unknown}
+ }
+ return {arrange}
+})()
+if(typeof module!=='undefined')module.exports=JianPrep
+
+;
 // Pure calendar rehearsal. Times are absolute milliseconds, walking is directional.
 const JianWindow=(()=>{
  const minute=60000,day=1440*minute,zone=480*minute
@@ -10391,9 +10490,70 @@ const LuoJian=(()=>{
 if(typeof module!=='undefined')module.exports=LuoJian
 
 ;
+// Match only a public notice deliberately linked at save time, never private clipboard text.
+function createJianWatch(J,placeFor){
+ const details=n=>[n.t,n.d,String(n.deadline||''),String(n.event||'')]
+ const course=p=>[p.at,p.until,p.placeId,p.location]
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+ const stampOf=p=>JSON.stringify([p.id,p.at,p.until,p.placeId,p.early])
+ const parse=n=>J.extract(n.body.slice(0,6000)).map(r=>({...r,place:placeFor(r.placeSource||r.source)}))
+ function link(n,row,rows){
+  if(!n||/取消|作废|待定|暂缓|暂停|另行通知/.test(n.body)||!n.u.startsWith('https://')||n.body.length>6000||rows.filter(x=>x.title===row.title).length!==1)return null
+  const event=J.draft(row)
+  if(!event||row.note)return null
+  return {u:n.u,fields:details(n),title:row.title,when:course(event)}
+ }
+ function compare(p,n,parsed){
+  const w=p.jianWatch
+  if(!p.jian||!w||!Array.isArray(w.fields)||!Array.isArray(w.when)||!n||n.u!==w.u)return null
+  const meta=details(n)
+  const changed=meta.some((v,i)=>v&&v!==w.fields[i])
+  const block=reason=>({reason})
+  if(n.t!==w.fields[0])return block('同一网址的标题已变，请核对年份和届次。')
+  if(n.d<w.fields[1])return null
+  if(typeof n.body!=='string'||!n.body.trim()||n.body.length>6000)return changed?block('未取得可完整核对的正文。'):null
+  if(/取消|作废|待定|暂缓|暂停|另行通知/.test(n.body))return block('正文提及取消或待定，不能据此删除日程。')
+  const matching=(parsed||parse(n)).filter(x=>x.title===w.title)
+  if(matching.length!==1)return block('原安排不存在或有多个同名场次。')
+  const row=matching[0],event=J.draft(row)
+  if(!event)return block('时间不完整，请对照原文。')
+  if(same(w.when,course(event)))return changed?block('公告信息有更新，已识别的安排未变。'):null
+  const update={at:event.at,until:event.until,location:event.location,placeId:event.placeId}
+  let reason=''
+  if(!same(course(p),w.when))reason='日程已手动修改，保留当前安排。'
+  else if(p.early!==-1||p.notified!==false)reason='存在提醒，请在日历中手动调整并核对提醒。'
+  else if(event.until<=event.at||event.at<=Date.now())reason='新时间已过，请核对原文。'
+  else if(Math.abs(event.at-w.when[0])>120*86400000)reason='日期相差超过 120 天，请核对届次。'
+  else if(!event.placeId&&w.when[2]!=null)reason='新地点未确认，保留原地点。'
+  else if((event.until-event.at===60000)!==(w.when[1]-w.when[0]===60000))reason='活动时段和截止节点不能互换。'
+  return {update,reason,quote:row.source,watch:{...w,fields:meta,when:course(event)}}
+ }
+ function groups(plans,notices){
+  const index=new Map(notices.map(n=>[n.u,n])),out=new Map(),cache=new Map()
+  for(const p of plans){
+   const u=p.jianWatch?.u,n=index.get(u)
+   if(!p.jian||!n||typeof u!=='string'||!u.startsWith('https://'))continue
+   if(!cache.has(u))cache.set(u,typeof n.body==='string'&&n.body.length<=6000?parse(n):[])
+   const diff=compare(p,n,cache.get(u))
+   if(!diff)continue
+   if(!out.has(u))out.set(u,{n,changes:[]})
+   out.get(u).changes.push({p,...diff})
+  }
+  for(const g of out.values()){
+   g.key=JSON.stringify([g.n.u,...details(g.n),g.changes.map(x=>[stampOf(x.p),x.update,x.reason])])
+  }
+  return out
+ }
+ return {link,compare,groups,samePlan:(p,w)=>same(course(p),w.when)}
+}
+if(typeof module!=='undefined')module.exports=createJianWatch
+
+;
 ;(()=>{
  const J=LuoJian,root=$('jianPage'),source=$('jianSource'),out=$('jianRows'),hint=$('jianHint')
  let rows=[],batch=[],stampBefore='',round=0,confirming=false
+ let notice=null
+ const watch=window.jianWatch=createJianWatch(J,placeFor)
  const say=s=>hint.textContent=s
  const all=()=>read('whu.plans',[],null)
  function placeFor(s){
@@ -10529,18 +10689,108 @@ if(typeof module!=='undefined')module.exports=LuoJian
    const repeated=p&&J.check(p,picked).duplicate
    const issue=!p?'请补全标题和北京时间，结束须晚于开始':p.at<=Date.now()?'时间已过':duplicate?'日历中已有此安排':''
    if(issue||repeated)mark.checked=false
+   if(!mark.checked)row.track.checked=false
    mark.disabled=!!issue
    const conflict=clash||(p&&J.check(p,picked).clash)
    const warning=issue||(repeated?'已选同名同时间安排，可在上方换场':conflict?'与「'+conflict.name+'」时间冲突':'')
    status.textContent=warning||(row.end?'':'未填结束时间，按 1 分钟的节点记录')
    status.classList.toggle('jnWarn',!!warning)
    row.preview=issue?null:{...p,pointOnly:!row.end,idx:rows.indexOf(row)}
+   row.prep.hidden=!!issue||!!row.end
+   row.track.parentNode.hidden=!row.watch||!!issue||!watch.samePlan(p,row.watch)
+   if(row.track.parentNode.hidden)row.track.checked=false
    if(mark.checked)picked.push(p)
   }
   $('jianSave').disabled=!picked.length
   $('jianSave').textContent=picked.length?'加入日历（'+picked.length+'）':'请选择要保存的安排'
   rehearse(ps)
   return picked
+ }
+ function prepare(row){
+  const deadline=J.draft(row)
+  if(!deadline||row.end||batch.length||deadline.at<=Date.now())return say('请先核对截止时间')
+  const group=JSON.stringify([deadline.name,deadline.at])
+  openSheet('倒排准备时间',`<section id="prepPanel" class="classForm">
+   <b>${esc(deadline.name)}</b><small>截止 ${stamp(deadline.at)}，最多往前排 7 天。</small>
+   <form id="prepForm">
+    <label>总共需要多少分钟<input type="number" id="prepMinutes" min="1" max="600" step="1" required value="90"></label>
+    <div class="classPair"><label>每天最早<input type="time" id="prepFrom" value="08:00" required></label>
+    <label>每天最晚<input type="time" id="prepTo" value="21:30" required></label></div>
+    <button class="classGo">查找可用时间</button>
+   </form>
+   <small>扣除日程、已勾选的活动和珞习倒排时段。按在上一处附近学习估算，开始前留 3 分钟，结束后留步行时间和 3 分钟。地点不明的两项之间先跳过。</small>
+   <p id="prepNote" role="status"></p><div id="prepBlocks"></div>
+   <button hidden id="prepAdd" class="classGo"></button>
+   <button hidden id="prepUndo">撤销这批任务</button>
+  </section>`)
+  const form=$('prepForm'),note=$('prepNote'),blocks=$('prepBlocks'),add=$('prepAdd'),undo=$('prepUndo')
+  const resetPlan=()=>{blocks.replaceChildren();add.hidden=true;note.textContent=''}
+  const timeOf=id=>$(id).valueAsNumber/60000
+  const current=()=>{
+   const ps=all(),state=read('study.v1',{tasks:[],log:[]},null)
+   if(!Array.isArray(ps)||!ps.every(x=>Number.isFinite(x?.at))||!Array.isArray(state?.tasks)||!state.tasks.every(t=>t&&typeof t==='object')||!Array.isArray(state.log))return null
+   const prefs=read('home.route',{})||{}
+   const plans=ps.concat(rows.filter(x=>x.mark.checked&&x.preview&&!x.preview.pointOnly).map(x=>x.preview))
+   return {plans,tasks:state.tasks,speed:prefs.speed,avoid:prefs.avoid}
+  }
+  const undoButton=()=>{
+   undo.hidden=!row.written?.length||row.written[0].source?.group!==group
+   undo.onclick=()=>{
+    if(undo.hidden||!studyBridge.undoPrep(row.written)){note.textContent='任务已变动或有专注记录，已保留。';return}
+    row.written=null;undo.hidden=true;resetPlan();note.textContent='已撤销这批任务。'
+   }
+  }
+  undoButton()
+  form.oninput=resetPlan
+  form.onsubmit=e=>{
+   e.preventDefault();resetPlan()
+   const snapshot=current()
+   if(!snapshot){note.textContent='无法读取日程或珞习任务，未做更改。';return}
+   const {plans,tasks}=snapshot
+   const total=$('prepMinutes').valueAsNumber
+   const placed=tasks.filter(t=>t.source?.kind==='jian'&&t.source.group===group).reduce((n,t)=>n+t.cost,0)
+   if(placed>=total){note.textContent='珞习已有 '+placed+' 分钟任务，含已完成部分。';return}
+   const busy=tasks.filter(t=>!t.done&&t.prepEnd>t.prepStart).map(t=>({at:t.prepStart,until:t.prepEnd}))
+   if(!engine)engine=createSense(DATA)
+   let result
+   try{
+    result=JianPrep.arrange({now:Date.now(),due:deadline.at,minutes:total-placed,from:timeOf('prepFrom'),to:timeOf('prepTo'),plans,busy,walk:JianWindow.walker(engine,places,snapshot)})
+   }catch(err){note.textContent=err.message;return}
+   const {slots,unknown}=result,checks=[]
+   const selected=()=>slots.filter((_,i)=>checks[i].checked)
+   const show=()=>{
+    const chosen=selected().reduce((n,x)=>n+x.cost,0),left=total-placed-chosen
+    note.textContent=(placed?'珞习已有 '+placed+' 分钟。':'')+'已选 '+chosen+' 分钟，'+(left?'还差 '+left+' 分钟。':'时间够用。')+(unknown?'有 '+unknown+' 段转场不确定。':'')
+    add.hidden=!chosen;add.textContent='把选中时段加入珞习'
+   }
+   slots.forEach((slot,i)=>{
+    const el=document.createElement('label'),check=document.createElement('input')
+    el.className='prepBlock';check.type='checkbox';check.checked=true;checks.push(check)
+    check.onchange=show
+    const from=stamp(slot.at),to=date(slot.until)===date(slot.at)?clock(slot.until):stamp(slot.until)
+    const span=document.createElement('span')
+    span.textContent=from+' 至 '+to
+    const cost=document.createElement('b')
+    cost.style.whiteSpace='nowrap';cost.textContent=slot.cost+' 分钟'
+    el.append(check,span,cost);blocks.append(el)
+   })
+   show()
+   add.onclick=()=>{
+    const selectedSlots=selected()
+    if(!selectedSlots.length||add.hidden)return
+    if(selectedSlots.some(x=>x.at<Date.now())||JSON.stringify(current())!==JSON.stringify(snapshot)){
+     resetPlan();note.textContent='时间、任务或日程有变化，请重新查找。';return
+    }
+    const items=selectedSlots.map(x=>({
+     name:('准备'+deadline.name).slice(0,60),cost:x.cost,subject:'珞笺',priority:'普通',due:deadline.at,
+     prepStart:x.at,prepEnd:x.until,source:{kind:'jian',group,key:'jian:'+group+':'+x.at+':'+x.until}
+    }))
+    if(!studyBridge.add(items)){note.textContent='任务重复或无法保存，未加入。';return}
+    row.written=studyBridge.load().tasks.filter(t=>items.some(x=>x.source.key===t.source?.key))
+    resetPlan();undoButton()
+    note.textContent='已加入珞习 '+items.length+' 项。建议时段不会占用日历或设置提醒。'
+   }
+  }
  }
  function render(){
   out.replaceChildren()
@@ -10553,14 +10803,20 @@ if(typeof module!=='undefined')module.exports=LuoJian
     <input class="jnTitle" aria-label="安排标题" placeholder="填写安排标题" maxlength="80">
     <div class="jnTimes"><label>开始或截止<input type="datetime-local"></label><label>结束（选填）<input type="time"></label></div>
     <select aria-label="校内地点"><option value="">暂不关联地点</option></select>
-    <small class="jnStatus"></small>`
+    <small class="jnStatus"></small><button class="jnPrep" hidden>倒排准备时间</button>
+    <label class="jnOptIn" hidden><input type="checkbox">保存时关联原通知，在消息中心核对变更</label>`
    const [mark,title,when,end]=card.querySelectorAll('input'),field=card.querySelector('select')
+   const track=card.querySelector('.jnOptIn input')
+   track.checked=!!row.track?.checked;row.track=track
+   track.onchange=()=>{if(track.checked)mark.checked=true;update()}
+   row.prep=card.querySelector('.jnPrep');row.prep.onclick=()=>prepare(row)
    mark.checked=!!row.mark?.checked;row.mark=mark;row.status=card.querySelector('.jnStatus')
    title.value=row.title==='待核对'?'':row.title;when.value=row.when;end.value=row.end
    for(const p of places)field.add(new Option(p.n,String(p.id)))
    field.value=row.place?String(row.place.id):''
    const edit=()=>{focusRow=i;row.title=title.value;row.when=when.value;row.end=end.value;row.place=places.find(p=>String(p.id)===field.value);update()}
    mark.onchange=()=>{
+    if(!mark.checked)track.checked=false
     if(mark.checked)for(const x of rows)if(x!==row&&x.title.trim()===row.title.trim()&&x.when===row.when)x.mark.checked=false
     focusRow=mark.checked?i:rows.findIndex(x=>x.mark.checked);update()
    };field.onchange=edit
@@ -10575,6 +10831,7 @@ if(typeof module!=='undefined')module.exports=LuoJian
   if(!text)return source.focus()
   const result=J.extract(text)
   rows=result.slice(0,24).map(r=>({...r,place:placeFor(r.placeSource||r.source)}))
+  if(notice&&source.value===notice.body.slice(0,6000))for(const r of rows)r.watch=watch.link(notice,r,result)
   if(!rows.length)return say('没找到时间。可补上年月日和几点几分，或选择手动添加。')
   say(result.length>24?'只显示前 24 项，请分段整理。':'找到 '+rows.length+' 项，请对照原句核实。')
   render();$('jianParse').textContent='重新整理';hint.scrollIntoView({block:'start'})
@@ -10586,7 +10843,40 @@ if(typeof module!=='undefined')module.exports=LuoJian
   rows.push({source:'手动添加',title:'',when:'',end:''});render()
   out.lastChild.querySelector('.jnTitle').focus()
  }
+ function showLinks(){
+  const ps=all()
+  $('jnLinks').hidden=!Array.isArray(ps)||!ps.some(p=>p?.jian&&p.jianWatch)
+ }
+ $('jnLinks').onclick=()=>{
+  const ps=all()
+  if(!Array.isArray(ps))return say('无法读取本机日程。')
+  const notices=revisions.current(),index=new Map(notices.map(n=>[n.u,n]))
+  const changes=watch.groups(nowPlans(),notices)
+  openSheet('关联的通知','<div id="jnChanges"><small>停止关联会保留日历里的安排。有变更时，请到消息中心核对。</small></div>')
+  const box=$('jnChanges')
+  for(const p of ps.filter(p=>p?.jian&&p.jianWatch)){
+   const u=p.jianWatch.u
+   const state=changes.has(u)?'有变更待核对':!index.get(u)?.body?'暂时没有可核对的正文':'未识别到时间或楼栋变动'
+   const el=document.createElement('article')
+   el.innerHTML='<b>'+esc(p.name)+'</b><p>'+esc(stamp(p.at))+'　'+esc(p.jianWatch.fields?.[0])+'</p><small>'+state+'</small><button>停止关联</button>'
+   const b=el.querySelector('button')
+   let confirm=false
+   b.onclick=()=>{
+    if(!confirm){confirm=true;b.textContent='保留日程并停止关联';return}
+    const latest=all()
+    if(!Array.isArray(latest)||latest.filter(q=>q?.id===p.id).length!==1||!latest.some(q=>JSON.stringify(p)===JSON.stringify(q))){
+     b.textContent='日程有变化，请重新打开';b.disabled=true;return
+    }
+    delete latest.find(q=>q.id===p.id).jianWatch
+    if(!write('whu.plans',latest)){b.textContent='保存失败，请重试';return}
+    el.remove();showLinks();window.messageCenter?.badge()
+    if(!box.querySelector('article'))modal.close()
+   }
+   box.append(el)
+  }
+ }
  function clearSource(){
+  notice=null
   $('jianPicker').hidden=$('jianRef').hidden=true
   $('jianChoices').replaceChildren();$('jianQuery').value='';$('jianRef').replaceChildren()
  }
@@ -10620,7 +10910,7 @@ if(typeof module!=='undefined')module.exports=LuoJian
      a.textContent=n.t+'　查看原文 ↗'
      ref.append(a)
      if(n.body.length>6000)ref.append('仅取前 6000 字，请对照原文。')
-     source.value=n.body.slice(0,6000);$('jianParse').click()
+     notice=n;source.value=n.body.slice(0,6000);$('jianParse').click()
  }
  window.jianFromNotice=hit=>{
   const n=revisions.current().find(n=>n.u===hit.url&&n.t===hit.title&&n.d===hit.date&&n.body?.includes(hit.clip))
@@ -10666,10 +10956,15 @@ if(typeof module!=='undefined')module.exports=LuoJian
    confirming=true;$('jianSave').textContent='保留冲突并加入日历';return
   }
   const base=Date.now()
-  const items=picked.map((p,i)=>({...p,id:String(base)+String(i).padStart(4,'0'),jian:true}))
+  const chosen=rows.filter(x=>x.mark.checked)
+  const items=picked.map((p,i)=>{
+   const r=chosen[i]
+   const link=r.watch&&r.track.checked&&notice&&source.value===notice.body.slice(0,6000)&&watch.samePlan(p,r.watch)
+   return {...p,id:String(base)+String(i).padStart(4,'0'),jian:true,...(link?{jianWatch:r.watch}:{})}
+  })
   if(items.some(p=>ps.some(q=>q.id===p.id)))return say('请稍后重试。')
   if(!write('whu.plans',ps.concat(items).sort((a,b)=>a.at-b.at)))return say('保存失败，请检查设备空间。')
-  clearDay();round++;batch=items;out.replaceChildren();$('jianSaveBar').hidden=$('jianAI').hidden=true
+  showLinks();clearDay();round++;batch=items;out.replaceChildren();$('jianSaveBar').hidden=$('jianAI').hidden=true
   $('jianUndo').hidden=false;say('已加入 '+items.length+' 项日程，未设置系统提醒。')
   hint.scrollIntoView({block:'center'})
  }
@@ -10677,18 +10972,73 @@ if(typeof module!=='undefined')module.exports=LuoJian
   const ps=all()
   if(!batch.length||!Array.isArray(ps)||batch.some(p=>!ps.some(q=>JSON.stringify(p)===JSON.stringify(q))))return say('日程已被编辑，保留现有安排。')
   if(!write('whu.plans',ps.filter(x=>!batch.some(p=>JSON.stringify(p)===JSON.stringify(x)))))return say('撤销失败')
-  batch=[];$('jianUndo').hidden=true;render();say('已撤销本次加入。')
+  showLinks();batch=[];$('jianUndo').hidden=true;render();say('已撤销本次加入。')
  }
  $('openJian').onclick=()=>{
   lastEntry='openJian';lobbyScroll=scrollY;proceed('jianPage')
-  source.value='';reset()
+  source.value='';reset();showLinks()
+ }
+ // Sharing offers a plain-text draft. It never invokes the parser, a URL or the AI.
+ if(native){
+  let pending=''
+  const targets=[$('lobby'),root].map(parent=>{
+   const panel=document.createElement('section')
+   panel.className='jnShare';panel.hidden=true;panel.setAttribute('aria-label','收到文本分享')
+   if(parent===root)parent.firstElementChild.after(panel)
+   else parent.prepend(panel)
+   return panel
+  })
+  function discard(){
+   pending=''
+   for(const panel of targets){panel.hidden=true;panel.replaceChildren()}
+  }
+  function offer(){
+   for(const panel of targets){
+    panel.hidden=false
+    panel.innerHTML='<b>收到一条文本分享</b><p dir="auto"></p><div><button>带到珞笺</button><button>忽略</button></div>'
+    panel.querySelector('p').textContent=pending.slice(0,100)+(pending.length>100?'…':'')
+    const [take,ignore]=panel.querySelectorAll('button')
+    ignore.onclick=discard
+    let previous=null
+    take.onclick=()=>{
+     if(!pending||!['lobby','jianPage'].includes(page)||modal.open)return
+     if(page==='jianPage'&&source.value===pending){discard();toast('已在当前草稿中。');return}
+     if(source.value||rows.length||batch.length){
+      const state=JSON.stringify([source.value,batch,rows.map(x=>[x.title,x.when,x.end,x.place?.id,x.mark.checked])])
+      if(previous!==state){
+       previous=state
+       take.textContent=batch.length?'放弃撤销并载入分享':'舍弃当前草稿并载入分享'
+       return
+      }
+     }
+     const text=pending
+     discard()
+     if(page==='lobby')$('openJian').click()
+     clearSource();source.value=text;reset()
+     say('分享内容已填入，请核对后再整理。')
+     source.scrollIntoView({block:'center'})
+    }
+   }
+  }
+  window.receiveJianShare=()=>{
+   let text
+   try{text=Campus.takeSharedText()}catch{return}
+   if(typeof text!=='string'||!text.trim())return
+   if(text.length>6000||text.includes('\0'))return toast('请分享不超过 6000 字的纯文本。')
+   if(text===pending||text===source.value)return toast('这条分享已收到。')
+   if(pending)return toast('请先处理上一条分享，再分享新内容。')
+   pending=text;offer()
+   if(!modal.open&&page==='jianPage')targets[1].scrollIntoView({block:'center'})
+   else if(!modal.open&&page==='lobby')targets[0].scrollIntoView({block:'center'})
+   else toast('已收到分享，返回首页后可带到珞笺。')
+  }
  }
  window.clearJian=()=>{source.value='';clearSource();reset();root.hidden=true}
 })()
 </script><script>;(()=>{
  const labels={all:'全部',notice:'通知',contest:'竞赛',plan:'日程'}
  const glyph={notice:'news',contest:'spark',plan:'diary'}
- const planKey='lx.readReminders.v1'
+ const planKey='lx.readReminders.v1',noticeKey='lx.readJianChanges.v1'
  let tab='all',only=false,limit=25,origin=null,child=null,signature=''
  function array(key){
   const value=read(key,[])
@@ -10698,11 +11048,17 @@ if(typeof module!=='undefined')module.exports=LuoJian
   const now=Date.now(),day=cn(now).slice(0,10)
   const done=new Set(array('whu.finished')),views=read('whu.views',{}),marked=new Set(array('whu.marked'))
   const urls=new Map(),titles=new Map(),items=window.contestMessages.rows()
-  for(const row of revisions.current()){
+  const notices=revisions.current(),linked=jianWatch.groups(nowPlans(),notices)
+  const checked=new Set(array(noticeKey))
+  for(const [u,g] of linked){
+   items.push({type:'notice',key:'check:'+g.key,at:Date.parse(day+'T00:00+08:00'),title:g.n.t,
+    note:'核对通知变更，涉及 '+g.changes.length+' 项日程',u,row:g.n,urls:[u],review:g,read:checked.has(g.key)})
+  }
+  for(const row of notices){
    const title=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
    const d=String(row?.d||row?.date||'').slice(0,10),age=(Date.parse(day)-Date.parse(d))/86400000
    const end=row?.deadline||row?.event
-   if(!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
+   if(linked.has(u)||!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
    try{const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)continue}catch{continue}
    const name=title.replace(/\s/g,''),seen=!!views?.[u]||marked.has(u)
    let item=urls.get(u)||titles.get(name)
@@ -10738,13 +11094,82 @@ if(typeof module!=='undefined')module.exports=LuoJian
   let ok=true
   if(notices.length&&!write('whu.marked',[...new Set([...array('whu.marked'),...notices])].slice(-1600)))ok=false
   if(plans.length&&!write(planKey,[...array(planKey),...plans].slice(-500)))ok=false
+  const checks=pending.filter(x=>x.review).map(x=>x.review.key)
+  if(checks.length&&!write(noticeKey,[...new Set([...array(noticeKey),...checks])].slice(-160)))ok=false
   if(alerts.size&&!window.contestMessages.mark(alerts))ok=false
   if(!ok)toast('部分已读状态未保存，请检查存储空间')
   refresh()
  }
+ function review(g){
+  const base=read('whu.plans',null),original=JSON.stringify(base)
+  if(!Array.isArray(base))return toast('日程读取失败，请稍后重试')
+  openSheet('核对通知变更','<div id="jnChanges"></div>')
+  const box=$('jnChanges')
+  const node=(parent,tag,message,cls='')=>{
+   const el=document.createElement(tag)
+   el.textContent=message;el.className=cls;parent.append(el);return el
+  }
+  const n=g.n,a=node(box,'a',n.t+'　查看原文 ↗')
+  a.href=LX.link(n.u);a.target='_blank';a.rel='noopener noreferrer'
+  const time=p=>cn(p.at).replace('T',' ')+(p.until-p.at===60000?'':' 至 '+cn(p.until).slice(11))+'，'+(p.location||'未关联地点')
+  const status=node(box,'p','仅在此设备对照，不会修改珞习任务。')
+  status.setAttribute('role','status')
+  for(const x of g.changes){
+   const p=x.p,el=node(box,'article','')
+   node(el,'b',p.name)
+   node(el,'p','当前日程　'+time(p))
+   if(x.update)node(el,'p','通知建议　'+time(x.update))
+   if(x.quote)node(el,'small',x.quote)
+   if(x.reason)node(el,'p',x.reason)
+   if(x.update&&(x.update.at!==p.at||x.update.placeId!==p.placeId)){
+    const plans=base.filter(q=>q.id!==p.id)
+    if(x.update.until-x.update.at>60000){
+     if(!engine)engine=createSense(DATA)
+     const walk=JianWindow.walker(engine,places,read('home.route',{})||{})
+     const r=JianWindow.evaluate({...p,...x.update},plans,walk)
+     if(r.state==='partial'||r.state==='none')node(el,'p','按前后安排估计，新时段最多能参加 '+r.minutes+' 分钟。')
+     if(r.state==='unknown')node(el,'p','新时段转场时间暂时无法确定。')
+    }
+   }
+   let pending=''
+   function commit(kind,button,conflict){
+    if(pending!==kind){
+     pending=kind
+     button.textContent=kind==='detach'?'保留日程，停止关联':conflict?'保留冲突并更新时间和地点':'按新通知更新时间和地点'
+     return
+    }
+    const ps=read('whu.plans',null),current=jianWatch.groups(nowPlans(),revisions.current()).get(n.u)
+    const stale=!Array.isArray(ps)||JSON.stringify(ps)!==original||current?.key!==g.key||current?.n.body!==n.body||
+     ps.filter(q=>q.id===p.id).length!==1||!ps.some(q=>JSON.stringify(q)===JSON.stringify(p))
+    if(stale){status.textContent='日程或通知已变化，请返回消息中心重新核对。';refresh();return}
+    const target=ps.find(q=>q.id===p.id)
+    if(kind==='detach')delete target.jianWatch
+    else{
+     if(x.reason||!x.update||x.update.at<=Date.now()||target.early!==-1||target.notified!==false)return
+     Object.assign(target,x.update,{jianWatch:x.watch})
+     ps.sort((a,b)=>a.at-b.at)
+    }
+    if(!write('whu.plans',ps)){status.textContent='本机保存失败，请稍后重试。';return}
+    modal.close();refresh();toast(kind==='detach'?'已停止关联，保留原日程。':'已更新日程，未设置系统提醒。')
+   }
+   if(!x.reason&&x.update){
+    const other=base.filter(q=>q.id!==p.id)
+    const {clash,duplicate}=LuoJian.check({...p,...x.update},other)
+    if(duplicate)node(el,'p','日历已有同名同时间安排，未提供重复更新。')
+    else{
+     if(clash)node(el,'p','新时间与「'+clash.name+'」重叠。')
+     const apply=node(el,'button','更新这项日程','jnApply')
+     apply.onclick=()=>commit('apply',apply,clash)
+    }
+   }
+   const detach=node(el,'button','停止关联','jnDetach')
+   detach.onclick=()=>commit('detach',detach)
+  }
+ }
  function visit(item,button){
   const y=scrollY
   mark([item])
+  if(item.review){review(item.review);return}
   if(item.hit){item.open(button);return}
   if(item.alert){item.open();return}
   const p=item.plan
@@ -10795,7 +11220,7 @@ if(typeof module!=='undefined')module.exports=LuoJian
   $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
   $('messageHint').hidden=!visible.length
-  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'近七天的通知和已关联日程的变更。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''

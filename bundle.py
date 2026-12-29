@@ -30,7 +30,7 @@ emit('assets/schedule-table.js',P('schedule-table.js').read_bytes())
 for native in (True,False):
  content=read('home.html').replace('{{WHU_VERSION}}', VERSION)
  blob='' if native else base64.b64encode(embedded('browser')).decode()
- for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')+read('proactive.css')+read('reminders.css')+read('jian.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('field-review.js')+'\n;\n'+read('field-review-ui.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('campus-ai.js')+'\n;\n'+read('contest-clocks.js')+'\n;\n'+read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')+'\n;\n'+read('proactive.js')+'\n;\n'+read('proactive-ui.js')+'\n;\n'+read('reminders.js')+'\n;\n'+read('reminders-ui.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('walk-timing.js')+'\n;\n'+read('building-ui.js')+'\n;\n'+read('jian-window.js')+'\n;\n'+read('jian.js')+'\n;\n'+read('jian-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
+ for a,b in [('STYLE',read('home.css')+read('section.css')+read('classes.css')+read('messages.css')+read('gap.css')+read('trial.css')+read('buildings.css')+read('proactive.css')+read('reminders.css')+read('jian.css')),('CORE',read('hours.js')+'\n;\n'+read('core.js')),('GUIDE',read('guide.js')),('DOMAIN',read('domain.js')),('MAP',read('forecast.js')+';'+read('campus.js')+'\n;\n'+read('field-review.js')+'\n;\n'+read('field-review-ui.js')+'\n;\n'+read('map.js')),('APP',read('history.js')+';'+read('today.js')+'\n;\n'+read('app.js')+'\n;\n'+read('twin.js')+'\n;\n'+read('garden.js')),('HUB',read('campus-ai.js')+'\n;\n'+read('contest-clocks.js')+'\n;\n'+read('talks.js')+'\n;\n'+read('gap.js')+'\n;\n'+read('gap-ui.js')+'\n;\n'+read('hub.js')+'\n;\n'+read('advice.js')+'\n;\n'+read('advice-ui.js')),('MESSAGES',read('messages.js')+'\n;\n'+read('proactive.js')+'\n;\n'+read('proactive-ui.js')+'\n;\n'+read('reminders.js')+'\n;\n'+read('reminders-ui.js')),('SEARCH',read('search.js')),('CLASSES',read('course-rooms.js')+'\n;\n'+read('classes.js')+'\n;\n'+read('sync.js')+'\n;\n'+read('trial.js')+'\n;\n'+read('trial-ui.js')+'\n;\n'+read('buildings.js')+'\n;\n'+read('walk-timing.js')+'\n;\n'+read('building-ui.js')+'\n;\n'+read('jian-prep.js')+'\n;\n'+read('jian-window.js')+'\n;\n'+read('jian.js')+'\n;\n'+read('jian-watch.js')+'\n;\n'+read('jian-ui.js')),('MEAL',read('meal.js')),('STUDY',read('study.js')),('DATA','const DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';const LUO="'+blob+'"')]:
   content=content.replace('/*'+a+'*/',b)
  if native:content=content.replace('<title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>""")
  write('assets/home.html' if native else 'release/WHUHome.html',content)
@@ -45,6 +45,11 @@ s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<us
 # Isolated preview build. Never sign over a production package.
 s=s.replace('android:label="WHUHome"','android:label="whuhome"')
 s=s.replace('<receiver android:name=".Updates$Alarm"', '<receiver android:name=".CourseAlarm" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>\n<receiver android:name=".Updates$Alarm"')
+s=s.replace('<activity android:name=".Home" android:exported="true"', '''<activity android:name=".ShareText" android:exported="true" android:label="分享给珞笺" android:theme="@android:style/Theme.NoDisplay" android:noHistory="true">
+<intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+</activity>
+<activity android:name=".Home" android:launchMode="singleTop" android:exported="true"''')
+assert s.count('android.intent.action.SEND')==1 and 'android:mimeType="text/plain"' in s
 write('AndroidManifest.xml',s)
 for name in ['Updates','Reader']:
  text=transform(read('original/'+name+'.java')).replace('whuknow://reminder','whuhome-preview://reminder')
@@ -84,7 +89,7 @@ s=s.replace('if(i.getBooleanExtra("planner",false))w.evaluateJavascript("planner
 s=s.replace('if(!isFinishing()&&!isDestroyed())startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));','if(!failed&&!opening&&!isFinishing()&&!isDestroyed()&&hasWindowFocus()){opening=true;startActivity(new Intent(Main.this,Main.class).putExtra("planner",planner));}')
 s=s.replace('public void onPageFinished(WebView v,String url){',"""public void onPageFinished(WebView v,String url){
     if(isFinishing()||isDestroyed()||failed)return;
-    v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();});
+    v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();else if(Main.this instanceof Home)((Home)Main.this).homeReady();});
     """)
 s=s.replace('if(w==null){finish();return;}w.evaluateJavascript("window.goBack?goBack():false",v->{if(!"true".equals(v))finish();});',"""if(w==null||failed){leavePage();return;}
   if(backPending||isFinishing())return;
@@ -164,6 +169,7 @@ s=s.replace('v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.
 s=s.replace('@JavascriptInterface public void remind(','''@JavascriptInterface public void remindCourse(String id,long due,long start){
    CourseAlarm.request(Main.this,id,due,start);
   }
+  @JavascriptInterface public String takeSharedText(){return Main.this instanceof Home?((Home)Main.this).takeText():null;}
   @JavascriptInterface public String courseStatus(){return Main.this instanceof Home?CourseAlarm.report(Main.this):"{}";}
   @JavascriptInterface public void notificationSettings(){
    if(Main.this instanceof Home)runOnUiThread(()->{
@@ -172,6 +178,7 @@ s=s.replace('@JavascriptInterface public void remind(','''@JavascriptInterface p
   }
   @JavascriptInterface public void remind(''')
 s=s.replace('if(at==0){Updates.set(Main.this,id,0,"");return;}','if(at==0){try{Updates.set(Main.this,id,0,"");}catch(RuntimeException ignored){}return;}')
+assert 'takeSharedText()' in s and '.homeReady()' in s
 assert 'CourseAlarm.open(' in s and 'remindCourse(' in s
 write('src/Main.java',s)
 # Home.java is maintained directly and included in the source archive.

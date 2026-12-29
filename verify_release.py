@@ -44,6 +44,11 @@ def verify_apk(path, code, version, get_asset):
 
 def verify_build():
     verify_apk(candidate, VERSION_CODE, VERSION, lambda name: Path(name).read_bytes())
+    root = Path(os.environ.get("WHU_TOOLCHAIN", "../apk"))
+    manifest = output(root / "tools/aapt2.exe", "dump", "xmltree", candidate, "--file", "AndroidManifest.xml")
+    require("ShareText" in manifest and "android.intent.action.SEND" in manifest and
+            "text/plain" in manifest and "android.intent.action.SEND_MULTIPLE" not in manifest,
+            "missing single plain-text share entry")
     for name in ("assets/home.html", "release/WHUHome.html"):
         require("whuhome　" + VERSION + "　" in Path(name).read_text(encoding="utf8"),
                 "wrong footer in " + name)
@@ -120,7 +125,7 @@ if __name__ == "__main__":
     if args.ui:
         for flags in ([], ["--native"]):
             subprocess.run(["node", "qa.cjs", "--artifact", *flags], check=True)
-            for scenario in ("--trial-revision", "--sync-rooms", "--jian", "--rehearse"):
+            for scenario in ("--trial-revision", "--sync-rooms", "--jian", "--rehearse", "--prep", "--jian-watch", "--share-text"):
                 subprocess.run(["node", "qa.cjs", scenario, "--no-shots", *flags], check=True)
     if args.online:
         verify_online()

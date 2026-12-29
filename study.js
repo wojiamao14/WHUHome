@@ -79,6 +79,9 @@
    if(task){
     const existing=s.tasks.find(t=>t.id===id)
     if(!existing){toast('任务已移除');return}
+    if(existing.source?.kind==='jian'&&(data.due!==existing.due||data.cost!==existing.cost)){
+     delete existing.prepStart;delete existing.prepEnd
+    }
     Object.assign(existing,data)
    }else s.tasks.push({...data,id:Date.now(),createdAt:Date.now(),done:0})
    if(save(s)){modal.close();render('tasks')}
@@ -99,7 +102,7 @@
   else if(!pending.length)action('＋ 添加任务',()=>edit(),pane.firstChild,'solid')
   const tools=document.createElement('div')
   tools.className='taskFilters'
-  tools.innerHTML='<select id="taskFilter" aria-label="任务筛选"><option value="all">全部任务</option><option value="pending">未完成</option><option value="done">已完成</option><option value="event">活动</option><option value="race">备赛</option></select><select id="taskOrder" aria-label="排序"><option value="due">按截止时间</option><option value="cost">按用时</option><option value="priority">按优先级</option></select>'
+  tools.innerHTML='<select id="taskFilter" aria-label="任务筛选"><option value="all">全部任务</option><option value="pending">未完成</option><option value="done">已完成</option><option value="event">活动</option><option value="race">备赛</option><option value="jian">珞笺</option></select><select id="taskOrder" aria-label="排序"><option value="due">按截止时间</option><option value="cost">按用时</option><option value="priority">按优先级</option></select>'
   pane.append(tools)
   $('taskFilter').value=taskFilter
   $('taskOrder').value=taskOrder
@@ -109,7 +112,7 @@
   const shown=list.filter(t=>{
    const event=t.source?.id?.startsWith('event:')
    return taskFilter==='all'||(taskFilter==='pending'&&!t.done)||(taskFilter==='done'&&t.done)||
-    (taskFilter==='event'&&event)||(taskFilter==='race'&&t.source&&!event)
+    (taskFilter==='event'&&event)||(taskFilter==='jian'&&t.source?.kind==='jian')||(taskFilter==='race'&&t.source&&t.source.kind!=='jian'&&!event)
   })
   const rank=t=>({'高':0,'普通':1,'低':2})[t.priority]??1
   if(taskOrder!=='due')shown.sort((a,b)=>taskOrder==='cost'?a.cost-b.cost:rank(a)-rank(b))
@@ -129,7 +132,13 @@
     $('studyDelete').onclick=()=>{let state=load();state.tasks=state.tasks.filter(x=>x.id!==t.id);if(save(state)){modal.close();render()}}
    },row)
    pane.append(row)
-   if(t.source)action('来源 · '+t.source.title,()=>window.openHubSource(t.source),pane,'taskCourse')
+   if(t.source?.kind==='jian'){
+    if(t.prepEnd>t.prepStart){
+     const slot=document.createElement('small')
+     slot.textContent='建议准备时段　'+stamp(t.prepStart)+' 至 '+(today(t.prepEnd)===today(t.prepStart)?cn(t.prepEnd).slice(11):stamp(t.prepEnd))
+     title.append(slot)
+    }
+   }else if(t.source)action('来源 · '+t.source.title,()=>window.openHubSource(t.source),pane,'taskCourse')
    if(courses.has(t.course))action('打开 '+courses.get(t.course).title+' ›',()=>openCourse(t.course),pane,'taskCourse')
   }
  }
@@ -156,10 +165,19 @@
    }
    return '未开始专注，请重新核对。'
   },
+  undoPrep(batch){
+   const s=load()
+   if(!batch.length||!Array.isArray(s.tasks)||!Array.isArray(s.log)||batch.some(x=>
+    x.source?.kind!=='jian'||s.timer?.taskId===x.id||s.log.some(t=>t.taskId===x.id)||
+    s.tasks.filter(t=>t.id===x.id).length!==1||!s.tasks.some(t=>JSON.stringify(t)===JSON.stringify(x))))return false
+   s.tasks=s.tasks.filter(t=>!batch.some(x=>x.id===t.id))
+   return save(s)
+  },
   add(items){
    const s=load()
    if(!items.length||new Set(items.map(i=>i.source?.key)).size!==items.length||items.some(i=>!i.source?.key||s.tasks.some(t=>t.source?.key===i.source.key)))return false
    const now=Date.now()
+   if(items.some((_,i)=>s.tasks.some(t=>t.id===now*100+i)))return false
    s.tasks.push(...items.map((i,k)=>({...i,id:now*100+k,createdAt:now,done:0})))
    return save(s)
   }

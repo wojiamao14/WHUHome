@@ -9,7 +9,31 @@ import android.os.SystemClock;
 import android.view.Surface;
 
 public final class Home extends Main implements SensorEventListener {
+ private final TextInbox textInbox=new TextInbox();
+ private boolean ready;
  private SensorManager sensors;
+ @Override public void onCreate(android.os.Bundle state){
+  super.onCreate(state);
+  acceptText(getIntent());
+ }
+ private boolean acceptText(android.content.Intent intent){
+  if(intent==null||!TextInbox.ACTION.equals(intent.getAction()))return false;
+  setIntent(new android.content.Intent(this,Home.class));
+  try{
+   String text=intent.getStringExtra(android.content.Intent.EXTRA_TEXT);
+   intent.removeExtra(android.content.Intent.EXTRA_TEXT);
+   if(!textInbox.offer(text)){
+    android.widget.Toast.makeText(this,"请先处理上一条分享，或检查文本长度。",android.widget.Toast.LENGTH_SHORT).show();
+   }else notifyText();
+  }catch(RuntimeException ignored){}
+  return true;
+ }
+ String takeText(){return textInbox.take();}
+ void homeReady(){ready=true;notifyText();}
+ private void notifyText(){
+  if(ready&&foreground&&textInbox.waiting()&&w!=null&&!failed&&!isDestroyed()&&!isFinishing())
+   w.evaluateJavascript("window.receiveJianShare && window.receiveJianShare()",null);
+ }
  private int token;
  private boolean foreground, listening, haveGravity, haveMagnet;
  private long lastSent;
@@ -90,11 +114,12 @@ public final class Home extends Main implements SensorEventListener {
  }
  @Override protected void onNewIntent(android.content.Intent intent){
   super.onNewIntent(intent);
-  CourseAlarm.open(this,intent);
+  if(!acceptText(intent))CourseAlarm.open(this,intent);
  }
  protected void onResume(){
   super.onResume();
   foreground=true;
+  notifyText();
   startSensors();
   if(w!=null&&!failed)w.post(()->{if(!isFinishing()&&!isDestroyed())w.evaluateJavascript("window.onWaking && window.onWaking()",null);});
  }

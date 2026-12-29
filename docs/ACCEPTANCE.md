@@ -241,3 +241,13 @@ node jian-window.test.cjs 通过。文理教五和信部一教间使用真实路
 - node qa.cjs --rehearse 验证前后课之间的 54 分钟与 70 分钟，差值 16 分钟，分别打开去回路线后返回，保留草稿且不改原路线偏好。同名同时间的替代场次可切换。未知地点不给出虚假的可参加时长。窄屏 320 像素，40 项候选限 24 项，70 项日程和连续 20 次改标题。已在别处改过的安排不被撤销。
 - --jian 覆盖真实公开通知片段与模拟 AI 回答。追问先预览，重复点击只发一次，拒绝伪造引文后可主动重试。核对未附带个人课表和密钥，原文跳转珞笺不写日程。--rehearse 和 --jian 均纳入网页与模拟安卓发布验收。
 - 原签名与内置文件通过 python build.py、python verify_release.py --stage 和 --ui --rollback 检查。另跑 --core、--cross、--advice、--trip-privacy 与 python scan.test.py。未做实体设备测试、真实模型调用或实地步行测量。
+
+## 2026-12-30 03:06　珞习准备时间，本地
+
+node jian-prep.test.cjs 测试七天边界、截止、移动时间、时间缺口、同日重叠、已有准备任务和 100 组确定性密集日程。node qa.cjs --prep 与 --native --prep 通过并加入 --ui。隔离课表 09:00 文理教五下课、10:00 信部一教上课，在 60 分钟课间扣除 20 分钟步行与两侧各 3 分钟，得到 09:03 至 09:37 可用 34 分钟，还缺 26 分钟。320 像素宽检查通过，验证取消勾选、写入前日程变化阻止、重算去重、精确撤销、已完成保护、珞习建议时段和返回。尚未发布此功能。
+
+## 2026-12-30　2.23.0（40）第三批联调
+
+- node jian-watch.test.cjs 使用隔离通知和日期，核对链接不一致、同源同时间、变更、提醒保护、缺失正文、改届、取消、多场和时间跨度异常。node qa.cjs --jian-watch 检查同一网址一条消息、公开来源主动关联、私人粘贴不关联、冲突提示、两步确认、外部改动保护、无来源解除、取消不删。
+- TextInboxTest 通过 Java 测试，覆盖空文本、引号和换行、上限、重复提交和一次取出。--share-text 验证网页无原生入口，模拟 Android 接收、重复、已有草稿、超长、正在操作其他页面、忽略和载入。验证安装包清单只注册单条纯文本，未在手机上实测系统分享、进程恢复或第三方应用兼容性。
+- python scan.test.py、python build.py、python verify_release.py --stage、--ui --rollback 通过。--prep、--jian-watch、--share-text 纳入发布检查。--core、--cross、--messages、--trip-privacy、--reminders 通过。未用真实账号、个人模型密钥或个人课表。

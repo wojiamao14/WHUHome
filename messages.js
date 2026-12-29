@@ -1,7 +1,7 @@
 ;(()=>{
  const labels={all:'全部',notice:'通知',contest:'竞赛',plan:'日程'}
  const glyph={notice:'news',contest:'spark',plan:'diary'}
- const planKey='lx.readReminders.v1'
+ const planKey='lx.readReminders.v1',noticeKey='lx.readJianChanges.v1'
  let tab='all',only=false,limit=25,origin=null,child=null,signature=''
  function array(key){
   const value=read(key,[])
@@ -11,11 +11,17 @@
   const now=Date.now(),day=cn(now).slice(0,10)
   const done=new Set(array('whu.finished')),views=read('whu.views',{}),marked=new Set(array('whu.marked'))
   const urls=new Map(),titles=new Map(),items=window.contestMessages.rows()
-  for(const row of revisions.current()){
+  const notices=revisions.current(),linked=jianWatch.groups(nowPlans(),notices)
+  const checked=new Set(array(noticeKey))
+  for(const [u,g] of linked){
+   items.push({type:'notice',key:'check:'+g.key,at:Date.parse(day+'T00:00+08:00'),title:g.n.t,
+    note:'核对通知变更，涉及 '+g.changes.length+' 项日程',u,row:g.n,urls:[u],review:g,read:checked.has(g.key)})
+  }
+  for(const row of notices){
    const title=String(row?.t||row?.title||'').trim(),u=row?.u||row?.url
    const d=String(row?.d||row?.date||'').slice(0,10),age=(Date.parse(day)-Date.parse(d))/86400000
    const end=row?.deadline||row?.event
-   if(!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
+   if(linked.has(u)||!title||typeof u!=='string'||!(age>=0&&age<7)||done.has(u)||(end&&end<day))continue
    try{const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)continue}catch{continue}
    const name=title.replace(/\s/g,''),seen=!!views?.[u]||marked.has(u)
    let item=urls.get(u)||titles.get(name)
@@ -51,13 +57,82 @@
   let ok=true
   if(notices.length&&!write('whu.marked',[...new Set([...array('whu.marked'),...notices])].slice(-1600)))ok=false
   if(plans.length&&!write(planKey,[...array(planKey),...plans].slice(-500)))ok=false
+  const checks=pending.filter(x=>x.review).map(x=>x.review.key)
+  if(checks.length&&!write(noticeKey,[...new Set([...array(noticeKey),...checks])].slice(-160)))ok=false
   if(alerts.size&&!window.contestMessages.mark(alerts))ok=false
   if(!ok)toast('部分已读状态未保存，请检查存储空间')
   refresh()
  }
+ function review(g){
+  const base=read('whu.plans',null),original=JSON.stringify(base)
+  if(!Array.isArray(base))return toast('日程读取失败，请稍后重试')
+  openSheet('核对通知变更','<div id="jnChanges"></div>')
+  const box=$('jnChanges')
+  const node=(parent,tag,message,cls='')=>{
+   const el=document.createElement(tag)
+   el.textContent=message;el.className=cls;parent.append(el);return el
+  }
+  const n=g.n,a=node(box,'a',n.t+'　查看原文 ↗')
+  a.href=LX.link(n.u);a.target='_blank';a.rel='noopener noreferrer'
+  const time=p=>cn(p.at).replace('T',' ')+(p.until-p.at===60000?'':' 至 '+cn(p.until).slice(11))+'，'+(p.location||'未关联地点')
+  const status=node(box,'p','仅在此设备对照，不会修改珞习任务。')
+  status.setAttribute('role','status')
+  for(const x of g.changes){
+   const p=x.p,el=node(box,'article','')
+   node(el,'b',p.name)
+   node(el,'p','当前日程　'+time(p))
+   if(x.update)node(el,'p','通知建议　'+time(x.update))
+   if(x.quote)node(el,'small',x.quote)
+   if(x.reason)node(el,'p',x.reason)
+   if(x.update&&(x.update.at!==p.at||x.update.placeId!==p.placeId)){
+    const plans=base.filter(q=>q.id!==p.id)
+    if(x.update.until-x.update.at>60000){
+     if(!engine)engine=createSense(DATA)
+     const walk=JianWindow.walker(engine,places,read('home.route',{})||{})
+     const r=JianWindow.evaluate({...p,...x.update},plans,walk)
+     if(r.state==='partial'||r.state==='none')node(el,'p','按前后安排估计，新时段最多能参加 '+r.minutes+' 分钟。')
+     if(r.state==='unknown')node(el,'p','新时段转场时间暂时无法确定。')
+    }
+   }
+   let pending=''
+   function commit(kind,button,conflict){
+    if(pending!==kind){
+     pending=kind
+     button.textContent=kind==='detach'?'保留日程，停止关联':conflict?'保留冲突并更新时间和地点':'按新通知更新时间和地点'
+     return
+    }
+    const ps=read('whu.plans',null),current=jianWatch.groups(nowPlans(),revisions.current()).get(n.u)
+    const stale=!Array.isArray(ps)||JSON.stringify(ps)!==original||current?.key!==g.key||current?.n.body!==n.body||
+     ps.filter(q=>q.id===p.id).length!==1||!ps.some(q=>JSON.stringify(q)===JSON.stringify(p))
+    if(stale){status.textContent='日程或通知已变化，请返回消息中心重新核对。';refresh();return}
+    const target=ps.find(q=>q.id===p.id)
+    if(kind==='detach')delete target.jianWatch
+    else{
+     if(x.reason||!x.update||x.update.at<=Date.now()||target.early!==-1||target.notified!==false)return
+     Object.assign(target,x.update,{jianWatch:x.watch})
+     ps.sort((a,b)=>a.at-b.at)
+    }
+    if(!write('whu.plans',ps)){status.textContent='本机保存失败，请稍后重试。';return}
+    modal.close();refresh();toast(kind==='detach'?'已停止关联，保留原日程。':'已更新日程，未设置系统提醒。')
+   }
+   if(!x.reason&&x.update){
+    const other=base.filter(q=>q.id!==p.id)
+    const {clash,duplicate}=LuoJian.check({...p,...x.update},other)
+    if(duplicate)node(el,'p','日历已有同名同时间安排，未提供重复更新。')
+    else{
+     if(clash)node(el,'p','新时间与「'+clash.name+'」重叠。')
+     const apply=node(el,'button','更新这项日程','jnApply')
+     apply.onclick=()=>commit('apply',apply,clash)
+    }
+   }
+   const detach=node(el,'button','停止关联','jnDetach')
+   detach.onclick=()=>commit('detach',detach)
+  }
+ }
  function visit(item,button){
   const y=scrollY
   mark([item])
+  if(item.review){review(item.review);return}
   if(item.hit){item.open(button);return}
   if(item.alert){item.open();return}
   const p=item.plan
@@ -108,7 +183,7 @@
   $('messageCount').textContent=pending.length?pending.length+' 条未读':'共 '+selected.length+' 条'
   $('moreMessages').hidden=visible.length<=limit
   $('messageHint').hidden=!visible.length
-  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'仅显示近七天的通知。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
+  $('messageHint').textContent=({all:'收录近七天的通知、关注的赛事变更和到时提醒。',notice:'近七天的通知和已关联日程的变更。',contest:compare?'时间按北京时间核对，不含学院提前截止或自设提醒。':'只显示已关注赛事的变更。',plan:'日程到达提醒时间后显示，结束后移除。'})[tab]||''
   const focus=document.activeElement?.messageKey
   list.replaceChildren()
   let last=''

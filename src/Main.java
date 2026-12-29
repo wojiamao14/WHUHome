@@ -64,7 +64,7 @@ public class Main extends Activity {
   w.setWebViewClient(new WebViewClient(){
    public void onPageFinished(WebView v,String url){
     if(isFinishing()||isDestroyed()||failed)return;
-    v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();});
+    v.evaluateJavascript(Main.this instanceof Home?"window.whuHomeReady===true":"typeof window.goBack==='function'",ok->{if(!"true".equals(ok))showFailure();else if(Main.this instanceof Home)((Home)Main.this).homeReady();});
     v.post(()->{if(!isDestroyed()&&!isFinishing())Updates.install(Main.this);});if(Main.this instanceof Home)CourseAlarm.open((Home)Main.this,getIntent());if(!(Main.this instanceof Home)&&getIntent().getBooleanExtra("planner",false)){getIntent().removeExtra("planner");v.evaluateJavascript("planner()",null);}
     if(!(Main.this instanceof Home)){
      String entry=getIntent().getStringExtra("entry");
@@ -130,6 +130,7 @@ public class Main extends Activity {
   @JavascriptInterface public void remindCourse(String id,long due,long start){
    CourseAlarm.request(Main.this,id,due,start);
   }
+  @JavascriptInterface public String takeSharedText(){return Main.this instanceof Home?((Home)Main.this).takeText():null;}
   @JavascriptInterface public String courseStatus(){return Main.this instanceof Home?CourseAlarm.report(Main.this):"{}";}
   @JavascriptInterface public void notificationSettings(){
    if(Main.this instanceof Home)runOnUiThread(()->{

@@ -5,6 +5,11 @@
 #jianPage :is(article,.jnPaper){padding:18px;border:1px solid #dfebe6;border-radius:20px;background:#fff;margin:12px 0}
 #jianPage .jnPaper{background:linear-gradient(161deg,#fffdf5,#fff 85%);position:relative;overflow:hidden}
 .jnPaper:before{content:"";position:absolute;right:0;top:0;width:35px;height:35px;border-bottom-left-radius:10px;background:linear-gradient(45deg,#e0eadc 50%,#f2f7f4 51%);box-shadow:-3px 4px 8px #344b2710}
+.jnShare{background:#fffdf5;border:1px solid #dae6dc;border-radius:16px;padding:15px;margin:10px 0;overflow-wrap:anywhere;color:#173d36;order:-1}
+.jnShare p{margin:6px 0;color:#456157;font-size:14px;line-height:1.6}
+.jnShare div{display:flex;align-items:center;gap:10px}
+.jnShare button{min-height:44px;color:#116350;background:transparent;font-size:14px;padding:8px}
+.jnShare button:first-child{background:#0b6654;color:white;border-radius:12px}
 #jianPage h2{font-size:22px;letter-spacing:-.5px;margin:6px 0 16px}
 #jianPage :is(textarea,select,input:not([type=checkbox])){font:inherit;min-width:0;max-width:100%;width:100%;padding:9px 6px;border-radius:9px;border:1px solid #d7e3db;color:#123d35;background:white;min-height:44px;box-sizing:border-box}
 #jianPage .jnPaper textarea{height:163px;resize:vertical;line-height:31px;border:none;padding:0;background:repeating-linear-gradient(transparent 0 30px,#e5ebe5 30px 31px)}
@@ -55,3 +60,20 @@
 #adviceAnswer #jnQuestion{display:block;width:100%;box-sizing:border-box;border:1px solid #ccdcd5;border-radius:10px;padding:10px;margin-top:8px;font:inherit;resize:vertical}
 #adviceAnswer section label{display:block;margin-top:14px}
 #adviceAnswer section button,#adviceAnswer .noticeToJian{min-height:44px}
+
+.jnOptIn:not([hidden]){display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.6;min-height:48px}
+.jnOptIn input{width:20px;height:20px;accent-color:#116350;flex-shrink:0}
+#jnChanges{overflow-wrap:anywhere}
+#jnChanges article{padding:14px 0;border-top:1px solid #d8e6df}
+#jnChanges p{line-height:1.6}
+#jnChanges button,#jnChanges a{display:block;min-height:44px;line-height:1.6;padding:10px 0;color:#0a6451;background:transparent}
+#jnChanges button.jnApply{border-radius:12px;background:#0b6654;color:white;padding:10px 16px}
+.jnPrep,#prepUndo{color:#0c6450;background:transparent;font-weight:600;padding:4px 0}
+#prepPanel .prepBlock{display:flex;flex-direction:row;gap:8px;align-items:center;min-height:46px}
+#prepPanel .prepBlock input{min-height:20px;width:20px;accent-color:#116350}
+#prepPanel form{display:grid;gap:12px}
+#prepPanel form label{min-width:0}
+#prepPanel .prepBlock{font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#prepPanel .prepBlock input{flex-shrink:0}
+#prepPanel form input{width:100%;min-width:0;box-sizing:border-box}
+#prepNote{font-size:14px;line-height:1.6}
