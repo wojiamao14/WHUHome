@@ -361,6 +361,162 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--jian-resume')){
+ await size(320,740)
+ await check('24 candidates, manual corrections survive repeated source input and a fresh parse',`(()=>{
+  window.oldClock=Date.now
+  window.jnTime=(v,day='2030-04-10')=>LuoJian.time(day+'T'+v)
+  window.mockNow=jnTime('08:00');Date.now=()=>mockNow
+  $('openJian').click()
+  const source=$('jianSource')
+  window.originalNote=Array.from({length:24},(_,i)=>'2030年4月'+(10+Math.floor(i/2))+'日 '+(i%2?'16:00-16:45':'09:50-11:00')+' 信部一教讲座 PRIVATE_SAMPLE'+i).join('。')
+  source.value=originalNote;source.oninput();$('jianParse').click()
+  const card=$('jianRows').children[17],field=card.querySelector('.jnTitle')
+  field.value='保留手动标题';field.oninput()
+  card.querySelector('select').value='3291';card.querySelector('select').onchange()
+  card.querySelector('input').click()
+  for(let i=0;i<15;i++){source.value+='字';source.oninput()}
+  source.value='2030年4月24日 19:00 签到。';source.oninput();$('jianParse').click()
+  if($('jnRestore').hidden||$('jianRows').children.length!==1)return false
+  $('jnRestore').click()
+  const back=$('jianRows').children[17]
+  return back.querySelector('.jnTitle').value==='保留手动标题'&&back.querySelector('select').value==='3291'&&back.querySelector('input').checked&&source.value===originalNote&&$('jnDate').value==='2030-04-18'&&!nowPlans().length
+ })()`)
+ await check('undo the previous batch without discarding next draft',`(()=>{
+  $('jianSave').click()
+  if(nowPlans().length!==1||$('jianUndo').hidden)return false
+  $('jianSource').value='2030年4月22日 13:30 报名截止。'
+  $('jianSource').oninput();$('jianParse').click()
+  const current=document.querySelector('.jnTitle')
+  current.value='新草稿';current.oninput()
+  document.querySelector('#jianRows input').click()
+  $('jianUndo').click()
+  return !nowPlans().length&&current.value==='新草稿'&&current.isConnected&&document.querySelector('#jianRows input').checked&&$('jianUndo').hidden&&goBack()&&$('jnRestore').hidden&&!JSON.stringify(localStorage).includes('PRIVATE_SAMPLE')
+ })()`)
+ await check('day clipping and refresh when calendar changes on the map',`(()=>{
+  const day=jnTime('00:00')
+  window.formalFresh=[{id:'night',name:'昨天的晚班',at:day-3600000,until:day+900000},{id:'ended',name:'午夜已结束',at:day-1800000,until:day},{id:'a',name:'前一节',at:jnTime('08:00'),until:jnTime('09:35'),placeId:3291},{id:'b',name:'下一节',at:jnTime('11:15'),until:jnTime('12:00'),placeId:3291}]
+  write('whu.plans',formalFresh)
+  $('openJian').click()
+  $('jianSource').value='2030年4月10日 09:50-11:00 信部一教讲座。'
+  $('jianParse').click();document.querySelector('#jianRows input').click()
+  const before=$('jnLine').innerText
+  if(!before.includes('54 分钟')||before.includes('午夜已结束')||!before.includes('00:00 至 00:15'))return false
+  document.querySelector('#jnLine button.jnLeg').click()
+  if(page!=='geo')return false
+  write('whu.plans',formalFresh.concat({id:'new',name:'新加的课',at:jnTime('10:15'),until:jnTime('10:30')}))
+  if(!goBack()||page!=='jianPage')return false
+  return $('jnLine').innerText.includes('新加的课')&&$('jnLine').innerText.includes('时段冲突')&&document.querySelector('#jianRows input').checked&&$('jianHint').innerText.includes('重新彩排')&&nowPlans().length===5
+ })()`)
+ await check('elapsed minutes reduce participation, waking expires past candidates',`(()=>{
+  write('whu.plans',formalFresh);mockNow=jnTime('09:46')+1000
+  onWaking()
+  if(!$('jnLine').innerText.includes('42 分钟')||!$('jnLine').innerText.includes('10:10'))return false
+  mockNow=jnTime('09:50')
+  onWaking()
+  return $('jnDay').hidden&&$('jianSave').disabled&&document.querySelector('#jianRows input').disabled&&nowPlans().length===4&&goBack()
+ })()`)
+ await check('elapsed lunch stops cannot reuse the old return plan',`(()=>{
+  mockNow=jnTime('14:55')
+  write('whu.plans',[{id:'a',name:'自习',at:jnTime('14:00'),until:jnTime('15:00'),placeId:byName('武汉大学图书馆').id}])
+  $('openJian').click();$('jianSource').value='2030年4月10日 15:45-16:30 文理教五讲座。';$('jianParse').click()
+  const d=document.querySelector('.jnBetween');d.open=true;d.querySelectorAll('.jnOptions button')[1].click()
+  const back=d.querySelectorAll('.jnPreviewLeg')[1]
+  mockNow=jnTime('15:18')
+  back.click()
+  const refreshed=document.querySelector('.jnBetween')
+  Date.now=oldClock
+  return page==='jianPage'&&refreshed.open&&!refreshed.querySelector('.jnPreviewLeg')&&refreshed.innerText.includes('不足')&&nowPlans().length===1&&goBack()
+ })()`)
+ await check('published demo works without a stored schedule',`(()=>{
+  write('whu.plans',[])
+  $('openJian').click()
+  $('jianSource').value='2030年4月10日 14:00-15:00 总图讲座。2030年4月10日 15:45-16:30 文理教五答辩。'
+  $('jianParse').click()
+  document.querySelectorAll('#jianRows .jnChoose input').forEach(i=>i.click())
+  const d=document.querySelector('.jnBetween')
+  d.open=true;d.querySelectorAll('.jnOptions button')[1].click()
+  return d.innerText.includes('最多 29 分钟')&&!nowPlans().length&&goBack()
+ })()`)
+ if(!flags.includes('--pages')){
+  await check('store only explicit plan, never unsaved text',`(()=>{
+   $('openJian').click();$('jianDemo').click()
+   document.querySelector('#jianRows .jnChoose input').click()
+   $('jianSave').click()
+   $('jianSource').value='DO_NOT_PERSIST_RAW_DRAFT 2030年5月4日 08:00 签到'
+   $('jianSource').oninput();$('jianParse').click()
+   return nowPlans().length===1&&$('jianRows').children.length===1&&!JSON.stringify(localStorage).includes('DO_NOT_PERSIST_RAW_DRAFT')
+  })()`)
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.testReload=true;Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.fetch=()=>Promise.reject(Error('offline fixture'))"})
+  await send('Page.reload')
+  for(let i=0;i<80;i++){
+   await pause(150)
+   try{if(await run("window.testReload&&document.readyState==='complete'&&window.whuHomeReady===true"))break}catch{}
+  }
+  await check('offline reopen keeps calendar, no draft or obsolete undo',`(()=>{
+   if(!window.testReload||navigator.onLine||nowPlans().length!==1||!nowPlans()[0].jian||page!=='lobby')return false
+   $('openJian').click()
+   return !$('jianSource').value&&$('jnRestore').hidden&&$('jianUndo').hidden&&!$('jianRows').children.length&&!campusAI.ready&&goBack()
+  })()`)
+ }
+ await send('Browser.close');return
+}
+if(flags.includes('--jian-legs')){
+ await size(320,740)
+ await check('meal fits two real legs, separate return and deadline',`(()=>{
+  window.dayTime=t=>LuoJian.time('2027-12-21T'+t)
+  window.runGap=(from,text)=>{
+   write('whu.plans',[{id:'a',name:'前一项',placeId:byName(from).id,at:dayTime('14:00'),until:dayTime('15:00')}])
+   $('jianSource').value=text;$('jianParse').click()
+   const detail=document.querySelector('.jnBetween');detail.open=true
+   detail.scrollIntoView();return detail
+  }
+  $('openJian').click()
+  const d=runGap('武汉大学图书馆','2027年12月21日 15:45-17:00 文理教五讲座。')
+  d.querySelectorAll('.jnOptions button')[1].click()
+  return d.innerText.includes('最晚')&&d.innerText.includes('最多')&&d.querySelectorAll('.jnPreviewLeg').length>=2&&document.body.scrollWidth<=320&&nowPlans().length===1
+ })()`)
+ await shot('jian-meal')
+ await check('change departure, recalculate both legs and remove stale results during drag',`(()=>{
+  const d=document.querySelector('.jnBetween'),slider=d.querySelector('input[type=range]')
+  if(!slider||slider.closest('div').hidden||slider.max!=='35')return false
+  const old=d.offsetHeight
+  slider.value=10;slider.oninput()
+  if(d.offsetHeight!==old||getComputedStyle(d.querySelector('.jnPreviewLeg')).visibility!=='hidden')return false
+  slider.onchange()
+  if(!d.innerText.includes('15:10 出发')||d.querySelector('.jnPreviewLeg')||!d.innerText.includes('不足 20'))return false
+  slider.value=5;slider.oninput();slider.onchange()
+  return d.innerText.includes('最多 24 分钟')&&d.innerText.includes('15:33')&&document.body.scrollWidth<=320
+ })()`)
+ await check('preview both paths without losing the stop',`(()=>{
+  const detail=document.querySelector('.jnBetween'),links=detail.querySelectorAll('.jnPreviewLeg')
+  let stop=''
+  for(const i of [0,1]){
+   links[i].click()
+   if(page!=='geo')return false
+   if(i===0)stop=$('target').value
+   else if($('origin').value!==stop||!$('target').value.includes('文理'))return false
+   if(!goBack()||page!=='jianPage'||!detail.open||detail.querySelector('input[type=range]').value!=='5')return false
+  }
+  const slider=detail.querySelector('input[type=range]')
+  slider.value='0';slider.onchange()
+  detail.querySelectorAll('.jnOptions button')[2].click()
+  return detail.innerText.includes('25 分钟')&&nowPlans().length===1
+ })()`)
+ await check('clear sky estimate, no forecast, real map return and stale guard',`(()=>{
+  hourlyWeather=null
+  const d=runGap('梅园食堂','2027年12月21日 16:00-17:00 万林艺术博物馆讲座。')
+  d.querySelector('.jnOptions button').click()
+  if(!d.innerText.includes('仅按晴天')||!d.innerText.includes('少晒'))return false
+  const link=d.querySelector('.jnPreviewLeg')
+  link.click()
+  if(page!=='geo'||currentMode!==1||!goBack()||page!=='jianPage'||!d.open)return false
+  write('whu.plans',[])
+  link.click()
+  return page==='jianPage'&&d.innerText.includes('重新彩排')&&!nowPlans().length&&goBack()
+ })()`)
+ await send('Browser.close');return
+}
 if(flags.includes('--share-text')){
  await size(320,740)
  if(!native){
@@ -405,6 +561,12 @@ if(flags.includes('--share-text')){
 }
 if(flags.includes('--jian-watch')){
  await size(320,740)
+ // Pages refreshes asynchronously. Let the live index land before installing the isolated fixture.
+ if(flags.includes('--pages')){
+  for(let i=0;i<100&&!await run('assistantFetchedAt>0');i++)await pause(200)
+  if(!await run('assistantFetchedAt>0&&homeFeed.length>0'))throw Error('Public feed did not finish before the notice comparison fixture')
+  console.log('Live notices before isolated test',await run('homeFeed.length'))
+ }
  await check('private paste never linked, public binding opt-in',`(()=>{
   DATA.notices.length=0
   window.publicFixture={t:'2030春季演示答辩',d:cn(Date.now()).slice(0,10),s:'隔离测试',body:'2030年3月3日10:00-11:00 文理教五答辩。',u:'https://www.whu.edu.cn/isolated-test'}
@@ -431,6 +593,16 @@ if(flags.includes('--jian-watch')){
   return nowPlans()[0].placeId===3291&&text.includes('2030-03-04')&&text.includes('2030-03-03')&&modal.scrollWidth<=modal.clientWidth+2
  })()`)
  await shot('notice-diff')
+ await check('replacement feed cannot silently apply a stale suggestion',`(()=>{
+  const changed=homeFeed
+  homeFeed=[];messageCenter.refresh()
+  document.querySelector('.jnApply').click()
+  if(!modal.open||!$('jnChanges').innerText.includes('重新核对')||nowPlans()[0].placeId!==3291)return false
+  goBack();homeFeed=changed;messageCenter.refresh()
+  document.querySelector('.messageRow.notice').click()
+  document.querySelector('.jnApply').click()
+  return nowPlans().length===1&&nowPlans()[0].placeId===3291
+ })()`)
  await check('late change and explicit conflict confirmation',`(()=>{
   const id=nowPlans()[0].id,at=LuoJian.time('2030-03-04T15:00')
   write('whu.plans',[...nowPlans(),{id:'busy',name:'预排课',at,until:at+3600000}])

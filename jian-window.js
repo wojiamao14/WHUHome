@@ -21,7 +21,7 @@ const JianWindow=(()=>{
    return {...cache.get(key)}
   }
  }
- function evaluate(event,plans,walk,buffer=3){
+ function evaluate(event,plans,walk,buffer=3,now=-Infinity){
   if(!Number.isFinite(event.at)||!Number.isFinite(event.until)||event.until<=event.at||!Number.isInteger(buffer)||buffer<0||buffer>60)throw Error('请核对活动时间和转场预留')
   const start=fromDay(event.at),stop=fromDay(event.until-1)+day
   const daily=plans.filter(x=>Number.isFinite(x.at)&&x.at<stop&&end(x)>start).sort((a,b)=>a.at-b.at||end(a)-end(b))
@@ -39,9 +39,10 @@ const JianWindow=(()=>{
    const r=walk(from,to)
    if(!Number.isFinite(r?.walk)||r.walk<0)return {other,reason:r?.reason||'no-path'}
    const total=Math.ceil(r.walk)+buffer
-   const limit=inbound?end(other)+total*minute:other.at-total*minute
-   const spare=Math.floor((to.at-end(from))/minute)-total
-   return {other,walk:Math.ceil(r.walk),metres:r.metres,buffer,limit,spare}
+   const depart=inbound?Math.ceil(Math.max(end(from),now)/minute)*minute:end(from)
+   const limit=inbound?depart+total*minute:other.at-total*minute
+   const spare=Math.floor((to.at-depart)/minute)-total
+   return {other,walk:Math.ceil(r.walk),metres:r.metres,buffer,limit,spare,depart}
   }
   const arrival=leg(earlier,true),departure=leg(later,false)
   const result={overlap,arrival,departure}

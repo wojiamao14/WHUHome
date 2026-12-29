@@ -251,3 +251,19 @@ node jian-prep.test.cjs 测试七天边界、截止、移动时间、时间缺�
 - node jian-watch.test.cjs 使用隔离通知和日期，核对链接不一致、同源同时间、变更、提醒保护、缺失正文、改届、取消、多场和时间跨度异常。node qa.cjs --jian-watch 检查同一网址一条消息、公开来源主动关联、私人粘贴不关联、冲突提示、两步确认、外部改动保护、无来源解除、取消不删。
 - TextInboxTest 通过 Java 测试，覆盖空文本、引号和换行、上限、重复提交和一次取出。--share-text 验证网页无原生入口，模拟 Android 接收、重复、已有草稿、超长、正在操作其他页面、忽略和载入。验证安装包清单只注册单条纯文本，未在手机上实测系统分享、进程恢复或第三方应用兼容性。
 - python scan.test.py、python build.py、python verify_release.py --stage、--ui --rollback 通过。--prep、--jian-watch、--share-text 纳入发布检查。--core、--cross、--messages、--trip-privacy、--reminders 通过。未用真实账号、个人模型密钥或个人课表。
+
+## 2026-12-30 03:34　线上异步索引与本地绕行计算
+
+2.23.0 公开地址 python verify_release.py --online 与 node qa.cjs --pages --prep --no-shots 通过。--pages --jian-watch 首次失败。诊断显示页面异步获取的 190 条真实索引在两次点击之间到达，覆盖了隔离测试数据。应用拦截了已失效的更新。改为先核对公开索引已就绪，再使用独立样本，增加核实过程中整个来源消失时禁止写入的回归用例。复测全通过。qa.cjs 修改随下批发布。
+
+node jian-legs.test.cjs 通过。使用本机校园路网、树冠和楼高快照，天气为模拟输入。2027 年 12 月 21 日 15:00 从梅园食堂到万林艺术博物馆的两条路线按分钟取整均为 5 分钟，晴天几何推演少晒约 77 至 79 米。夜间、阴雨、辐射缺失、避阶无路、转场不足、零绕行和包含返程的停留时长有用例。此结果不代表真实天气或实测效果。
+
+## 2026-12-30 03:37　实际空档网页与模拟安卓
+
+node qa.cjs --jian-legs、--native --jian-legs、--rehearse 已通过并把新用例加入 --ui。总图到文理教五 45 分钟空档，按每分钟 72 米，梅园食堂去程 4 分钟、至下一项 7 分钟、另留 5 分钟，最多 29 分钟，15:00 出发须在 15:33 前离开。检查分别看去回地图、返回保持展开、选择自习、无天气时晴天估计、遮阴地图选择和日程变动阻止。仅模拟时刻。
+
+## 2026-12-30 07:47　2.24.0（41）发布候选
+
+- node jian-legs.test.cjs 与 node jian-window.test.cjs 验证出发上下限、按分钟取整、无路、步速、缺少起始时间、无效结束时间、天气不足和双向转场。15:00 从总图去文理教五，中途梅园食堂最多停留 29 分钟，晚 5 分钟出发剩 24 分钟，再晚 5 分钟无法满足 20 分钟停留。
+- --jian-resume 与 --jian-legs 在网页及模拟安卓通过。覆盖 24 项草稿、连续改原文和恢复第 18 项、处理下一条时撤销上一批、跨午夜、地图返回时新增课程、已过时段、过期的第二段路线、两项示例零写入、离线重开保留日历且不带回草稿。加入 python verify_release.py --ui。
+- python scan.test.py、python build.py、python verify_release.py --stage、--ui --rollback、--core、--cross、--compact-ui 及网页和模拟安卓 --trip-privacy 通过。原证书、APK 内置文件与旧网页回退已核对。没有真机系统降级、现场步行、校方账号和第三方模型测试。
