@@ -46,6 +46,7 @@
  <nav id="priority" aria-label="校园快捷入口">
   <button id="openSearch"><i data-i="lookup"></i>全局搜索</button>
   <button id="openFuture"><i data-i="sun"></i>未来预览</button>
+  <button id="openJian"><i data-i="diary"></i>珞笺</button>
   <button id="askHub"><i data-i="spark"></i>珞智助手</button>
  </nav>
  <button id="garden" hidden>示范花园 · 模拟</button>
@@ -64,6 +65,22 @@
   <div id="recent" hidden><div id="next" class="history" hidden></div><div id="shortcut" class="history" hidden></div></div>
  </section>
  <footer><button id="source">数据说明</button><span>whuhome　{{WHU_VERSION}}　</span><span>作者 我家猫</span><span>非官方校园应用</span></footer>
+</main>
+<main id="jianPage" hidden tabindex="-1" aria-label="珞笺">
+ <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>珞笺</h1></div>
+ <section class="jnPaper">
+  <h2>把通知变成日程</h2>
+  <textarea id="jianSource" aria-label="通知原文" maxlength="6000" placeholder="粘贴群消息、比赛通知或活动安排"></textarea>
+  <div id="jianExamples"><button id="jianPick">从珞知选通知</button><button id="jianDemo">试一条示例</button></div>
+  <div id="jianPicker" hidden><input type="search" id="jianQuery" maxlength="60" aria-label="搜索有正文的通知" placeholder="输入标题或正文关键词"><div id="jianChoices"></div></div>
+  <div id="jianRef" hidden></div>
+  <div class="jnTools"><button id="jianManual">手动添加</button><button class="classGo" id="jianParse">整理通知</button></div>
+ </section>
+ <p id="jianHint" role="status"></p><button hidden id="jianAI">用 AI 提取标题</button>
+ <button hidden class="classGo" id="jianUndo">撤销本次加入</button>
+ <div id="jianRows"></div>
+ <div hidden id="jianSaveBar"><button class="classGo" id="jianSave"></button></div>
+ <small>时间按北京时间显示。默认在本机整理，离开后清除原文。</small>
 </main>
 <main id="messagePage" hidden tabindex="-1" aria-label="消息中心">
  <div class="headGeo"><button class="back" data-home>‹ 返回</button><h1>消息中心</h1><button id="readMessages">全部标为已读</button></div>

@@ -1,0 +1,38 @@
+#priority{grid-template-columns:repeat(4,minmax(0,1fr))}
+#priority button{padding-inline:2px;white-space:nowrap}
+#jianPage{max-width:680px;margin:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom));color:#173d36;overflow-wrap:anywhere}
+#jianPage button,.aiActions button,#aiPanel button{min-height:44px}
+#jianPage :is(article,.jnPaper){padding:18px;border:1px solid #dfebe6;border-radius:20px;background:#fff;margin:12px 0}
+#jianPage .jnPaper{background:linear-gradient(161deg,#fffdf5,#fff 85%);position:relative;overflow:hidden}
+.jnPaper:before{content:"";position:absolute;right:0;top:0;width:35px;height:35px;border-bottom-left-radius:10px;background:linear-gradient(45deg,#e0eadc 50%,#f2f7f4 51%);box-shadow:-3px 4px 8px #344b2710}
+#jianPage h2{font-size:22px;letter-spacing:-.5px;margin:6px 0 16px}
+#jianPage :is(textarea,select,input:not([type=checkbox])){font:inherit;min-width:0;max-width:100%;width:100%;padding:9px 6px;border-radius:9px;border:1px solid #d7e3db;color:#123d35;background:white;min-height:44px;box-sizing:border-box}
+#jianPage .jnPaper textarea{height:163px;resize:vertical;line-height:31px;border:none;padding:0;background:repeating-linear-gradient(transparent 0 30px,#e5ebe5 30px 31px)}
+#jianPage small,.jnTimes label{font-size:13px;color:#527067;line-height:1.65;display:block}
+#jianPage small.jnWarn{color:#9a431e}
+#jianExamples:not([hidden]){display:flex;justify-content:space-between;gap:6px}
+#jianPick{color:#0b6654;background:transparent;padding:4px;font-size:14px;font-weight:650}
+#jianChoices{max-height:36vh;overflow:auto;overscroll-behavior:contain}
+#jianChoices button{display:block;width:100%;text-align:left;background:transparent;color:#143f37;line-height:1.6;font-size:14px;padding:10px 0;border-bottom:1px solid #e4eee8}
+#jianRef a{display:block;color:#145446;font-size:14px;line-height:1.6;padding:8px 0}
+.jnTools,.aiActions,.jnChoose{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.jnTools{margin-top:10px}
+.jnTools button:not(.classGo),#jianDemo,#jianAI,.aiActions button,#forgetAI,#testAI{color:#116350;background:transparent;padding:4px;font-size:14px}
+#jianPage .classGo{padding:10px 16px;border-radius:14px;flex:1;background:#0b6654;color:white}
+#jianPage button:disabled{opacity:.55}
+#jianHint{margin:18px 0 0;line-height:1.55;font-size:15px;scroll-margin:30px}
+#jianPage blockquote{margin:0 0 14px;background:#f4f7f4;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.55;color:#456157;white-space:pre-line}
+.jnChoose{font-weight:700;min-height:44px;cursor:pointer}
+.jnChoose input{width:22px;height:22px;accent-color:#0b6654}
+.jnTimes{display:grid;gap:8px;margin:10px 0;grid-template-columns:minmax(0,1fr) 102px}
+#jianPage .jnTimes input{font-size:14px}
+.jnStatus{margin-top:10px}
+#jianSaveBar{position:sticky;bottom:0;padding:9px 0 calc(9px + env(safe-area-inset-bottom));background:#f0f7f4ef}
+#jianSave{width:100%}
+#aiPanel #aiStatus{font-size:14px;margin:0;overflow-wrap:anywhere}
+.aiActions{margin:0 0 10px;flex-wrap:wrap}
+#askModel{font-weight:600}
+#adviceAnswer a{display:block;color:#0f6653;line-height:1.5;padding:12px 0 4px;font-weight:600}
+#adviceAnswer blockquote{margin:10px 0;padding:10px;background:#f0f5f2;border-radius:10px}
+#adviceAnswer{overflow-wrap:anywhere}
+@media(max-width:400px){.jnTimes{grid-template-columns:1fr}#priority button{font-size:12px}}

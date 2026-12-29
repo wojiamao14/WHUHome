@@ -361,6 +361,81 @@ if(flags.includes('--pages')){
  await pause(1000)
 }
 await check('lobby','[$("hello").textContent,document.body.scrollWidth,native]')
+if(flags.includes('--jian')){
+ await size(320,740)
+ await check('entry fits and no initial network',`$('openJian').click();page==='jianPage'&&document.body.scrollWidth<=320&&!$('jianSource').value`)
+ await shot('jian-sheet')
+ await check('demo and evidence',`$('jianDemo').click();document.querySelectorAll('#jianRows article').length===2&&document.querySelectorAll('#jianRows input[type=time]')[1].value==='16:30'&&document.querySelectorAll('#jianRows select')[1].value==='3291'&&!nowPlans().length`)
+ await run("$('jianRows').scrollIntoView();true")
+ await shot('jian-review')
+ await check('check a calendar collision',`(()=>{
+  const at=Date.parse(document.querySelector('#jianRows input[type=datetime-local]').value+':00+08:00')
+  window.formal={id:'course',courseSeries:'locked',name:'PRIVATE_COURSE',at,until:at+3600000,early:10,notified:true}
+  write('whu.plans',[formal]);$('jianParse').click()
+  document.querySelectorAll('#jianRows input[type=checkbox]').forEach(x=>x.click())
+  $('jianSave').click()
+  return nowPlans().length===1&&$('jianSave').textContent.includes('冲突')
+ })()`)
+ await check('explicit save, exact undo and state reset',`(()=>{
+  $('jianSave').click()
+  if(nowPlans().length!==3||nowPlans().filter(x=>x.jian&&!x.notified).length!==2)return false
+  $('jianUndo').click()
+  return JSON.stringify(nowPlans())===JSON.stringify([formal])&&goBack()&&page==='lobby'&&!$('jianSource').value
+ })()`)
+ await check('config, 401 and request privacy',`(async()=>{
+  $('askHub').click();$('configureAI').click()
+  $('lxApi').value='https://mock.invalid/v1';$('lxModel').value='sample';$('lxToken').value='TEST_ABC'
+  window.captured=[];window.statusCode=401;window.reply='OK'
+  function send(url,body,key){
+   captured.push([url,body,key])
+   return JSON.stringify({choices:[{message:{content:reply}}]})
+  }
+  if(native)Campus.request=(id,url,body,key)=>receive(id,send(url,body,key),statusCode===200?'':'HTTP '+statusCode)
+  else window.fetch=async(url,o)=>{const s=send(url,o.body,o.headers.Authorization);return {ok:statusCode===200,status:statusCode,text:async()=>s}}
+  await $('testAI').onclick()
+  if(!$('aiStatus').textContent.includes('密钥'))return false
+  statusCode=200;await $('testAI').onclick()
+  return captured.length===2&&captured[0][0]==='https://mock.invalid/v1/chat/completions'&&captured[0][2].includes('TEST_ABC')&&$('aiStatus').textContent.includes('已收到')
+ })()`)
+ await check('explicit send only and safe rendering',`(async()=>{
+  $('saveAI').click();$('adviceText').value='如何准备答辩';$('askModel').click()
+  if(captured.length!==2)return false
+  reply='<img src=x>准备三个问题';await $('confirmModel').onclick({currentTarget:$('confirmModel')})
+  return $('adviceAnswer').innerText.includes('准备三个问题')&&!$('adviceAnswer').querySelector('img')&&captured.length===3&&!captured[2][1].includes('PRIVATE_COURSE')&&!JSON.stringify(localStorage).includes('TEST_ABC')
+ })()`)
+ await check('evidence gate and no calendar upload',`(async()=>{
+  goBack();$('openJian').click();$('jianDemo').click()
+  const title=document.querySelector('.jnTitle'),before=title.value
+  reply='["虚构标题","虚构标题"]'
+  await $('jianAI').onclick()
+  if(captured.length!==3)return false
+  await $('jianAI').onclick()
+  if(title.value!==before||!$('jianHint').innerText.includes('原文'))return false
+  reply='["报名截止","举行讲座"]';await $('jianAI').onclick();await $('jianAI').onclick()
+  return title.value==='报名截止'&&captured.length===5&&!captured[4][1].includes('PRIVATE_COURSE')&&goBack()&&page==='lobby'
+ })()`)
+ await check('choose locally stored news and clear on exit',`(()=>{
+  $('openJian').click();$('jianPick').click()
+  const b=document.querySelector('#jianChoices button')
+  if(!b)return false
+  b.click()
+  return !!$('jianRef').querySelector('a')&&!!$('jianSource').value&&goBack()&&!$('jianSource').value&&captured.length===5
+ })()`)
+ await check('answer with a real passage and verified source',`(async()=>{
+  $('askHub').click();$('adviceText').value='封楼';$('checkNotices').click()
+  const hits=LuoJian.evidence('封楼',revisions.current())
+  if(!hits.length||!$('askWithSource')||captured.length!==5)return false
+  reply=JSON.stringify({index:1,answer:'请核对考试日期',quote:hits[0].clip.slice(0,12)})
+  await $('askWithSource').onclick({currentTarget:$('askWithSource')})
+  return !!$('adviceAnswer').querySelector('blockquote')&&!captured.at(-1)[1].includes('PRIVATE_COURSE')&&goBack()
+ })()`)
+ await check('credential never follows endpoint change',`(async()=>{
+  $('askHub').click();$('configureAI').click();$('lxApi').value='https://another.invalid/v1';await $('testAI').onclick()
+  const clean=!captured.at(-1)[2];$('forgetAI').click()
+  return clean&&!campusAI.ready&&nowPlans().length===1&&goBack()
+ })()`)
+ await send('Browser.close');return
+}
 if(flags.includes('--sync-rooms')){
  await size(320,740)
  await check('unknown campus cannot trigger navigation',`(()=>{
@@ -1894,7 +1969,12 @@ await pause(1500)
 await check('study report','$("studyList").click();document.querySelector(".studyRow .mark").click();$("studyWeek").click();$("studyPane").innerText.includes("15 分钟")&&$("studyPane").innerText.includes("完成 1 项")')
 await run('write("whu.plans",[]);write("study.v1",null);home();true')
 await check('meal first','write("whu.bites44",[{area:"桂园",place:"旧食堂",day:"2026-12-18",dish:"原有记录"}]);true')
-await send('Page.reload');await pause(1300)
+await run("window.oldMealDocument=true")
+await send('Page.reload')
+for(let i=0;i<120;i++){
+ await pause(100)
+ try{if(await run("!window.oldMealDocument&&document.readyState==='complete'&&typeof document.getElementById('mealHistory')?.onclick==='function'"))break}catch{}
+}
 await check('journal preserved','$("mealHistory").click();$("logs44").textContent.includes("原有记录")&&goBack()')
 await check('standalone meal','$("mealPick").click();page==="meals"&&!frame&&$("pick44").querySelector("strong")!==null')
 await shot('meal')

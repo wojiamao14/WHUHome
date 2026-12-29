@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),J=require('./jian.js')
+const [a,b]=J.extract('2027年3月2日下午三点半报名截止。2027/03/03 14:30-15:45讲座')
+assert.equal(J.extract('报名截止时间：2027-04-06 17:00')[0].when,'2027-04-06T17:00')
+assert.equal(J.extract('答辩时间：2027年4月6日下午两点至四点')[0].end,'16:00')
+assert.equal(a.when,'2027-03-02T15:30')
+assert.equal(b.end,'15:45')
+assert.equal(J.draft(b).until-J.draft(b).at,75*60000)
+for(const text of ['2027年2月29日10:00签到','2027年3月3日取消答辩','3月4日下午3点面试','2027-05-02 10:00延期至2027-06-03','今晚报名截止','2027-12-04 13:30至12:00讲座','2027-04-01 24:10上课']){
+ const row=J.extract(text)[0]
+ assert.ok(row?.note,text);assert.equal(J.draft(row),null)
+}
+assert.ok(J.check(J.draft(a),[J.draft(a)]).duplicate)
+assert.ok(!J.check(J.draft(a),[{until:J.draft(a).at,at:J.draft(a).at-1000}]).clash)
+assert.throws(()=>J.titles('["伪造"]',[a]))
+assert.deepEqual(J.titles('["报名截止"]',[a]),['报名截止'])
+const hits=J.evidence('考试什么时候封楼？',[{t:'期末考试',body:'教五在考试期间封楼，请调整路线。',d:'2026-12-10'},{t:'考试封楼'}])
+assert.equal(hits.length,1)
+assert.equal(J.grounded('{"index":1,"answer":"请核对","quote":"考试期间封楼"}',hits).hit,hits[0])
+assert.throws(()=>J.grounded('{"index":1,"answer":"已取消","quote":"所有课程取消"}',hits))
+assert.deepEqual(J.evidence('怎么',hits),[])
+console.log('Jian date review, collisions and source checks passed')

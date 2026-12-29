@@ -120,7 +120,7 @@ if __name__ == "__main__":
     if args.ui:
         for flags in ([], ["--native"]):
             subprocess.run(["node", "qa.cjs", "--artifact", *flags], check=True)
-            for scenario in ("--trial-revision", "--sync-rooms"):
+            for scenario in ("--trial-revision", "--sync-rooms", "--jian"):
                 subprocess.run(["node", "qa.cjs", scenario, "--no-shots", *flags], check=True)
     if args.online:
         verify_online()

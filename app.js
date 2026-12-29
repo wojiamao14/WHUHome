@@ -68,6 +68,7 @@ function resetMealTrip(){
  mealReturn=null;$('mealTrip').hidden=true
 }
 function home(){
+ if(page==='jianPage')window.clearJian?.()
  window.courseChecks?.back()
  mapGapTrail.length=0
  $('messagePage').hidden=true;window.messageCenter?.reset()
@@ -87,6 +88,7 @@ function home(){
  $('study').hidden=true;$('meals').hidden=true;page='lobby';$('mainbar').hidden=$('lobby').hidden=false;$('geo').hidden=$('reader').hidden=true;paintLobby();scrollTo(0,lobbyScroll);($(lastEntry)||$('sense')).focus({preventScroll:true})
 }
 function proceed(k){
+ $('jianPage').hidden=k!=='jianPage'
  $('messagePage').hidden=k!=='messagePage'
  $('classesPage').hidden=k!=='classesPage'
  $('searchPage').hidden=k!=='searchPage'
